@@ -1544,11 +1544,13 @@ def _hommoe_hero_faction(obj, objects):
         hero_type = obj.get("subclass")
     town_type = None
     n = None
+    specific = False
     if hero_type is not None:
         ht = int(hero_type)
         if 0 <= ht < 144:
             town_type = ht // 16
             n = (ht % 16) + 1
+            specific = True  # h3m source names a specific hero
     else:
         idx = obj.get("index")
         if idx is not None:
@@ -1558,6 +1560,11 @@ def _hommoe_hero_faction(obj, objects):
                 if rep is not None:
                     town_type = int(rep) // 16
                     n = (int(rep) % 16) + 1
+                    # an fh2m hero object carries no specific hero identity
+                    # (the game draws one at random within the race), so the
+                    # OE hero number is drawn at random too (see the call
+                    # site) instead of always the faction's first hero
+                    specific = False
     if town_type is None or n is None:
         return None
     race = H3M_TOWN_TYPE_TO_FH2M_RACE.get(town_type)
@@ -1565,7 +1572,7 @@ def _hommoe_hero_faction(obj, objects):
     prefix = HOMMOE_HERO_FACTION_PREFIX.get(faction_sid)
     if not prefix:
         return None
-    return prefix, n
+    return prefix, n, specific
 
 
 def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
@@ -6476,7 +6483,11 @@ def unified_to_hommoe(unified):
                     _hf_sid = None
                     _hfact = _hommoe_hero_faction(obj, objects)
                     if _hfact is not None:
-                        _pfx, _n = _hfact
+                        _pfx, _n, _specific = _hfact
+                        if not _specific:
+                            # no specific hero in the source: draw one at
+                            # random within the faction (not always _hero_1)
+                            _n = _random.randint(1, 18)
                         while ("%s_hero_%d" % (_pfx, _n)) in used_hero_sids:
                             _n = _n % 18 + 1
                         _hf_sid = "%s_hero_%d" % (_pfx, _n)
