@@ -5836,6 +5836,18 @@ def unified_to_hommoe(unified):
     if unified.get("sourceGame") != "hommoe" and width and height:
         width = -(-width // 16) * 16
         height = -(-height // 16) * 16
+    # Center the source rectangle in the sector-aligned atlas, like the
+    # reference's buildSideBySideLayerAtlas (sourceOffset = (aligned - src)
+    # // 2): padding then surrounds the map on all sides instead of piling
+    # up on the south/east edges only (which made the hero able to leave the
+    # original border on the north/west while the south/east rows looked
+    # cut off). atlas_ox/oy are the source rect's origin in atlas coords.
+    atlas_ox = (width - src_width) // 2
+    atlas_oy = (height - src_height) // 2
+
+    def _atlas_node(x, y):
+        """unified (x, y) -> OE node, shifted by the atlas centering offset."""
+        return _oe_node(int(x) + atlas_ox, int(y) + atlas_oy, width, height)
     name = unified.get("name", "") or "converted map"
     description = unified.get("description", "")
 
@@ -6032,8 +6044,8 @@ def unified_to_hommoe(unified):
     roads_map = [0] * total
     for cell in grid:
         x, y = int(cell.get("x", 0)), int(cell.get("y", 0))
-        if 0 <= x < width and 0 <= y < height:
-            index = _oe_node(x, y, width, height)
+        if 0 <= x < src_width and 0 <= y < src_height:
+            index = _atlas_node(x, y)
             terrain = cell.get("terrain", "Grass")
             tiles_map[index] = UNIFIED_TO_HOMMOE_TILE.get(terrain, 1)
             if terrain == "Water":
@@ -6062,12 +6074,13 @@ def unified_to_hommoe(unified):
                 elif cell.get("sourceRoadIndex"):
                     roads_map[index] = 1
     if width != src_width or height != src_height:
-        # atlas padding (cells right/below the source rectangle): elevated
-        # dirt with no water/road/climb - unpathable like underground rock
+        # atlas padding (everything outside the centered source rectangle):
+        # elevated dirt with no water/road/climb - unpathable like rock
         padding_tile = UNIFIED_TO_HOMMOE_TILE.get("Dirt", 7)
         for y in range(height):
             for x in range(width):
-                if x < src_width and y < src_height:
+                if atlas_ox <= x < atlas_ox + src_width \
+                        and atlas_oy <= y < atlas_oy + src_height:
                     continue
                 index = _oe_node(x, y, width, height)
                 tiles_map[index] = padding_tile
@@ -6371,8 +6384,7 @@ def unified_to_hommoe(unified):
                         try:
                             _bx, _by, _bz = tile_key.split("_")
                             _dx, _dy = _h3m_footprint_nw(ref)
-                            _bidx = _oe_node(int(_bx) + _dx, int(_by) + _dy,
-                                             width, height)
+                            _bidx = _atlas_node(int(_bx) + _dx, int(_by) + _dy)
                             if 0 <= _bidx < total:
                                 tiles_map[_bidx] = biome_id
                         except (ValueError, IndexError):
@@ -6440,14 +6452,15 @@ def unified_to_hommoe(unified):
                             _ppx, _ppz = _pfp["pivotX"], _pfp["pivotZ"]
                             _pnx = _lx + _pdx + _ppx - _pminlx
                             _pny = _ly + _pdy + _ppz - _pminlz
-                            _pnx = min(max(_pnx, _ppx - _pminlx),
-                                       width - 1 - _pmaxlx + _ppx)
-                            _pny = min(max(_pny, _pminlz - _ppz),
-                                       height - 1 - _pmaxlz + _ppz)
+                            # clamp inside the centered source rectangle
+                            _pnx = min(max(_pnx, atlas_ox + _ppx - _pminlx),
+                                       atlas_ox + src_width - 1 - _pmaxlx + _ppx)
+                            _pny = min(max(_pny, atlas_oy + _pminlz - _ppz),
+                                       atlas_oy + src_height - 1 - _pmaxlz + _ppz)
                         else:
-                            _pnx = min(max(_lx + _pdx, 0), width - 1)
-                            _pny = min(max(_ly + _pdy, 0), height - 1)
-                        _pnode = _oe_node(_pnx, _pny, width, height)
+                            _pnx = min(max(_lx + _pdx, atlas_ox), atlas_ox + src_width - 1)
+                            _pny = min(max(_ly + _pdy, atlas_oy), atlas_oy + src_height - 1)
+                        _pnode = _atlas_node(_pnx, _pny)
                         _pid = eid if _first else _fresh_id()
                         if _psid not in groups:
                             groups[_psid] = {"ids": [], "nodes": [],
@@ -6531,14 +6544,15 @@ def unified_to_hommoe(unified):
                     if _fp:
                         _pivx, _pivz = _fp["pivotX"], _fp["pivotZ"]
                         _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
-                        _nx = min(max(_bx, _pivx - _minlx),
-                                  width - 1 - _maxlx + _pivx)
-                        _ny = min(max(_by, _minlz - _pivz),
-                                  height - 1 - _maxlz + _pivz)
+                        # clamp inside the centered source rectangle
+                        _nx = min(max(_bx, atlas_ox + _pivx - _minlx),
+                                  atlas_ox + src_width - 1 - _maxlx + _pivx)
+                        _ny = min(max(_by, atlas_oy + _minlz - _pivz),
+                                  atlas_oy + src_height - 1 - _maxlz + _pivz)
                     else:
-                        _nx = min(max(_bx, 0), width - 1)
-                        _ny = min(max(_by, 0), height - 1)
-                    node = _oe_node(_nx, _ny, width, height)
+                        _nx = min(max(_bx, atlas_ox), atlas_ox + src_width - 1)
+                        _ny = min(max(_by, atlas_oy), atlas_oy + src_height - 1)
+                    node = _atlas_node(_nx, _ny)
             except (ValueError, IndexError):
                 node = 0
             rotation = obj.get("rotation", 0)
@@ -6706,7 +6720,7 @@ def unified_to_hommoe(unified):
         if (x, y + 1) in river_tiles:
             s |= 8  # S
         river_nodes.append(OrderedDict([
-            ("n", _oe_node(x, y, width, height)), ("s", s), ("isWaterfall", False),
+            ("n", _atlas_node(x, y)), ("s", s), ("isWaterfall", False),
         ]))
     if river_nodes:
         rivers_out = [OrderedDict([
