@@ -6488,7 +6488,26 @@ def unified_to_hommoe(unified):
                     # clamps them inward, like clampAnchorToFootprintBounds).
                     _fp = _oe_sid_footprint(sid) if sid else None
                     _bx, _by = int(x), int(y)
-                    if group in ("KINGDOM_TOWNS", "ADVENTURE_MINES") \
+                    if group in _OE_LANDSCAPE_GROUPS:
+                        # Landscape objects (trees/mountains/rocks/...) keep
+                        # footprint-NW placement even when no split is needed
+                        # (exact-shape single): the plain anchor rule would
+                        # mirror multi-cell landscape footprints about the
+                        # anchor (H3 footprint grows NW of the anchor, the OE
+                        # footprint grows SE of the node).
+                        _ref = ref
+                        if _ref is None:
+                            _ref = _unified_obj_h3m_ref(
+                                obj, terrain_by_pos.get((int(x), int(y)), "Grass"))
+                        _sdx, _sdy = _h3m_footprint_nw(_ref)
+                        if _fp:
+                            _minlx, _minlz, _, _ = _oe_fp_bbox(_fp)
+                            _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
+                            _by = int(y) + _sdy + _fp["pivotZ"] - _minlz
+                        else:
+                            _bx = int(x) + _sdx
+                            _by = int(y) + _sdy
+                    elif group in ("KINGDOM_TOWNS", "ADVENTURE_MINES") \
                             and _fp and _fp.get("interact"):
                         _ref = ref
                         if _ref is None:
