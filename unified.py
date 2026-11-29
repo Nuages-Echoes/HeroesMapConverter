@@ -1414,6 +1414,36 @@ def _hommoe_random_squad_requested_value(tier, count):
         else HOMMOE_NOMINAL_STACK_COUNT_BY_TIER.get(tier, 1)
     return float(int(median * effective / 50.0 + 0.5) * 50)
 
+
+# H3 random-monster object class -> creature level (RANDOM_MONSTER_L1..L7).
+# Class 71 is "random any" (no level). Mirrors the AVWmon<N>.def animation
+# levels the reference parses (h3RandomMonsterLevel).
+H3M_RANDOM_MONSTER_LEVEL = {71: None, 72: 1, 73: 2, 74: 3, 75: 4,
+                            162: 5, 163: 6, 164: 7}
+# Reverse: level -> h3 random-monster class (for the .map -> unified read).
+H3M_LEVEL_TO_RANDOM_MONSTER_CLASS = {v: k for k, v in H3M_RANDOM_MONSTER_LEVEL.items() if v}
+
+# Fallback squad template for named-creature guards. The reference picks
+# the per-creature template `squad_<faction>_one_unit_t<N>_<v>` from the
+# Core.zip squad catalog at runtime; that catalog is not available here, so
+# use the template confirmed present in real maps (the reference's own
+# fallback). The battle composition rides in propSquads.unitProps regardless.
+HOMMOE_FALLBACK_SQUAD_TEMPLATE_SID = "squad_neutral_one_unit_t1_1"
+
+
+def _h3_creature_tier(cid):
+    """H3 tier (1-7) of a creature id, or None for neutral/unknown ids."""
+    cid = int(cid)
+    if cid < 0 or cid >= 126:
+        return None
+    if cid // 14 == 8:
+        # Conflux ids are not (base, upgrade) pairs; explicit tier table.
+        for _cid, _tier in H3M_CONFLUX_TIER.items():
+            if _cid == cid:
+                return _tier
+        return None
+    return (cid % 14) // 2 + 1
+
 # Conflux creature ids are not (base, upgrade) pairs like the other factions:
 # explicit dwelling tier per creature id (pixie T1, air T2, water T3,
 # fire T4, earth T5, psychic T6, magic T7).
@@ -2522,7 +2552,17 @@ def _hommoe_objects_to_unified(adventure, width, height=0):
                     monster_metadata[str(oid)]["creature"] = h3_creature
             elif random_row:
                 tier = int(random_row.get("tier", 0) or 0)
-                monster_class = 70 + tier
+                if tier == 0:
+                    # Our writer stores tier 0 with a calibrated
+                    # requestedValue (real-map convention); recover the level
+                    # from the value (nearest tier nominal budget).
+                    rv = float(random_row.get("requestedValue", 0) or 0)
+                    if rv > 0:
+                        tier = min(
+                            HOMMOE_TIER_MEDIAN_SQUAD_VALUE,
+                            key=lambda t: abs(
+                                _hommoe_random_squad_requested_value(t, 0) - rv))
+                monster_class = H3M_LEVEL_TO_RANDOM_MONSTER_CLASS.get(tier, 71)
                 fh2m_monster = H3M_RANDOM_MONSTER_CLASSES.get(monster_class)
                 if fh2m_monster:
                     entry["index"] = fh2m_monster - 1
@@ -6798,20 +6838,36 @@ def unified_to_hommoe(unified):
                 from correspondence import FH2M_TO_H3M_MONSTERS
                 monster_meta = (objects.get("monsterMetadata") or {}).get(str(oid)) or {}
                 creature = monster_meta.get("creature")
+                if creature is None and obj.get("class") == 54:
+                    # h3m fixed monster: the object subclass is the creature id
+                    creature = obj.get("subclass")
                 if creature is None and obj.get("class") is None:
                     creature = FH2M_TO_H3M_MONSTERS.get((obj.get("index") or 0) + 1)
                 monster_class = monster_meta.get("monsterClass")
-                if monster_class is None and obj.get("class") in (71, 72, 73, 74, 75):
+                if monster_class is not None \
+                        and monster_class not in H3M_RANDOM_MONSTER_LEVEL:
+                    # monsterClass echoes the object class (54) for fixed
+                    # monsters; only the random-monster classes 71-75/162-164
+                    # mean "random squad".
+                    monster_class = None
+                if monster_class is None and obj.get("class") is not None \
+                        and obj["class"] in H3M_RANDOM_MONSTER_LEVEL:
                     monster_class = obj["class"]
                 if monster_class is None and obj.get("class") is None \
                         and 66 <= (obj.get("index") or 0) <= 70:
                     # fh2m random monsters (indices 66-70 = ids 67-71)
                     monster_class = 71 + (obj.get("index") + 1 - 67)
+                if monster_class is None and creature is None:
+                    # unmapped monster: keep it visible as a random-any squad
+                    monster_class = 71
                 if monster_class is not None:
                     # Random monster (h3 class 71-75): calibrated
                     # requestedValue with tier 0 (auto-derive), like real
                     # maps - requestedValue 0.0 spawns an empty squad.
-                    _tier = monster_class - 70
+                    _tier = H3M_RANDOM_MONSTER_LEVEL.get(monster_class)
+                    if _tier is None:
+                        # class 71 "random any": mid-tier budget
+                        _tier = 3
                     _rv = _hommoe_random_squad_requested_value(
                         _tier, monster_meta.get("count"))
                     prop_rows.setdefault("propRandomSquads", []).append(OrderedDict([
@@ -6836,15 +6892,26 @@ def unified_to_hommoe(unified):
                         # (<base>_upg and <base>_upg_alt): pick one at random.
                         unit_sid = _random.choice((unit_sid, unit_sid + "_alt"))
                     if unit_sid:
+                        # Named-creature monster: like the reference h3-import,
+                        # a fixed guard is a squads[] entry (type 2), never a
+                        # random-squad object - the sid becomes the squad
+                        # template so the entry lands in squads[] below, and
+                        # propSquads carries the real composition. Count 0 =
+                        # the creature tier's nominal stack (H3 sentinel).
+                        sid = HOMMOE_FALLBACK_SQUAD_TEMPLATE_SID
+                        _cnt = monster_meta.get("count")
+                        if not _cnt or int(_cnt) <= 0:
+                            _ctier = _h3_creature_tier(creature)
+                            _cnt = HOMMOE_NOMINAL_STACK_COUNT_BY_TIER.get(_ctier, 1)
                         prop_rows.setdefault("propSquads", []).append(OrderedDict([
-                            ("type", 0), ("id", eid),
-                            ("isMainGuard", False),
+                            ("type", 2), ("id", eid),
+                            ("isMainGuard", True),
                             ("isStartBattleImmediately", False),
                             ("reactionType", 2),
                             ("weeklyIncrementBonus", 0.0),
                             ("unitProps", [OrderedDict([
                                 ("sid", unit_sid),
-                                ("count", int(monster_meta.get("count") or 0)),
+                                ("count", int(_cnt)),
                             ])]),
                         ]))
             if group == "MONSTERS" and sid.startswith("squad"):
