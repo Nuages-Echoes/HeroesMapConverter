@@ -6452,14 +6452,15 @@ def unified_to_hommoe(unified):
                             _ppx, _ppz = _pfp["pivotX"], _pfp["pivotZ"]
                             _pnx = _lx + _pdx + _ppx - _pminlx
                             _pny = _ly + _pdy + _ppz - _pminlz
-                            # clamp inside the centered source rectangle
-                            _pnx = min(max(_pnx, atlas_ox + _ppx - _pminlx),
-                                       atlas_ox + src_width - 1 - _pmaxlx + _ppx)
-                            _pny = min(max(_pny, atlas_oy + _pminlz - _ppz),
-                                       atlas_oy + src_height - 1 - _pmaxlz + _ppz)
+                            # clamp inside the source rectangle (source
+                            # coords; _atlas_node adds the centering offset)
+                            _pnx = min(max(_pnx, _ppx - _pminlx),
+                                       src_width - 1 - _pmaxlx + _ppx)
+                            _pny = min(max(_pny, _ppz - _pminlz),
+                                       src_height - 1 - _pmaxlz + _ppz)
                         else:
-                            _pnx = min(max(_lx + _pdx, atlas_ox), atlas_ox + src_width - 1)
-                            _pny = min(max(_ly + _pdy, atlas_oy), atlas_oy + src_height - 1)
+                            _pnx = min(max(_lx + _pdx, 0), src_width - 1)
+                            _pny = min(max(_ly + _pdy, 0), src_height - 1)
                         _pnode = _atlas_node(_pnx, _pny)
                         _pid = eid if _first else _fresh_id()
                         if _psid not in groups:
@@ -6544,14 +6545,15 @@ def unified_to_hommoe(unified):
                     if _fp:
                         _pivx, _pivz = _fp["pivotX"], _fp["pivotZ"]
                         _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
-                        # clamp inside the centered source rectangle
-                        _nx = min(max(_bx, atlas_ox + _pivx - _minlx),
-                                  atlas_ox + src_width - 1 - _maxlx + _pivx)
-                        _ny = min(max(_by, atlas_oy + _minlz - _pivz),
-                                  atlas_oy + src_height - 1 - _maxlz + _pivz)
+                        # clamp inside the source rectangle (source coords;
+                        # _atlas_node adds the centering offset)
+                        _nx = min(max(_bx, _pivx - _minlx),
+                                  src_width - 1 - _maxlx + _pivx)
+                        _ny = min(max(_by, _pivz - _minlz),
+                                  src_height - 1 - _maxlz + _pivz)
                     else:
-                        _nx = min(max(_bx, atlas_ox), atlas_ox + src_width - 1)
-                        _ny = min(max(_by, atlas_oy), atlas_oy + src_height - 1)
+                        _nx = min(max(_bx, 0), src_width - 1)
+                        _ny = min(max(_by, 0), src_height - 1)
                     node = _atlas_node(_nx, _ny)
             except (ValueError, IndexError):
                 node = 0
