@@ -1003,6 +1003,16 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
                         "oe_object_footprints.json"), encoding="utf-8") as _f:
     OE_OBJECT_FOOTPRINTS = _json.load(_f).get("footprints", {})
 
+# OE squad templates extracted from Core.zip DB/squads/** (oe_squad_templates.json):
+# unit sid -> the single-creature squad template sid (squad_<faction>_one_unit_t<N>_<v>)
+# whose own composition is exactly that unit, like the reference's
+# squadTemplateSidByCreature. The guard's on-map visual comes from the
+# template's baseSquad, so named-creature guards use this instead of the
+# generic fallback.
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                        "oe_squad_templates.json"), encoding="utf-8") as _f:
+    OE_UNIT_SID_TO_SQUAD_TEMPLATE = _json.load(_f).get("unitToSquadTemplate", {})
+
 # Unified groups converted as landscape/scenery objects: when no OE object
 # of the exact source footprint exists, these are split into several
 # same-family pieces (see _oe_landscape_pieces).
@@ -6898,7 +6908,11 @@ def unified_to_hommoe(unified):
                         # template so the entry lands in squads[] below, and
                         # propSquads carries the real composition. Count 0 =
                         # the creature tier's nominal stack (H3 sentinel).
-                        sid = HOMMOE_FALLBACK_SQUAD_TEMPLATE_SID
+                        # The template is the per-creature single-unit one
+                        # from Core.zip DB/squads (its baseSquad is the guard's
+                        # visual); generic fallback when unknown.
+                        sid = OE_UNIT_SID_TO_SQUAD_TEMPLATE.get(
+                            unit_sid) or HOMMOE_FALLBACK_SQUAD_TEMPLATE_SID
                         _cnt = monster_meta.get("count")
                         if not _cnt or int(_cnt) <= 0:
                             _ctier = _h3_creature_tier(creature)
