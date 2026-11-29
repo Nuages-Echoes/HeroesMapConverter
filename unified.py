@@ -1368,6 +1368,142 @@ def _hommoe_biome_for_terrain(terrain_name):
     return OE_H3_TERRAIN_BIOME.get(str(terrain_id), "grass")
 
 
+# H3 town type (class-98 subclass / hero block) -> OE faction sid, following
+# the H3M-town-type column of the Races table (heroes_field_correspondence.
+# english.txt): Castle/Stronghold -> Temple ("human"), Rampart/Conflux ->
+# Grove ("nature"), Tower -> Schism ("unfrozen"), Inferno/Fortress -> Hive
+# ("demons"), Dungeon -> "dungeon", Necropolis -> "undead".
+H3M_TOWN_TYPE_TO_HOMMOE_SID = {
+    0: "human", 1: "nature", 2: "unfrozen", 3: "demons", 4: "undead",
+    5: "dungeon", 6: "human", 7: "demons", 8: "nature",
+}
+
+# The barracks_* / <faction>_hero_<N> sid prefixes differ from the faction
+# sids used in spawns/propCities: "undead" -> barracks "necropolis", hero
+# "necro"; "demons" -> "demon".
+HOMMOE_BARRACKS_FACTION_PREFIX = {
+    "human": "human", "nature": "nature", "unfrozen": "unfrozen",
+    "dungeon": "dungeon", "undead": "necropolis", "demons": "demon",
+}
+HOMMOE_HERO_FACTION_PREFIX = {
+    "human": "human", "nature": "nature", "unfrozen": "unfrozen",
+    "dungeon": "dungeon", "undead": "necro", "demons": "demon",
+}
+
+# Conflux creature ids are not (base, upgrade) pairs like the other factions:
+# explicit dwelling tier per creature id (pixie T1, air T2, water T3,
+# fire T4, earth T5, psychic T6, magic T7).
+H3M_CONFLUX_TIER = {118: 1, 112: 2, 115: 3, 114: 4, 113: 5, 120: 6, 121: 7}
+
+
+def _build_h3m_dwelling_creature():
+    """h3m class-17 dwelling def name -> h3m creature id of the dwelling's
+    creature. The dwelling def token mostly matches the creature def token
+    (AVG<tok>0.def -> AVW<tok>.def); the few that differ are fixed up
+    explicitly (verified against H3M_CREATURE_NAMES)."""
+    from correspondence import H3M_DWELLING_DEFS, H3M_CREATURE_DEF_NAMES
+    inv = {d.lower(): cid for cid, d in H3M_CREATURE_DEF_NAMES.items()}
+    fix = {
+        "avgbhld0.def": 74, "avgcavl0.def": 10, "avgair0.def": 112,
+        "avgerth0.def": 113, "avgelf0.def": 18, "avgfire0.def": 114,
+        "avggogs0.def": 44, "avggrff0.def": 4, "avghell0.def": 46,
+        "avglzrd0.def": 100, "avgmdsa0.def": 76, "avgorcg0.def": 88,
+        "avgpit0.def": 50, "avgrocs0.def": 89, "avgwatr0.def": 115,
+        "avgwght0.def": 60, "avgwyvn0.def": 108, "avgcros0.def": 2,
+        "avgswor0.def": 6,
+    }
+    out = {}
+    for _sub, entry in H3M_DWELLING_DEFS.items():
+        d = entry[0].lower()
+        cid = fix.get(d)
+        if cid is None:
+            cand = "avw" + d[3:]
+            cid = inv.get(cand)
+            if cid is None and cand.endswith("0.def"):
+                cid = inv.get(cand[:-5] + ".def")
+        if cid is not None:
+            out[d] = cid
+    return out
+
+
+H3M_DWELLING_CREATURE = _build_h3m_dwelling_creature()
+
+
+def _hommoe_dwelling_faction_sid(h3_id, anim, subtype):
+    """barracks_<faction>_<tier> for an h3m dwelling (class 17/18/19),
+    derived from the dwelling's own faction and tier - so a Stronghold wolf
+    dwelling becomes barracks_human_2 (Temple T2) and a Tower gremlin
+    dwelling barracks_unfrozen_1 (Schism T1), matching the faction of the
+    owning player's castle (user-reported: the reference's per-def exact
+    table maps them by creature equivalent to unrelated neutral barracks).
+    Neutral dwellings (creature id >= 126 or unmapped def) return None and
+    keep the exact-table sid."""
+    if h3_id not in (17, 18, 19):
+        return None
+    def_name = None
+    if h3_id == 17 and subtype is not None:
+        from correspondence import H3M_DWELLING_DEFS
+        entry = H3M_DWELLING_DEFS.get(int(subtype))
+        if entry:
+            def_name = entry[0].lower()
+    if def_name is None and anim:
+        def_name = str(anim).lower()
+    cid = H3M_DWELLING_CREATURE.get(def_name) if def_name else None
+    if cid is None or cid >= 126:
+        return None
+    faction_sid = H3M_TOWN_TYPE_TO_HOMMOE_SID.get(cid // 14)
+    prefix = HOMMOE_BARRACKS_FACTION_PREFIX.get(faction_sid or "")
+    if not prefix:
+        return None
+    if cid // 14 == 8:
+        tier = H3M_CONFLUX_TIER.get(cid)
+        if tier is None:
+            return None
+    else:
+        tier = (cid % 14) // 2 + 1
+    return "barracks_%s_%d" % (prefix, tier)
+
+
+def _hommoe_hero_faction(obj, objects):
+    """(prefix, n) of an OE hero sid for a unified KINGDOM_HEROES object,
+    from the hero's faction: h3m sources carry the h3 hero id in
+    heroMetadata["type"] (hero blocks of 16 ids per faction, Castle first),
+    fh2m sources encode the race in the object index (index % 7). The
+    faction follows the same Races table as the castles, so a placed hero
+    becomes a hero of its player's castle faction instead of "random".
+    Returns None when the faction is unknown."""
+    from correspondence import (FH2M_TOWN_RACE_ORDER, FH2M_TO_H3M_HERO_RACE,
+                               H3M_TOWN_TYPE_TO_FH2M_RACE)
+    hmeta = (objects.get("heroMetadata") or {}).get(str(obj.get("id"))) or {}
+    hero_type = hmeta.get("type")
+    if hero_type is None and obj.get("class") == 34:
+        hero_type = obj.get("subclass")
+    town_type = None
+    n = None
+    if hero_type is not None:
+        ht = int(hero_type)
+        if 0 <= ht < 144:
+            town_type = ht // 16
+            n = (ht % 16) + 1
+    else:
+        idx = obj.get("index")
+        if idx is not None:
+            race_idx = int(idx) % 7
+            if 0 <= race_idx < len(FH2M_TOWN_RACE_ORDER):
+                rep = FH2M_TO_H3M_HERO_RACE.get(race_idx)
+                if rep is not None:
+                    town_type = int(rep) // 16
+                    n = (int(rep) % 16) + 1
+    if town_type is None or n is None:
+        return None
+    race = H3M_TOWN_TYPE_TO_FH2M_RACE.get(town_type)
+    faction_sid = UNIFIED_TO_HOMMOE_FACTION_SID.get(race or "", "")
+    prefix = HOMMOE_HERO_FACTION_PREFIX.get(faction_sid)
+    if not prefix:
+        return None
+    return prefix, n
+
+
 def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
     """Port of the reference resolveObjectSid(): h3m object (class,
     animation, subtype) placed on a terrain -> OE sid, or None when the
@@ -1391,6 +1527,14 @@ def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
         # spell is not expressible, no custom scroll sid); the spell id
         # stays in the unified artifactMetadata only.
         return _random.choice(OE_SCROLL_BOX_SIDS)
+    if h3 in ("17", "18", "19"):
+        # Dwellings: faction/tier-based barracks sid (see
+        # _hommoe_dwelling_faction_sid) takes precedence over the
+        # reference's per-def exact table, so the dwelling's faction matches
+        # the player's castle faction.
+        dw_sid = _hommoe_dwelling_faction_sid(int(h3_id), anim, subtype)
+        if dw_sid:
+            return dw_sid
     if h3 in OE_EMIT_SID:
         return OE_EMIT_SID[h3]["sid"]
     known = (h3 in OE_DISPATCH or h3 in OE_SCENERY_ROLE
@@ -5918,6 +6062,10 @@ def unified_to_hommoe(unified):
                         color_race[_c] = _rn
                 break
     hero_start_queue = []  # (owner, spawnType, detail) in spawn order
+    # OE hero sids assigned to placed heroes (faction-matched, see
+    # _hommoe_hero_faction): written to takenHeroes in both blocks.
+    taken_hero_sids = []
+    used_hero_sids = set()
 
     color_owner = {}
     for detail in player_details:
@@ -6243,6 +6391,22 @@ def unified_to_hommoe(unified):
                             _hcolor = FH2M_PLAYER_COLORS[int(_idx) // 7]
                     _hcolor = FH2M_TO_H3M_COLOR_ALIAS.get(_hcolor, _hcolor) if _hcolor else None
                     _howner = color_owner.get(_hcolor) if _hcolor else None
+                    # Faction-matched hero sid (this branch only runs for
+                    # h2/h3 sources): a placed hero gets a hero of its
+                    # player's castle faction instead of "random"
+                    # (user-reported: the hero next to the Temple castle
+                    # must be a Temple hero). Real maps carry a defined
+                    # hero as propHeroes {isDefined:true, heroSid:
+                    # "<faction>_hero_<N>"} plus takenHeroes (Broken_
+                    # Alliance human_hero_14 pattern).
+                    _hf_sid = None
+                    _hfact = _hommoe_hero_faction(obj, objects)
+                    if _hfact is not None:
+                        _pfx, _n = _hfact
+                        while ("%s_hero_%d" % (_pfx, _n)) in used_hero_sids:
+                            _n = _n % 18 + 1
+                        _hf_sid = "%s_hero_%d" % (_pfx, _n)
+                        used_hero_sids.add(_hf_sid)
                     _qpos = None
                     if _howner is not None:
                         for _qi, _q in enumerate(hero_start_queue):
@@ -6251,7 +6415,7 @@ def unified_to_hommoe(unified):
                                 break
                     if _qpos is not None:
                         _owner, _spawn_type, _hdetail = hero_start_queue.pop(_qpos)
-                        _hsid = _hdetail.get("sourceHeroSid") or "random"
+                        _hsid = _hdetail.get("sourceHeroSid") or _hf_sid or "random"
                         sid = "hero-spawner"
                         prop_rows.setdefault("propSpawns", []).append(OrderedDict([
                             ("type", 0), ("id", eid), ("owner", _owner),
@@ -6260,15 +6424,25 @@ def unified_to_hommoe(unified):
                         ]))
                         prop_rows.setdefault("propHeroes", []).append(OrderedDict([
                             ("type", 0), ("id", eid),
-                            ("isDefined", bool(_hdetail.get("sourceHeroSid"))),
+                            ("isDefined", _hsid != "random"),
                             ("heroSid", _hsid),
                         ]))
+                        if _hsid != "random":
+                            taken_hero_sids.append(_hsid)
+                            for _sp in spawns:
+                                if _sp.get("owner") == _owner:
+                                    _sp["isHeroDefined"] = True
+                                    _sp["heroSid"] = _hsid
                     else:
                         sid = "random-hero"
+                        _hsid = _hf_sid or "random"
                         prop_rows.setdefault("propHeroes", []).append(OrderedDict([
                             ("type", 0), ("id", eid),
-                            ("isDefined", False), ("heroSid", "random"),
+                            ("isDefined", _hf_sid is not None),
+                            ("heroSid", _hsid),
                         ]))
+                        if _hf_sid is not None:
+                            taken_hero_sids.append(_hf_sid)
                         # propOwners.owner is 0-BASED (stored 0 = Player 1),
                         # unlike block-1 spawns/propSpawns owners which are
                         # 1-based - same convention as _hommoe_owner_prop_value
@@ -6656,6 +6830,8 @@ def unified_to_hommoe(unified):
                 for table, row in obj["properties"].items():
                     prop_rows.setdefault(table, []).append(row)
 
+    if unified.get("sourceGame") != "hommoe" and taken_hero_sids:
+        scenario["spawns"]["takenHeroes"] = list(taken_hero_sids)
     objects_out = [OrderedDict([
         ("sid", sid),
         ("ids", groups[sid]["ids"]),
@@ -6820,7 +6996,7 @@ def unified_to_hommoe(unified):
         ])]
         adventure["keyObjects"] = []
         adventure["objectValuesOverrides"] = OrderedDict([("list", [])])
-        adventure["takenHeroes"] = []
+        adventure["takenHeroes"] = list(taken_hero_sids)
         adventure["haveCustomAreas"] = False
         adventure["customAreasPainting"] = []
         adventure["generatorChecksum"] = ""
@@ -7039,6 +7215,40 @@ def _unified_metadata_to_fh2m(kind, entry):
     metadata.pop("selectedNames", None)
     metadata.pop("selectedItemNames", None)
     metadata.pop("joinConditionName", None)
+    if kind == "heroMetadata" and "customName" not in metadata:
+        # OE-sourced hero entry (a propHeroes row with a defined heroSid:
+        # the .map stores only the sid): rebuild the full fh2m hero entry
+        # with defaults, the race following the hero sid's faction.
+        from correspondence import FH2M_TOWN_RACE_ORDER
+        sid = str(metadata.get("sourceHeroSid") or "")
+        prefix = sid.split("_hero_")[0] if "_hero_" in sid else ""
+        race = None
+        for _r, _s in UNIFIED_TO_HOMMOE_FACTION_SID.items():
+            if _s == prefix and _r in FH2M_TOWN_RACE_ORDER:
+                race = _r
+                break
+        metadata.update(OrderedDict([
+            ("customName", ""),
+            ("customPortrait", 0),
+            ("armyMonsterType", [0] * 5),
+            ("armyMonsterCount", [0] * 5),
+            ("artifacts", [0] * 14),
+            ("artifactMetadata", [0] * 14),
+            ("availableSpells", [0] * 9),
+            ("isOnPatrol", False),
+            ("patrolRadius", 0),
+            ("secondarySkill", [0] * 8),
+            ("secondarySkillLevel", [0] * 8),
+            ("customLevel", 0),
+            ("customExperience", 0),
+            ("customAttack", 0),
+            ("customDefense", 0),
+            ("customKnowledge", 0),
+            ("customSpellPower", 0),
+            ("magicPoints", 0),
+        ]))
+        if race is not None:
+            metadata["race"] = race
     return metadata
 
 
