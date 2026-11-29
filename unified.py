@@ -6542,6 +6542,12 @@ def unified_to_hommoe(unified):
                                 key=lambda c: ((c[0] - _midx) ** 2 + (c[1] - _maxlz) ** 2))
                             _bx = int(x) + _act[0] - _ilx + _fp["pivotX"]
                             _by = int(y) + _act[1] - _ilz + _fp["pivotZ"]
+                    if group == "ADVENTURE_MINES":
+                        # user decision: OE mines sit one square SOUTH of
+                        # their H3 position (south = +y in unified coords,
+                        # z-1 in OE), so shift the whole object after the
+                        # gate alignment
+                        _by += 1
                     if _fp:
                         _pivx, _pivz = _fp["pivotX"], _fp["pivotZ"]
                         _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
