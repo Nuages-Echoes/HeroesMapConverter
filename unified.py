@@ -1390,6 +1390,30 @@ HOMMOE_HERO_FACTION_PREFIX = {
     "dungeon": "dungeon", "undead": "necro", "demons": "demon",
 }
 
+# OE random-squad strength calibration, ported from the reference's
+# neutral-strength.ts (itself generated from the stock translator's
+# h3_neutral_strength_model.json): requestedValue = round_half_up(
+# tier_median * effective_count, 50), count 0 = the tier's nominal stack.
+# Real maps carry random-squad rows with tier 0 ("auto-derive from value")
+# and a calibrated requestedValue (4000-85000); requestedValue 0 spawns an
+# empty squad, so the monster is invisible in-game.
+HOMMOE_NOMINAL_STACK_COUNT_BY_TIER = {1: 20, 2: 20, 3: 15, 4: 10, 5: 8, 6: 7, 7: 4}
+HOMMOE_TIER_MEDIAN_SQUAD_VALUE = {
+    1: 80.0, 2: 184.0, 3: 317.5, 4: 575.5, 5: 852.0, 6: 1670.0, 7: 6433.0,
+}
+
+
+def _hommoe_random_squad_requested_value(tier, count):
+    """Calibrated propRandomSquads.requestedValue for a random monster of
+    the given H3 tier (class 71-75 -> tier 1-5), or None when the tier has
+    no baked value."""
+    median = HOMMOE_TIER_MEDIAN_SQUAD_VALUE.get(tier)
+    if median is None:
+        return None
+    effective = count if isinstance(count, (int, float)) and count > 0 \
+        else HOMMOE_NOMINAL_STACK_COUNT_BY_TIER.get(tier, 1)
+    return float(int(median * effective / 50.0 + 0.5) * 50)
+
 # Conflux creature ids are not (base, upgrade) pairs like the other factions:
 # explicit dwelling tier per creature id (pixie T1, air T2, water T3,
 # fire T4, earth T5, psychic T6, magic T7).
@@ -6784,10 +6808,17 @@ def unified_to_hommoe(unified):
                     # fh2m random monsters (indices 66-70 = ids 67-71)
                     monster_class = 71 + (obj.get("index") + 1 - 67)
                 if monster_class is not None:
+                    # Random monster (h3 class 71-75): calibrated
+                    # requestedValue with tier 0 (auto-derive), like real
+                    # maps - requestedValue 0.0 spawns an empty squad.
+                    _tier = monster_class - 70
+                    _rv = _hommoe_random_squad_requested_value(
+                        _tier, monster_meta.get("count"))
                     prop_rows.setdefault("propRandomSquads", []).append(OrderedDict([
                         ("type", 0), ("id", eid), ("sids", []),
-                        ("requestedValue", 0.0), ("fraction", ""),
-                        ("tier", monster_class - 70),
+                        ("requestedValue", _rv if _rv is not None else 0.0),
+                        ("fraction", ""),
+                        ("tier", 0 if _rv is not None else _tier),
                         ("isMainGuard", False), ("reactionType", 2),
                         ("customTopUnit", ""), ("weeklyIncrementBonus", 0.0),
                         ("diplomacyUnitsCountBonus", 0.0), ("isEscape", True),
