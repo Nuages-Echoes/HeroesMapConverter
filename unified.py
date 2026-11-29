@@ -6500,13 +6500,15 @@ def unified_to_hommoe(unified):
                     # pivot cell lands, and the OE catalog pivots correspond to
                     # the H3 anchors (only tree/mountain clusters are spread
                     # over the H3 footprint cells, see the landscape path
-                    # above). Exception: castles (KINGDOM_TOWNS) are placed so
-                    # the ACTIVATION tile matches - the OE template's
-                    # interaction cell (nodes[] value 2, e.g. city-spawner
-                    # local (0,2) with pivot (0,0)) is aligned on the h3m
-                    # def's actionable cell (e.g. a town's gate at anchor +
-                    # (-2, 0)), otherwise the gate lands 2 tiles south of the
-                    # H3 gate. Clamp the node so the template's footprint
+                    # above). Exception: castles (KINGDOM_TOWNS), mines
+                    # (ADVENTURE_MINES) and dwellings (ADVENTURE_DWELLINGS)
+                    # are placed so the ACTIVATION tile matches - the OE
+                    # template's interaction cell (nodes[] value 2, e.g.
+                    # city-spawner local (0,2) with pivot (0,0)) is aligned
+                    # on the h3m def's actionable cell (e.g. a town's gate
+                    # at anchor + (-2, 0)), otherwise the gate lands 2 tiles
+                    # south of the H3 gate. Clamp the node so the
+                    # template's footprint
                     # stays on the atlas when the anchor sits near an edge
                     # (H3 allows footprints overhanging the border; the game
                     # clamps them inward, like clampAnchorToFootprintBounds).
@@ -6531,8 +6533,18 @@ def unified_to_hommoe(unified):
                         else:
                             _bx = int(x) + _sdx
                             _by = int(y) + _sdy
-                    elif group in ("KINGDOM_TOWNS", "ADVENTURE_MINES") \
+                    elif group in ("KINGDOM_TOWNS", "ADVENTURE_MINES",
+                                   "ADVENTURE_DWELLINGS") \
                             and _fp and _fp.get("interact"):
+                        # Dwellings (barracks_*) get the same entrance
+                        # alignment: an H3 dwelling's visit cell is its
+                        # anchor (0, 0), and placing the 3x3/4x4 OE template
+                        # at the raw anchor would mirror the whole building
+                        # about the anchor (the H3 footprint grows NW of it,
+                        # the OE footprint grows SE of the node) and put the
+                        # OE entrance cells 1-3 tiles SE of the H3 visit
+                        # cell - the reference h3-import visit-anchors these
+                        # too (object-anchor.ts anchorByVisitCell).
                         _ref = ref
                         if _ref is None:
                             _ref = _unified_obj_h3m_ref(
@@ -6544,7 +6556,8 @@ def unified_to_hommoe(unified):
                             # unified coords; align it with anchor + _act.
                             # Pair with the interaction cell nearest the
                             # footprint's south-edge middle (the gate cell;
-                            # towns: local (0,2); mines: local (1,2)).
+                            # towns: local (0,2); mines/dwellings: local
+                            # (1,2)).
                             _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
                             _midx = (_minlx + _maxlx) / 2.0
                             _ilx, _ilz = min(
