@@ -6755,7 +6755,11 @@ def unified_to_hommoe(unified):
                     # city-spawner local (0,2) with pivot (0,0)) is aligned
                     # on the h3m def's actionable cell (e.g. a town's gate
                     # at anchor + (-2, 0)), otherwise the gate lands 2 tiles
-                    # south of the H3 gate. Clamp the node so the
+                    # south of the H3 gate. Power-ups and misc objects
+                    # (ADVENTURE_POWER_UPS / ADVENTURE_MISCELLANEOUS) instead
+                    # go footprint-first (NW-aligned like landscape), falling
+                    # back to the activation-tile alignment only when the
+                    # footprint cannot be placed. Clamp the node so the
                     # template's footprint
                     # stays on the atlas when the anchor sits near an edge
                     # (H3 allows footprints overhanging the border; the game
@@ -6781,6 +6785,61 @@ def unified_to_hommoe(unified):
                         else:
                             _bx = int(x) + _sdx
                             _by = int(y) + _sdy
+                    elif group in ("ADVENTURE_POWER_UPS",
+                                   "ADVENTURE_MISCELLANEOUS") and _fp:
+                        # Footprint first (user decision): align the OE
+                        # footprint's NW corner with the H3 footprint's NW
+                        # corner (like landscape), so the OE template covers
+                        # the H3 blocked cells. When that is not possible -
+                        # the H3 def/footprint is unknown, or the footprint
+                        # does not fit on the map (the clamp would move it) -
+                        # fall back to putting the ACTIVATION tile at the same
+                        # place: the OE interact cell nearest the footprint's
+                        # south-edge middle lands on the h3m def's actionable
+                        # cell (same rule as towns/mines/dwellings).
+                        _ref = ref
+                        if _ref is None:
+                            _ref = _unified_obj_h3m_ref(
+                                obj, terrain_by_pos.get((int(x), int(y)), "Grass"))
+                        _known = False
+                        _body = None
+                        if _ref is not None:
+                            from correspondence import (_h3m_def_body,
+                                                       h3m_passability_cells)
+                            _body = _h3m_def_body(_ref[0], _ref[1], _ref[2])
+                            if _body and h3m_passability_cells(_body[1][:12]):
+                                _known = True
+                        if _known:
+                            _sdx, _sdy = _h3m_footprint_nw(_ref)
+                            _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
+                            _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
+                            _by = int(y) + _sdy + _fp["pivotZ"] - _minlz
+                            _fits = (_fp["pivotX"] - _minlx <= _bx
+                                     <= src_width - 1 - _maxlx + _fp["pivotX"]
+                                     and _fp["pivotZ"] - _minlz <= _by
+                                     <= src_height - 1 - _maxlz + _fp["pivotZ"])
+                            # the footprint match must actually cover every
+                            # H3 blocked cell (the OE template may have holes)
+                            _cellset = {(lx, lz) for lx, lz in _fp["cells"]}
+                            _covers = _fits and all(
+                                (int(x) + dx - _bx + _fp["pivotX"],
+                                 int(y) + dy - _by + _fp["pivotZ"]) in _cellset
+                                for dx, dy in h3m_passability_cells(
+                                    _body[1][:12]))
+                            if not _covers:
+                                _known = False
+                        if not _known:
+                            _act = _h3m_actionable_cell(_ref)
+                            if _act is not None and _fp.get("interact"):
+                                _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
+                                _midx = (_minlx + _maxlx) / 2.0
+                                _ilx, _ilz = min(
+                                    _fp["interact"],
+                                    key=lambda c: ((c[0] - _midx) ** 2
+                                                   + (c[1] - _maxlz) ** 2))
+                                _bx = int(x) + _act[0] - _ilx + _fp["pivotX"]
+                                _by = int(y) + _act[1] - _ilz + _fp["pivotZ"]
+                            # else: keep the plain anchor (_bx, _by = x, y)
                     elif group in ("KINGDOM_TOWNS", "ADVENTURE_MINES",
                                    "ADVENTURE_DWELLINGS") \
                             and _fp and _fp.get("interact"):
