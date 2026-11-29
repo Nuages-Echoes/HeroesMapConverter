@@ -6075,7 +6075,13 @@ def unified_to_hommoe(unified):
                     roads_map[index] = 1
     if width != src_width or height != src_height:
         # atlas padding (everything outside the centered source rectangle):
-        # elevated dirt with no water/road/climb - unpathable like rock
+        # dirt "rock" with no water/road/climb. Like the reference's
+        # paintEnvelopePadding, the padding ring adjacent to the source floor
+        # stays at level 0: the game's elevation wall rule blocks every tile
+        # LOWER than an 8-neighbour, so a level-1 wall right against the floor
+        # would block the source's edge row/column (e.g. the west column);
+        # the level-1 ring one tile further out then walls off the level-0
+        # ring itself, keeping the padding unreachable.
         padding_tile = UNIFIED_TO_HOMMOE_TILE.get("Dirt", 7)
         for y in range(height):
             for x in range(width):
@@ -6084,7 +6090,11 @@ def unified_to_hommoe(unified):
                     continue
                 index = _oe_node(x, y, width, height)
                 tiles_map[index] = padding_tile
-                levels_map[index] = 1
+                if atlas_ox - 1 <= x <= atlas_ox + src_width \
+                        and atlas_oy - 1 <= y <= atlas_oy + src_height:
+                    levels_map[index] = 0  # ring beside the floor
+                else:
+                    levels_map[index] = 1
                 climbs_map[index] = 0
                 water_map[index] = 0
                 roads_map[index] = 0
