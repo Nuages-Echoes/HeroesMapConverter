@@ -1749,6 +1749,23 @@ def _h3m_footprint_nw(ref):
     return (min(dx for dx, _ in cells), min(dy for _, dy in cells))
 
 
+def _h3m_actionable_cell(ref):
+    """NW-most active (interaction/activation) cell (dx, dy) of an h3m
+    def's actionable mask (body[1][12:24], set bit = active) relative to
+    the h3m-convention anchor, or None when the def is unknown / has no
+    active cell. A town's gate is at anchor + (-2, 0)."""
+    if not ref:
+        return None
+    from correspondence import _h3m_def_body, h3m_actionable_cells
+    body = _h3m_def_body(ref[0], ref[1], ref[2])
+    if not body:
+        return None
+    cells = h3m_actionable_cells(body[1][12:24])
+    if not cells:
+        return None
+    return min(cells, key=lambda c: (c[1], c[0]))
+
+
 def _oe_sid_footprint(sid):
     """Footprint record of an OE template from the Core.zip object catalog
     (oe_object_footprints.json: sizeX/sizeZ/pivotX/pivotZ/biome/cells), or
@@ -6459,21 +6476,41 @@ def unified_to_hommoe(unified):
                     # pivot cell lands, and the OE catalog pivots correspond to
                     # the H3 anchors (only tree/mountain clusters are spread
                     # over the H3 footprint cells, see the landscape path
-                    # above). Clamp the node so the template's footprint
+                    # above). Exception: castles (KINGDOM_TOWNS) are placed so
+                    # the ACTIVATION tile matches - the OE template's
+                    # interaction cell (nodes[] value 2, e.g. city-spawner
+                    # local (0,2) with pivot (0,0)) is aligned on the h3m
+                    # def's actionable cell (e.g. a town's gate at anchor +
+                    # (-2, 0)), otherwise the gate lands 2 tiles south of the
+                    # H3 gate. Clamp the node so the template's footprint
                     # stays on the atlas when the anchor sits near an edge
                     # (H3 allows footprints overhanging the border; the game
                     # clamps them inward, like clampAnchorToFootprintBounds).
                     _fp = _oe_sid_footprint(sid) if sid else None
+                    _bx, _by = int(x), int(y)
+                    if group == "KINGDOM_TOWNS" and _fp and _fp.get("interact"):
+                        _ref = ref
+                        if _ref is None:
+                            _ref = _unified_obj_h3m_ref(
+                                obj, terrain_by_pos.get((int(x), int(y)), "Grass"))
+                        _act = _h3m_actionable_cell(_ref)
+                        if _act is not None:
+                            # OE interaction cell (ilx, ilz) lands at
+                            # (nodeX + ilx - pivotX, nodeY + ilz - pivotZ) in
+                            # unified coords; align it with anchor + _act
+                            _ilx, _ilz = min(_fp["interact"], key=lambda c: (c[1], c[0]))
+                            _bx = int(x) + _act[0] - _ilx + _fp["pivotX"]
+                            _by = int(y) + _act[1] - _ilz + _fp["pivotZ"]
                     if _fp:
                         _pivx, _pivz = _fp["pivotX"], _fp["pivotZ"]
                         _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
-                        _nx = min(max(int(x), _pivx - _minlx),
+                        _nx = min(max(_bx, _pivx - _minlx),
                                   width - 1 - _maxlx + _pivx)
-                        _ny = min(max(int(y), _minlz - _pivz),
+                        _ny = min(max(_by, _minlz - _pivz),
                                   height - 1 - _maxlz + _pivz)
                     else:
-                        _nx = min(max(int(x), 0), width - 1)
-                        _ny = min(max(int(y), 0), height - 1)
+                        _nx = min(max(_bx, 0), width - 1)
+                        _ny = min(max(_by, 0), height - 1)
                     node = _oe_node(_nx, _ny, width, height)
             except (ValueError, IndexError):
                 node = 0

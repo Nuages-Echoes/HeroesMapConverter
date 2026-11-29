@@ -2234,6 +2234,16 @@ def h3m_passability_cells(mask_hex):
             if not (b[r] >> (7 - c)) & 1]
 
 
+def h3m_actionable_cells(mask_hex):
+    """Active (interaction/activation) cells (dx, dy) of a 6-byte h3m
+    actionable mask - same bit layout as h3m_passability_cells but with
+    flipped polarity: a SET bit is active (e.g. a town's gate/entrance
+    cell is at anchor + (-2, 0))."""
+    b = bytes.fromhex(mask_hex)
+    return [(-c, r - 5) for r in range(6) for c in range(8)
+            if (b[r] >> (7 - c)) & 1]
+
+
 def _normalized_cells(cells):
     """Shape of footprint cells, invariant by translation: the cells
     re-based on their north-west corner, sorted."""
