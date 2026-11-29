@@ -6488,7 +6488,8 @@ def unified_to_hommoe(unified):
                     # clamps them inward, like clampAnchorToFootprintBounds).
                     _fp = _oe_sid_footprint(sid) if sid else None
                     _bx, _by = int(x), int(y)
-                    if group == "KINGDOM_TOWNS" and _fp and _fp.get("interact"):
+                    if group in ("KINGDOM_TOWNS", "ADVENTURE_MINES") \
+                            and _fp and _fp.get("interact"):
                         _ref = ref
                         if _ref is None:
                             _ref = _unified_obj_h3m_ref(
@@ -6497,8 +6498,15 @@ def unified_to_hommoe(unified):
                         if _act is not None:
                             # OE interaction cell (ilx, ilz) lands at
                             # (nodeX + ilx - pivotX, nodeY + ilz - pivotZ) in
-                            # unified coords; align it with anchor + _act
-                            _ilx, _ilz = min(_fp["interact"], key=lambda c: (c[1], c[0]))
+                            # unified coords; align it with anchor + _act.
+                            # Pair with the interaction cell nearest the
+                            # footprint's south-edge middle (the gate cell;
+                            # towns: local (0,2); mines: local (1,2)).
+                            _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
+                            _midx = (_minlx + _maxlx) / 2.0
+                            _ilx, _ilz = min(
+                                _fp["interact"],
+                                key=lambda c: ((c[0] - _midx) ** 2 + (c[1] - _maxlz) ** 2))
                             _bx = int(x) + _act[0] - _ilx + _fp["pivotX"]
                             _by = int(y) + _act[1] - _ilz + _fp["pivotZ"]
                     if _fp:
