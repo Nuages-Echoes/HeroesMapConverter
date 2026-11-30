@@ -90,6 +90,8 @@ The conversion translates only the anchor. For fh2m sources the
 - for H2 related issues, use https://github.com/ihhub/fheroes2 first
 - for H3 related issues, use https://github.com/HeroWO-js/h3m2json and https://github.com/vcmi first
 - for Olden Era related issues, use https://github.com/mimiasei/map-editor-json-tool and https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector first
+- fot H4 related issues, use https://github.com/evilHazzarD/ReHoMM4
+
 
 ## Known limitations — do not "fix" silently
 
