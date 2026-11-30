@@ -1,0 +1,6727 @@
+{
+ "file": "oe_powerups_misc_correspondence.json",
+ "purpose": "All ADVENTURE_POWER_UPS and ADVENTURE_MISCELLANEOUS conversions for Olden Era. Edit the 'oe_sid'/'oe_name' fields to correct the OE object; 'oe_sid_current'/'oe_name_current' show what the converter uses now. Set oe_sid to null to drop the object.",
+ "oe_name_source": "Core.zip Lang/english/texts/mapObjects.json (<sid>_name)",
+ "h3_name_source": "oe_object_correspondence.json h3_names",
+ "entries": [
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 0,
+   "h2_name": "Artesian Spring",
+   "h3": {
+    "class": 48,
+    "subtype": 0,
+    "def": null,
+    "name": "Magic Spring"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "crystal_trail",
+   "oe_name_current": "Dragon Step",
+   "oe_sid": "crystal_trail",
+   "oe_name": "Dragon Step"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 1,
+   "h2_name": "Watering Hole",
+   "h3": {
+    "class": 110,
+    "subtype": 0,
+    "def": null,
+    "name": "Watering Hole"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "stables",
+   "oe_name_current": "Stables",
+   "oe_sid": "stables",
+   "oe_name": "Stables"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 2,
+   "h2_name": "Faerie Ring",
+   "h3": {
+    "class": 28,
+    "subtype": 0,
+    "def": null,
+    "name": "Faerie Ring"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "fairy_ring",
+   "oe_name_current": "fairy_ring",
+   "oe_sid": "fairy_ring",
+   "oe_name": "fairy_ring"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 3,
+   "h2_name": "Faerie Ring (variant)",
+   "h3": {
+    "class": 28,
+    "subtype": 0,
+    "def": null,
+    "name": "Faerie Ring"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "fairy_ring",
+   "oe_name_current": "fairy_ring",
+   "oe_sid": "fairy_ring",
+   "oe_name": "fairy_ring"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 4,
+   "h2_name": "Faerie Ring (variant)",
+   "h3": {
+    "class": 28,
+    "subtype": 0,
+    "def": null,
+    "name": "Faerie Ring"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "fairy_ring",
+   "oe_name_current": "fairy_ring",
+   "oe_sid": "fairy_ring",
+   "oe_name": "fairy_ring"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 5,
+   "h2_name": "Oasis",
+   "h3": {
+    "class": 56,
+    "subtype": 0,
+    "def": null,
+    "name": "Oasis"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "fountain",
+   "oe_name_current": "Fountain",
+   "oe_sid": "fountain",
+   "oe_name": "Fountain"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 6,
+   "h2_name": "Fountain of Fortune",
+   "h3": {
+    "class": 30,
+    "subtype": 0,
+    "def": null,
+    "name": "Fountain of Fortune"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "fountain",
+   "oe_name_current": "Fountain",
+   "oe_sid": "fountain",
+   "oe_name": "Fountain"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 7,
+   "h2_name": "Magic Well (grass)",
+   "h3": {
+    "class": 49,
+    "subtype": 0,
+    "def": null,
+    "name": "Magic Well"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "mana_well",
+   "oe_name_current": "Well",
+   "oe_sid": "mana_well",
+   "oe_name": "Well"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 8,
+   "h2_name": "Magic Well (dirt)",
+   "h3": {
+    "class": 49,
+    "subtype": 0,
+    "def": null,
+    "name": "Magic Well"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "mana_well",
+   "oe_name_current": "Well",
+   "oe_sid": "mana_well",
+   "oe_name": "Well"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 9,
+   "h2_name": "Magic Well (snow)",
+   "h3": {
+    "class": 49,
+    "subtype": 0,
+    "def": null,
+    "name": "Magic Well"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "mana_well",
+   "oe_name_current": "Well",
+   "oe_sid": "mana_well",
+   "oe_name": "Well"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 10,
+   "h2_name": "Fort",
+   "h3": {
+    "class": 23,
+    "subtype": 0,
+    "def": null,
+    "name": "Marletto Tower"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "armory_automaton",
+   "oe_name_current": "Summit Automaton",
+   "oe_sid": "armory_automaton",
+   "oe_name": "Summit Automaton"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 11,
+   "h2_name": "Gazebo",
+   "h3": {
+    "class": 100,
+    "subtype": 0,
+    "def": null,
+    "name": "Learning Stone"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "learning_stone",
+   "oe_name_current": "Learning Stone",
+   "oe_sid": "learning_stone",
+   "oe_name": "Learning Stone"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 12,
+   "h2_name": "Witch Doctor's Hut",
+   "h3": {
+    "class": 32,
+    "subtype": 0,
+    "def": null,
+    "name": "Garden of Revelation"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "knowledge_garden",
+   "oe_name_current": "Knowledge Garden",
+   "oe_sid": "knowledge_garden",
+   "oe_name": "Knowledge Garden"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 13,
+   "h2_name": "Mercenary Camp",
+   "h3": {
+    "class": 51,
+    "subtype": 0,
+    "def": null,
+    "name": "Mercenary Camp"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "mercenary_guild",
+   "oe_name_current": "Mercenary Guild",
+   "oe_sid": "mercenary_guild",
+   "oe_name": "Mercenary Guild"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 14,
+   "h2_name": "Shrine of the First Circle",
+   "h3": {
+    "class": 88,
+    "subtype": 0,
+    "def": null,
+    "name": "Shrine of Magic Level 1"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name_current": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine",
+   "oe_sid": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 15,
+   "h2_name": "Shrine of the Second Circle",
+   "h3": {
+    "class": 89,
+    "subtype": 0,
+    "def": null,
+    "name": "Shrine of Magic Level 2"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name_current": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine",
+   "oe_sid": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 16,
+   "h2_name": "Shrine of the Third Circle",
+   "h3": {
+    "class": 90,
+    "subtype": 0,
+    "def": null,
+    "name": "Shrine of Magic Level 3"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name_current": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine",
+   "oe_sid": "random-of(altar_of_magic_1|altar_of_magic_2|altar_of_magic_3|altar_of_magic_4)",
+   "oe_name": "random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 17,
+   "h2_name": "Idol of Fortune",
+   "h3": {
+    "class": 14,
+    "subtype": 0,
+    "def": null,
+    "name": "Swan Pond"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "beer_fountain",
+   "oe_name_current": "Beer Fountain",
+   "oe_sid": "beer_fountain",
+   "oe_name": "Beer Fountain"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 18,
+   "h2_name": "Standing Stones",
+   "h3": {
+    "class": 61,
+    "subtype": 0,
+    "def": null,
+    "name": "Star Axis"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "altar_of_magic_1",
+   "oe_name_current": "Nightshade Shrine",
+   "oe_sid": "altar_of_magic_1",
+   "oe_name": "Nightshade Shrine"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 19,
+   "h2_name": "Temple",
+   "h3": {
+    "class": 96,
+    "subtype": 0,
+    "def": null,
+    "name": "Temple"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "quixs_path",
+   "oe_name_current": "Quix’s Altar",
+   "oe_sid": "quixs_path",
+   "oe_name": "Quix’s Altar"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 20,
+   "h2_name": "Tree of Knowledge",
+   "h3": {
+    "class": 102,
+    "subtype": 0,
+    "def": null,
+    "name": "Tree of Knowledge"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "tree_of_knowledge",
+   "oe_name_current": "Tree of Knowledge",
+   "oe_sid": "tree_of_knowledge",
+   "oe_name": "Tree of Knowledge"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 21,
+   "h2_name": "Xanadu",
+   "h3": {
+    "class": 41,
+    "subtype": 0,
+    "def": null,
+    "name": "Library of Enlightenment"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 4,
+    "sizeZ": 4,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "interact": [
+     [
+      3,
+      2
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ]
+    ]
+   },
+   "oe_sid_current": "college_of_wonder",
+   "oe_name_current": "Mountain Monastery",
+   "oe_sid": "college_of_wonder",
+   "oe_name": "Mountain Monastery"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 22,
+   "h2_name": "Arena",
+   "h3": {
+    "class": 4,
+    "subtype": 0,
+    "def": null,
+    "name": "Arena"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "arena",
+   "oe_name_current": "Pit of Glory",
+   "oe_sid": "arena",
+   "oe_name": "Pit of Glory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 0,
+   "h2_name": "Graveyard",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 1,
+   "h2_name": "Graveyard",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 2,
+   "h2_name": "Hill Fort",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 3,
+   "h2_name": "Hill Fort",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 4,
+   "h2_name": "Windmill (grass)",
+   "h3": {
+    "class": 112,
+    "subtype": 0,
+    "def": null,
+    "name": "Windmill"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "windmill",
+   "oe_name_current": "Windmill",
+   "oe_sid": "windmill",
+   "oe_name": "Windmill"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 5,
+   "h2_name": "Windmill (snow)",
+   "h3": {
+    "class": 112,
+    "subtype": 0,
+    "def": null,
+    "name": "Windmill"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "windmill",
+   "oe_name_current": "Windmill",
+   "oe_sid": "windmill",
+   "oe_name": "Windmill"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 6,
+   "h2_name": "Windmill (dirt)",
+   "h3": {
+    "class": 112,
+    "subtype": 0,
+    "def": null,
+    "name": "Windmill"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "windmill",
+   "oe_name_current": "Windmill",
+   "oe_sid": "windmill",
+   "oe_name": "Windmill"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 7,
+   "h2_name": "Oracle",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 8,
+   "h2_name": "Oracle",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 9,
+   "h2_name": "Obelisk (grass)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 10,
+   "h2_name": "Obelisk (snow)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 11,
+   "h2_name": "Obelisk (swamp)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 12,
+   "h2_name": "Obelisk (lava)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 13,
+   "h2_name": "Obelisk (desert)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 14,
+   "h2_name": "Obelisk (wasteland)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 15,
+   "h2_name": "Obelisk (dirt)",
+   "h3": {
+    "class": 57,
+    "subtype": 0,
+    "def": null,
+    "name": "Obelisk"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 16,
+   "h2_name": "Lean-to (snow)",
+   "h3": {
+    "class": 39,
+    "subtype": 0,
+    "def": null,
+    "name": "Lean To"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "peasant_cart",
+   "oe_name_current": "Abandoned Cart",
+   "oe_sid": "peasant_cart",
+   "oe_name": "Abandoned Cart"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 17,
+   "h2_name": "Lean-to (grass)",
+   "h3": {
+    "class": 39,
+    "subtype": 0,
+    "def": null,
+    "name": "Lean To"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "peasant_cart",
+   "oe_name_current": "Abandoned Cart",
+   "oe_sid": "peasant_cart",
+   "oe_name": "Abandoned Cart"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 18,
+   "h2_name": "Sign (snow)",
+   "h3": {
+    "class": 91,
+    "subtype": 0,
+    "def": null,
+    "name": "Sign"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 19,
+   "h2_name": "Sign (swamp)",
+   "h3": {
+    "class": 91,
+    "subtype": 0,
+    "def": null,
+    "name": "Sign"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 20,
+   "h2_name": "Sign (lava)",
+   "h3": {
+    "class": 91,
+    "subtype": 0,
+    "def": null,
+    "name": "Sign"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 21,
+   "h2_name": "Sign (desert)",
+   "h3": {
+    "class": 91,
+    "subtype": 0,
+    "def": null,
+    "name": "Sign"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 22,
+   "h2_name": "Sign (generic)",
+   "h3": {
+    "class": 91,
+    "subtype": 0,
+    "def": null,
+    "name": "Sign"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 23,
+   "h2_name": "Water Wheel (snow)",
+   "h3": {
+    "class": 109,
+    "subtype": 0,
+    "def": null,
+    "name": "Water Wheel"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "gingerbread_house",
+   "oe_name_current": "Gingerbread House",
+   "oe_sid": "gingerbread_house",
+   "oe_name": "Gingerbread House"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 24,
+   "h2_name": "Water Wheel (generic)",
+   "h3": {
+    "class": 109,
+    "subtype": 0,
+    "def": null,
+    "name": "Water Wheel"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "gingerbread_house",
+   "oe_name_current": "Gingerbread House",
+   "oe_sid": "gingerbread_house",
+   "oe_name": "Gingerbread House"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 25,
+   "h2_name": "Wagon",
+   "h3": {
+    "class": 105,
+    "subtype": 0,
+    "def": null,
+    "name": "Wagon"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "peasant_cart",
+   "oe_name_current": "Abandoned Cart",
+   "oe_sid": "peasant_cart",
+   "oe_name": "Abandoned Cart"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 26,
+   "h2_name": "Witch's Hut",
+   "h3": {
+    "class": 113,
+    "subtype": 0,
+    "def": null,
+    "name": "Witch Hut"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "wise_owl",
+   "oe_name_current": "Wise Owl",
+   "oe_sid": "wise_owl",
+   "oe_name": "Wise Owl"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 27,
+   "h2_name": "Daemon Cave",
+   "h3": {
+    "class": 2,
+    "subtype": 0,
+    "def": null,
+    "name": "Altar of Sacrifice"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "overgrown_grave",
+   "oe_name_current": "Ancient Crypt",
+   "oe_sid": "overgrown_grave",
+   "oe_name": "Ancient Crypt"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 28,
+   "h2_name": "Daemon Cave (variant)",
+   "h3": {
+    "class": 2,
+    "subtype": 0,
+    "def": null,
+    "name": "Altar of Sacrifice"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "overgrown_grave",
+   "oe_name_current": "Ancient Crypt",
+   "oe_sid": "overgrown_grave",
+   "oe_name": "Ancient Crypt"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 29,
+   "h2_name": "Pyramid",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 30,
+   "h2_name": "Skeleton",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 31,
+   "h2_name": "Sphinx",
+   "h3": {
+    "class": 83,
+    "subtype": 0,
+    "def": null,
+    "name": "Seer Hut"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "monty_hall",
+   "oe_name_current": "The Monty Hall",
+   "oe_sid": "monty_hall",
+   "oe_name": "The Monty Hall"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 32,
+   "h2_name": "Trading Post",
+   "h3": {
+    "class": 99,
+    "subtype": 0,
+    "def": null,
+    "name": "Trading Post"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "market",
+   "oe_name_current": "Marketplace",
+   "oe_sid": "market",
+   "oe_name": "Marketplace"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 33,
+   "h2_name": "Trading Post (variant)",
+   "h3": {
+    "class": 99,
+    "subtype": 0,
+    "def": null,
+    "name": "Trading Post"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "market",
+   "oe_name_current": "Marketplace",
+   "oe_sid": "market",
+   "oe_name": "Marketplace"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 34,
+   "h2_name": "Lighthouse",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": null,
+    "name": "Monolith Two Way"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 36,
+   "h2_name": "Stone Liths (variant)",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": null,
+    "name": "Monolith Two Way"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 37,
+   "h2_name": "Stone Liths (Resurrection)",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": null,
+    "name": "Monolith Two Way"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 38,
+   "h2_name": "Event",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 39,
+   "h2_name": "Freeman's Foundry",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 40,
+   "h2_name": "Magic Garden",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 41,
+   "h2_name": "Observation Tower (grass)",
+   "h3": {
+    "class": 58,
+    "subtype": 0,
+    "def": null,
+    "name": "Redwood Observatory"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 42,
+   "h2_name": "Observation Tower (generic)",
+   "h3": {
+    "class": 58,
+    "subtype": 0,
+    "def": null,
+    "name": "Redwood Observatory"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 43,
+   "h2_name": "Observation Tower (desert)",
+   "h3": {
+    "class": 58,
+    "subtype": 0,
+    "def": null,
+    "name": "Redwood Observatory"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 44,
+   "h2_name": "Observation Tower (snow)",
+   "h3": {
+    "class": 58,
+    "subtype": 0,
+    "def": null,
+    "name": "Redwood Observatory"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 45,
+   "h2_name": "Observation Tower (extra variant)",
+   "h3": {
+    "class": 58,
+    "subtype": 0,
+    "def": null,
+    "name": "Redwood Observatory"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 46,
+   "h2_name": "Stables",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 47,
+   "h2_name": "Jail",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 48,
+   "h2_name": "Hut of the Magi",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 49,
+   "h2_name": "Eye of the Magi",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 50,
+   "h2_name": "? (doc conflict: Eye of the Magi vs Black Cat)",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 51,
+   "h2_name": "Barrier (Blue)",
+   "h3": {
+    "class": 9,
+    "subtype": 1,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 52,
+   "h2_name": "Barrier (Green)",
+   "h3": {
+    "class": 9,
+    "subtype": 3,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 53,
+   "h2_name": "Barrier (Red)",
+   "h3": {
+    "class": 9,
+    "subtype": 0,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 54,
+   "h2_name": "Barrier (Yellow)",
+   "h3": {
+    "class": 9,
+    "subtype": 2,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 55,
+   "h2_name": "Barrier (Orange)",
+   "h3": {
+    "class": 9,
+    "subtype": 4,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 56,
+   "h2_name": "Barrier (Purple)",
+   "h3": {
+    "class": 9,
+    "subtype": 5,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 57,
+   "h2_name": "Barrier (Teal)",
+   "h3": {
+    "class": 9,
+    "subtype": 6,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 58,
+   "h2_name": "Barrier (Pink)",
+   "h3": {
+    "class": 9,
+    "subtype": 7,
+    "def": null,
+    "name": "Border Guard"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 59,
+   "h2_name": "Traveller's Tent (Blue)",
+   "h3": {
+    "class": 10,
+    "subtype": 1,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 60,
+   "h2_name": "Traveller's Tent (Green)",
+   "h3": {
+    "class": 10,
+    "subtype": 3,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 61,
+   "h2_name": "Traveller's Tent (Red)",
+   "h3": {
+    "class": 10,
+    "subtype": 0,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 62,
+   "h2_name": "Traveller's Tent (Yellow)",
+   "h3": {
+    "class": 10,
+    "subtype": 2,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 63,
+   "h2_name": "Traveller's Tent (Orange)",
+   "h3": {
+    "class": 10,
+    "subtype": 4,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 64,
+   "h2_name": "Traveller's Tent (Purple)",
+   "h3": {
+    "class": 10,
+    "subtype": 5,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 65,
+   "h2_name": "Traveller's Tent (Teal)",
+   "h3": {
+    "class": 10,
+    "subtype": 6,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 66,
+   "h2_name": "Traveller's Tent (Pink)",
+   "h3": {
+    "class": 10,
+    "subtype": 7,
+    "def": null,
+    "name": "Keymaster Tent"
+   },
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 67,
+   "h2_name": "?",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 68,
+   "h2_name": "?",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 69,
+   "h2_name": "?",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "fh2m",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 70,
+   "h2_name": "Black Cats",
+   "h3": null,
+   "h3_blocked_cells": null,
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  }
+ ],
+ "h3_only": [
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn10b.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn11b.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn12b.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn19p.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn20b.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2bl.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2g0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2o0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2p0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2pink0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2rd.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2t0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn2y0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn4b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn5b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn6b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn7b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn8b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn9b0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxmn9bw.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxptw_0.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxptw_1.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_2",
+   "oe_name_current": "portal_2",
+   "oe_sid": "portal_2",
+   "oe_name": "portal_2"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxptw_2.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_3",
+   "oe_name_current": "portal_3",
+   "oe_sid": "portal_3",
+   "oe_name": "portal_3"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 45,
+    "subtype": 0,
+    "def": "avxptw_3.def",
+    "name": "Monolith Two Way"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_1",
+   "oe_name_current": "portal_1",
+   "oe_sid": "portal_1",
+   "oe_name": "portal_1"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 6,
+    "subtype": 0,
+    "def": null,
+    "name": "Pandora Box"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "pandora_box",
+   "oe_name_current": "Pandora’s Box",
+   "oe_sid": "pandora_box",
+   "oe_name": "Pandora’s Box"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 32,
+   "h2_name": "Trading Post",
+   "h3": {
+    "class": 7,
+    "subtype": 0,
+    "def": null,
+    "name": "Black Market"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": "item_markets",
+   "oe_name_current": "item_markets",
+   "oe_sid": "item_markets",
+   "oe_name": "item_markets"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 43,
+   "h2_name": "Observation Tower (desert)",
+   "h3": {
+    "class": 13,
+    "subtype": 0,
+    "def": null,
+    "name": "Cartographer"
+   },
+   "oe_footprint": {
+    "sizeX": 4,
+    "sizeZ": 4,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "interact": [
+     [
+      3,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ]
+    ]
+   },
+   "oe_sid_current": "wind_rose",
+   "oe_name_current": "Wind Rose",
+   "oe_sid": "wind_rose",
+   "oe_name": "Wind Rose"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 30,
+   "h2_name": "Skeleton",
+   "h3": {
+    "class": 22,
+    "subtype": 0,
+    "def": null,
+    "name": "Corpse"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "abandoned_corpse",
+   "oe_name_current": "Forgotten Remains",
+   "oe_sid": "abandoned_corpse",
+   "oe_name": "Forgotten Remains"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 26,
+    "subtype": 0,
+    "def": null,
+    "name": "Event"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 49,
+   "h2_name": "Eye of the Magi",
+   "h3": {
+    "class": 27,
+    "subtype": 0,
+    "def": null,
+    "name": "Eye of the Magi"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "flattering_mirror",
+   "oe_name_current": "World Mirror",
+   "oe_sid": "flattering_mirror",
+   "oe_name": "World Mirror"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 1,
+   "h2_name": "Watering Hole",
+   "h3": {
+    "class": 31,
+    "subtype": 0,
+    "def": null,
+    "name": "Fountain of Youth"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "fountain",
+   "oe_name_current": "Fountain",
+   "oe_sid": "fountain",
+   "oe_name": "Fountain"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 33,
+    "subtype": 0,
+    "def": null,
+    "name": "Garrison Horizontal"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": "garrisons",
+   "oe_name_current": "garrisons",
+   "oe_sid": "garrisons",
+   "oe_name": "garrisons"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 2,
+   "h2_name": "Hill Fort",
+   "h3": {
+    "class": 35,
+    "subtype": 0,
+    "def": null,
+    "name": "Hill Fort"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "fort",
+   "oe_name_current": "Pauper Knight Order",
+   "oe_sid": "fort",
+   "oe_name": "Pauper Knight Order"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 36,
+    "subtype": 0,
+    "def": null,
+    "name": "Grail"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 48,
+   "h2_name": "Hut of the Magi",
+   "h3": {
+    "class": 37,
+    "subtype": 0,
+    "def": null,
+    "name": "Hut of the Magi"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 17,
+   "h2_name": "Idol of Fortune",
+   "h3": {
+    "class": 38,
+    "subtype": 0,
+    "def": null,
+    "name": "Idol of Fortune"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "fountain",
+   "oe_name_current": "Fountain",
+   "oe_sid": "fountain",
+   "oe_name": "Fountain"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 43,
+    "subtype": 0,
+    "def": null,
+    "name": "Monolith One Way Entrance"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_4",
+   "oe_name_current": "portal_4",
+   "oe_sid": "portal_4",
+   "oe_name": "portal_4"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 35,
+   "h2_name": "Stone Liths",
+   "h3": {
+    "class": 44,
+    "subtype": 0,
+    "def": null,
+    "name": "Monolith One Way Exit"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "portal_5",
+   "oe_name_current": "portal_5",
+   "oe_sid": "portal_5",
+   "oe_name": "portal_5"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 26,
+   "h2_name": "Witch's Hut",
+   "h3": {
+    "class": 47,
+    "subtype": 0,
+    "def": null,
+    "name": "School of Magic"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 2,
+    "pivotZ": 0,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "orb_observatory",
+   "oe_name_current": "Four Scholars Observatory",
+   "oe_sid": "orb_observatory",
+   "oe_name": "Four Scholars Observatory"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 40,
+   "h2_name": "Magic Garden",
+   "h3": {
+    "class": 55,
+    "subtype": 0,
+    "def": null,
+    "name": "Mystical Garden"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "gardener",
+   "oe_name_current": "Magic Garden",
+   "oe_sid": "gardener",
+   "oe_name": "Magic Garden"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 59,
+    "subtype": 0,
+    "def": null,
+    "name": "Ocean Bottle"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 43,
+   "h2_name": "Observation Tower (desert)",
+   "h3": {
+    "class": 60,
+    "subtype": 0,
+    "def": null,
+    "name": "Pillar of Fire"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "watchtower",
+   "oe_name_current": "Redwood Observatory",
+   "oe_sid": "watchtower",
+   "oe_name": "Redwood Observatory"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 29,
+   "h2_name": "Pyramid",
+   "h3": {
+    "class": 63,
+    "subtype": 0,
+    "def": null,
+    "name": "Pyramid"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "overgrown_grave",
+   "oe_name_current": "Ancient Crypt",
+   "oe_sid": "overgrown_grave",
+   "oe_name": "Ancient Crypt"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 1,
+   "h2_name": "Watering Hole",
+   "h3": {
+    "class": 64,
+    "subtype": 0,
+    "def": null,
+    "name": "Rally Flag"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "quixs_path",
+   "oe_name_current": "Quix’s Altar",
+   "oe_sid": "quixs_path",
+   "oe_name": "Quix’s Altar"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 19,
+   "h2_name": "Temple",
+   "h3": {
+    "class": 80,
+    "subtype": 0,
+    "def": null,
+    "name": "Sanctuary"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "altar_of_magic_1",
+   "oe_name_current": "Nightshade Shrine",
+   "oe_sid": "altar_of_magic_1",
+   "oe_name": "Nightshade Shrine"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 81,
+    "subtype": 0,
+    "def": null,
+    "name": "Scholar"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 1,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "pandora_box",
+   "oe_name_current": "Pandora’s Box",
+   "oe_sid": "pandora_box",
+   "oe_name": "Pandora’s Box"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 83,
+    "subtype": 1,
+    "def": null,
+    "name": "Seer Hut"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "monty_hall",
+   "oe_name_current": "The Monty Hall",
+   "oe_sid": "monty_hall",
+   "oe_name": "The Monty Hall"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 83,
+    "subtype": 2,
+    "def": null,
+    "name": "Seer Hut"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "monty_hall",
+   "oe_name_current": "The Monty Hall",
+   "oe_sid": "monty_hall",
+   "oe_name": "The Monty Hall"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 46,
+   "h2_name": "Stables",
+   "h3": {
+    "class": 94,
+    "subtype": 0,
+    "def": null,
+    "name": "Stables"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "stables",
+   "oe_name_current": "Stables",
+   "oe_sid": "stables",
+   "oe_name": "Stables"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 7,
+   "h2_name": "Oracle",
+   "h3": {
+    "class": 95,
+    "subtype": 0,
+    "def": null,
+    "name": "Tavern"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "tavern",
+   "oe_name_current": "Tavern",
+   "oe_sid": "tavern",
+   "oe_name": "Tavern"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 32,
+   "h2_name": "Trading Post",
+   "h3": {
+    "class": 97,
+    "subtype": 0,
+    "def": null,
+    "name": "Den of Thieves"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "insaras_eye",
+   "oe_name_current": "Insara’s Eye",
+   "oe_sid": "insaras_eye",
+   "oe_name": "Insara’s Eye"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 21,
+   "h2_name": "Xanadu",
+   "h3": {
+    "class": 104,
+    "subtype": 0,
+    "def": null,
+    "name": "University"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "university",
+   "oe_name_current": "University",
+   "oe_sid": "university",
+   "oe_name": "University"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 39,
+   "h2_name": "Freeman's Foundry",
+   "h3": {
+    "class": 106,
+    "subtype": 0,
+    "def": null,
+    "name": "War Machine Factory"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "university",
+   "oe_name_current": "University",
+   "oe_sid": "university",
+   "oe_name": "University"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_POWER_UPS",
+   "fh2m_index": 22,
+   "h2_name": "Arena",
+   "h3": {
+    "class": 107,
+    "subtype": 0,
+    "def": null,
+    "name": "School of War"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 1,
+    "pivotZ": 0,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "fort",
+   "oe_name_current": "Pauper Knight Order",
+   "oe_sid": "fort",
+   "oe_name": "Pauper Knight Order"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": 0,
+   "h2_name": "Graveyard",
+   "h3": {
+    "class": 108,
+    "subtype": 0,
+    "def": null,
+    "name": "Warrior Tomb"
+   },
+   "oe_footprint": {
+    "sizeX": 2,
+    "sizeZ": 2,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "interact": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "oe_sid_current": "heros_crypt",
+   "oe_name_current": "Tomb of a Nameless Hero",
+   "oe_sid": "heros_crypt",
+   "oe_name": "Tomb of a Nameless Hero"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 215,
+    "subtype": 0,
+    "def": null,
+    "name": "Quest Guard"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 217,
+    "subtype": 0,
+    "def": null,
+    "name": "Random Dwelling Lvl"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 218,
+    "subtype": 0,
+    "def": null,
+    "name": "Random Dwelling Faction"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": null,
+   "oe_name_current": null,
+   "oe_sid": null,
+   "oe_name": null
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 219,
+    "subtype": 0,
+    "def": null,
+    "name": "Garrison Vertical"
+   },
+   "oe_footprint": null,
+   "oe_sid_current": "garrisons",
+   "oe_name_current": "garrisons",
+   "oe_sid": "garrisons",
+   "oe_name": "garrisons"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 220,
+    "subtype": 0,
+    "def": null,
+    "name": "Abandoned Mine"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "campaign_M2_empty_mine",
+   "oe_name_current": "Empty Mine",
+   "oe_sid": "campaign_M2_empty_mine",
+   "oe_name": "Empty Mine"
+  },
+  {
+   "source": "h3_only",
+   "group": "ADVENTURE_MISCELLANEOUS",
+   "fh2m_index": null,
+   "h2_name": null,
+   "h3": {
+    "class": 221,
+    "subtype": 0,
+    "def": null,
+    "name": "Trading Post"
+   },
+   "oe_footprint": {
+    "sizeX": 3,
+    "sizeZ": 3,
+    "pivotX": 0,
+    "pivotZ": 0,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "interact": [
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "oe_sid_current": "market",
+   "oe_name_current": "Marketplace",
+   "oe_sid": "market",
+   "oe_name": "Marketplace"
+  }
+ ]
+}
