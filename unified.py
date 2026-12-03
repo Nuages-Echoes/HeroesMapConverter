@@ -6642,8 +6642,15 @@ def unified_to_hommoe(unified):
                             ("customStacks", 0),
                         ]))
                     else:
-                        # neutral / non-start town: city-spawner without a
-                        # propSpawns row. When the source castle has a known
+                        # neutral / non-start town: a random-city object, NOT
+                        # a city-spawner - on real maps (Broken_Alliance) only
+                        # player starts are city-spawner with a propSpawns
+                        # row; neutral towns are random-city with
+                        # propOwners owner -1 and no propSpawns. Emitting a
+                        # city-spawner here made the OE editor show the town
+                        # as a starting castle for a player (user report).
+                        sid = "random-city"
+                        # When the source castle has a known
                         # race, the city is DEFINED with that faction
                         # (isDefined true + factionSid), so the game resolves
                         # it as that faction instead of random/undefined -
