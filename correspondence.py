@@ -588,6 +588,43 @@ def fh2m_building_name(building_id):
     return FH2M_BUILDING_NAMES.get(building_id)
 
 
+# fh2m building bit -> Olden Era generic Build_* key + level, for the
+# town-building preset matching (oe_building_presets.json). The OE keys
+# are the generic ones every faction's city maps in
+# DB/objects_logic/cities/<faction>_city.json. "SPEC" is the race special:
+# resolved to the faction's graal-slot key via OE_GRAAL_BY_FACTION (from
+# the same city files). Bits with no OE equivalent (thieves guild,
+# shipyard, well, statue, resource silo/Well2, captain, shrine, tent) are
+# deliberately unmapped - OE has no such Build_* key, so they are dropped
+# from the preset matching.
+FH2M_BUILDING_BIT_TO_OE_KEY = {
+    0x2: ("Build_Tavern", 1),
+    0x80: ("Build_Market", 1),
+    0x800: ("Build_Main", 3),        # Castle -> main building level 3
+    0x20: ("Build_Wall", 2),         # Left Turret
+    0x40: ("Build_Wall", 2),         # Right Turret
+    0x200: ("Build_Wall", 3),        # Moat
+    0x4000: ("Build_Magic_Guild", 1),
+    0x8000: ("Build_Magic_Guild", 2),
+    0x10000: ("Build_Magic_Guild", 3),
+    0x20000: ("Build_Magic_Guild", 4),
+    0x40000: ("Build_Magic_Guild", 5),
+    0x100000: ("Build_Tier_1", 1),
+    0x200000: ("Build_Tier_2", 1),
+    0x400000: ("Build_Tier_3", 1),
+    0x800000: ("Build_Tier_4", 1),
+    0x1000000: ("Build_Tier_5", 1),
+    0x2000000: ("Build_Tier_6", 1),
+    0x4000000: ("Build_Tier_2", 2),   # Upgrade 2 -> tier 2 level 2
+    0x8000000: ("Build_Tier_3", 2),
+    0x10000000: ("Build_Tier_4", 2),
+    0x20000000: ("Build_Tier_5", 2),
+    0x40000000: ("Build_Tier_6", 2),
+    0x80000000: ("Build_Tier_7", 2),
+    0x400: ("SPEC", 1),              # race special -> faction graal key
+}
+
+
 # fheroes2 Race bit flags (src/fheroes2/kingdom/race.h), used by the
 # fh2m heroMetadata race field.
 FH2M_RACE_FLAGS = {

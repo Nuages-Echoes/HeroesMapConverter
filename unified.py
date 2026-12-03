@@ -1027,6 +1027,99 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
 OE_PM_BY_GROUP_INDEX = _PM_OVERRIDES.get("by_group_index", {})
 OE_PM_BY_H3 = _PM_OVERRIDES.get("by_h3", {})
 OE_PM_SID_REVERSE = _PM_OVERRIDES.get("sid_reverse", {})
+
+# OE town-building presets (oe_building_presets.json, from Core.zip
+# DB/buildings_constructions + DB/buildings_bans, general/custom_maps only):
+# construction preset sid -> {Build_key: level} for constructed rows;
+# ban list sid -> [[Build_key, level], ...]; graal_by_faction maps an OE
+# faction sid to its race-special Build_* key (cities city files).
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                        "oe_building_presets.json"), encoding="utf-8") as _f:
+    _BUILDING_PRESETS = _json.load(_f)
+OE_BUILDING_CONSTRUCTION = _BUILDING_PRESETS.get("construction", {})
+OE_BUILDING_BANS = _BUILDING_PRESETS.get("bans", {})
+OE_GRAAL_BY_FACTION = _BUILDING_PRESETS.get("graal_by_faction", {})
+
+
+def _hommoe_town_building_sids(oid, objects, faction_sid):
+    """Pick the Core.zip buildingsConstructionSid / buildingsBanSid that
+    best match a town's built/banned building flags (fh2m-style bits,
+    FH2M_BUILDING_BIT_TO_OE_KEY). Maps only reference preset sids shipped
+    in the game DB, so an exact custom build set cannot be expressed -
+    the closest preset by (constructed, level) symmetric difference wins.
+    No custom flags -> the default pair."""
+    from correspondence import FH2M_BUILDING_BIT_TO_OE_KEY
+    default_pair = ("default_buildings_construction", "default_buildings_ban")
+    meta = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
+    built = meta.get("builtBuildings") or []
+    banned = meta.get("bannedBuildings") or []
+    if not meta.get("customBuildings") or (not built and not banned):
+        # no custom buildings -> the stock default pair (the built mask
+        # still carries the always-present Castle bit)
+        return default_pair
+    graal = OE_GRAAL_BY_FACTION.get(faction_sid or "", "")
+
+    def _key_level(bit):
+        kl = FH2M_BUILDING_BIT_TO_OE_KEY.get(int(bit))
+        if kl is None:
+            return None
+        key, lvl = kl
+        if key == "SPEC":
+            key = graal
+            if not key:
+                return None
+        return key, lvl
+
+    constructed = {}
+    for bit in built:
+        kl = _key_level(bit)
+        if kl:
+            key, lvl = kl
+            constructed[key] = max(constructed.get(key, 0), lvl)
+    # the main hall always exists (level 1 without the Castle bit)
+    constructed.setdefault("Build_Main", 1)
+    if 0x800 in [int(b) for b in built]:
+        constructed["Build_Main"] = 3
+        # a castle comes with at least basic walls
+        constructed.setdefault("Build_Wall", 1)
+    banned_set = set()
+    for bit in banned:
+        try:
+            bit = int(bit)
+        except (TypeError, ValueError):
+            continue
+        kl = _key_level(bit)
+        if not kl:
+            continue
+        key, lvl = kl
+        if key.startswith("Build_Tier_"):
+            # banning a dwelling bans both its levels
+            banned_set.add((key, 1))
+            banned_set.add((key, 2))
+        else:
+            banned_set.add((key, lvl))
+
+    def _construction_score(rows):
+        score = 0
+        for key in set(rows) | set(constructed):
+            if key in constructed and key not in rows:
+                score += 2          # source has it built, preset does not
+            elif key not in constructed and key in rows:
+                score += 2          # preset builds it, source does not
+            elif key in constructed and key in rows \
+                    and rows[key] != constructed[key]:
+                score += 1          # level mismatch
+        return score
+
+    best_c = min(OE_BUILDING_CONSTRUCTION.items(),
+                 key=lambda kv: _construction_score(kv[1]))
+    if banned_set:
+        best_b = min(OE_BUILDING_BANS.items(),
+                     key=lambda kv: len(set(map(tuple, kv[1])) ^ banned_set))
+        ban_sid = best_b[0]
+    else:
+        ban_sid = "default_buildings_ban"
+    return best_c[0], ban_sid
 # Objects the user wants DROPPED in the OE output (no object emitted) instead
 # of falling back to the group default sid (HOMMOE_GROUP_TO_SID, e.g.
 # ADVENTURE_MISCELLANEOUS -> windmill): obelisks (fh2m MISC 9-15 / h3 57).
@@ -6502,6 +6595,11 @@ def unified_to_hommoe(unified):
                     mt = main_town_tile.get(tile_key)
                     race = _hommoe_town_race(obj, objects)
                     town_faction = UNIFIED_TO_HOMMOE_FACTION_SID.get(race, "") if race else ""
+                    # building preset sids matching the source town's
+                    # built/banned flags (Core.zip presets; default pair
+                    # when the town has no custom buildings)
+                    _csid, _bsid = _hommoe_town_building_sids(
+                        oid, objects, town_faction)
                     if mt is not None:
                         _owner, _spawn_type, _spawn_faction = mt
                         faction = _spawn_faction or town_faction
@@ -6519,8 +6617,8 @@ def unified_to_hommoe(unified):
                             # city (isDefined false) with spawnHero and no row
                             # is the confirmed-safe GME default
                             ("spawnHero", not is_defined),
-                            ("buildingsConstructionSid", "default_buildings_construction"),
-                            ("buildingsBanSid", "default_buildings_ban"),
+                            ("buildingsConstructionSid", _csid),
+                            ("buildingsBanSid", _bsid),
                             ("buildingsSettingsSid", "default_buildings_settings"),
                             ("customCityName", ""),
                         ]))
@@ -6565,8 +6663,8 @@ def unified_to_hommoe(unified):
                             ("isDefined", is_defined),
                             ("factionSid", town_faction if is_defined else ""),
                             ("spawnHero", False),
-                            ("buildingsConstructionSid", "default_buildings_construction"),
-                            ("buildingsBanSid", "default_buildings_ban"),
+                            ("buildingsConstructionSid", _csid),
+                            ("buildingsBanSid", _bsid),
                             ("buildingsSettingsSid", "default_buildings_settings"),
                             ("customCityName", _own.get("customName") or ""),
                         ]))

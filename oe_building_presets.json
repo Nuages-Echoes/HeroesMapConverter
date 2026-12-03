@@ -1,0 +1,643 @@
+{
+ "source": "Core.zip DB/buildings_constructions/{general,custom_maps}_*.json, DB/buildings_bans/{general,custom_maps}_*.json, DB/objects_logic/cities/<faction>_city.json (graals slot)",
+ "construction": {
+  "default_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Tavern": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1
+  },
+  "poor_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Tier_1": 1
+  },
+  "medium_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1
+  },
+  "rich_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1,
+   "Build_Magic_Guild": 1
+  },
+  "extra_rich_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Wall": 1,
+   "Build_Bank": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1,
+   "Build_Tier_3": 1,
+   "Build_Magic_Guild": 2
+  },
+  "ultra_rich_buildings_construction": {
+   "Build_Main": 1,
+   "Build_Wall": 1,
+   "Build_Bank": 1,
+   "Build_Treasury": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Artifact_Market": 1,
+   "Build_Resource_Depot": 1,
+   "Build_Resource_Depot_level_2": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1,
+   "Build_Tier_3": 1,
+   "Build_Tier_4": 1,
+   "Build_Magic_Guild": 3
+  },
+  "army_buildings_construction": {
+   "Build_Main": 2,
+   "Build_Wall": 2,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Artifact_Market": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1,
+   "Build_Tier_3": 1,
+   "Build_Tier_4": 1,
+   "Build_Tier_5": 1,
+   "Build_Tier_6": 1,
+   "Build_Magic_Guild": 1
+  },
+  "siege_buildings_construction": {
+   "Build_Main": 2,
+   "Build_Wall": 3,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Tier_1": 1,
+   "Build_Tier_2": 1,
+   "Build_Magic_Guild": 1
+  },
+  "full_buildings_construction": {
+   "Build_Main": 3,
+   "Build_Wall": 3,
+   "Build_Bank": 1,
+   "Build_Treasury": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Artifact_Market": 1,
+   "Build_Resource_Depot": 1,
+   "Build_Resource_Depot_level_2": 1,
+   "Build_Tier_1": 2,
+   "Build_Tier_2": 2,
+   "Build_Tier_3": 2,
+   "Build_Tier_4": 2,
+   "Build_Tier_5": 2,
+   "Build_Tier_6": 2,
+   "Build_Tier_7": 2,
+   "Build_Magic_Guild": 5,
+   "Build_Intelligence_Academy": 1,
+   "Build_Training_Range": 1,
+   "Build_Golden_Calf": 1,
+   "Build_Well_Of_Souls": 1,
+   "Build_Skeleton_Converter": 1,
+   "Build_Gaping_Maw": 1,
+   "Build_Beelzebubs_Hand": 1,
+   "Build_Rebirth_Of_Shrine": 1,
+   "Build_Eternal_Flame": 1,
+   "Build_Endless_Library": 1,
+   "Build_Portal_Summoning": 1,
+   "Build_Frigid_Firmament": 1,
+   "Build_Gymnasium": 1,
+   "Build_Lyceum": 1,
+   "Build_Spy_Network": 1,
+   "Build_Mother_Nature": 1,
+   "Build_Mycelium_Roots": 1,
+   "Build_Spring_of_Life": 1
+  },
+  "arcade_buildings_construction": {
+   "Build_Main": 2,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Resource_Depot": 1,
+   "Build_Resource_Depot_level_2": 1,
+   "Build_Tier_1": 2,
+   "Build_Tier_2": 2,
+   "Build_Tier_3": 2,
+   "Build_Tier_4": 2,
+   "Build_Tier_5": 2,
+   "Build_Tier_6": 2,
+   "Build_Tier_7": 2,
+   "Build_Magic_Guild": 1
+  },
+  "only_mage_guild": {
+   "Build_Main": 1,
+   "Build_Magic_Guild": 5
+  },
+  "if_buildings_construction_1": {
+   "Build_Main": 1,
+   "Build_Tavern": 1,
+   "Build_Tier_2": 1,
+   "Build_Tier_3": 1,
+   "Build_Magic_Guild": 1
+  },
+  "if_buildings_construction_2": {
+   "Build_Main": 3,
+   "Build_Wall": 3,
+   "Build_Bank": 1,
+   "Build_Treasury": 1,
+   "Build_Tavern": 1,
+   "Build_Market": 1,
+   "Build_Artifact_Market": 1,
+   "Build_Resource_Depot": 1,
+   "Build_Resource_Depot_level_2": 1,
+   "Build_Tier_1": 2,
+   "Build_Tier_4": 2,
+   "Build_Tier_7": 2,
+   "Build_Magic_Guild": 4,
+   "Build_Endless_Library": 1,
+   "Build_Portal_Summoning": 1,
+   "Build_Frigid_Firmament": 1
+  },
+  "ba_buildings_construction_1": {
+   "Build_Main": 1,
+   "Build_Magic_Guild": 5
+  },
+  "ba_buildings_construction_2": {
+   "Build_Main": 3,
+   "Build_Wall": 3,
+   "Build_Bank": 1,
+   "Build_Treasury": 1,
+   "Build_Market": 1,
+   "Build_Artifact_Market": 1,
+   "Build_Resource_Depot": 1,
+   "Build_Resource_Depot_level_2": 1,
+   "Build_Tier_1": 2,
+   "Build_Tier_2": 2,
+   "Build_Tier_3": 2,
+   "Build_Tier_4": 2,
+   "Build_Tier_5": 2,
+   "Build_Tier_6": 2,
+   "Build_Tier_7": 2,
+   "Build_Magic_Guild": 5,
+   "Build_Intelligence_Academy": 1,
+   "Build_Training_Range": 1,
+   "Build_Well_Of_Souls": 1,
+   "Build_Skeleton_Converter": 1,
+   "Build_Beelzebubs_Hand": 1,
+   "Build_Rebirth_Of_Shrine": 1,
+   "Build_Endless_Library": 1,
+   "Build_Portal_Summoning": 1,
+   "Build_Gymnasium": 1,
+   "Build_Lyceum": 1,
+   "Build_Mother_Nature": 1,
+   "Build_Mycelium_Roots": 1
+  }
+ },
+ "bans": {
+  "campaign_default_buildings_ban": [
+   [
+    "Build_Tavern",
+    1
+   ],
+   [
+    "Build_Artifact_Market",
+    1
+   ],
+   [
+    "Build_Training_Range",
+    1
+   ],
+   [
+    "Build_Golden_Calf",
+    1
+   ],
+   [
+    "Build_Skeleton_Converter",
+    1
+   ],
+   [
+    "Build_Gaping_Maw",
+    1
+   ],
+   [
+    "Build_Beelzebubs_Hand",
+    1
+   ],
+   [
+    "Build_Rebirth_Of_Shrine",
+    1
+   ],
+   [
+    "Build_Eternal_Flame",
+    1
+   ],
+   [
+    "Build_Endless_Library",
+    1
+   ],
+   [
+    "Build_Portal_Summoning",
+    1
+   ],
+   [
+    "Build_Frigid_Firmament",
+    1
+   ],
+   [
+    "Build_Gymnasium",
+    1
+   ],
+   [
+    "Build_Lyceum",
+    1
+   ],
+   [
+    "Build_Spy_Network",
+    1
+   ],
+   [
+    "Build_Spring_of_Life",
+    1
+   ]
+  ],
+  "default_buildings_ban": [],
+  "economic_buildings_ban": [],
+  "magic_buildings_ban": [],
+  "prison_buildings_ban": [
+   [
+    "Build_Tavern",
+    1
+   ],
+   [
+    "Build_Tier_1",
+    1
+   ],
+   [
+    "Build_Tier_2",
+    1
+   ],
+   [
+    "Build_Tier_3",
+    1
+   ],
+   [
+    "Build_Tier_4",
+    1
+   ],
+   [
+    "Build_Tier_5",
+    1
+   ],
+   [
+    "Build_Tier_6",
+    1
+   ],
+   [
+    "Build_Tier_7",
+    1
+   ],
+   [
+    "Build_Training_Range",
+    1
+   ],
+   [
+    "Build_Golden_Calf",
+    1
+   ],
+   [
+    "Build_Skeleton_Converter",
+    1
+   ],
+   [
+    "Build_Gaping_Maw",
+    1
+   ],
+   [
+    "Build_Beelzebubs_Hand",
+    1
+   ],
+   [
+    "Build_Rebirth_Of_Shrine",
+    1
+   ],
+   [
+    "Build_Eternal_Flame",
+    1
+   ],
+   [
+    "Build_Endless_Library",
+    1
+   ],
+   [
+    "Build_Portal_Summoning",
+    1
+   ],
+   [
+    "Build_Frigid_Firmament",
+    1
+   ],
+   [
+    "Build_Gymnasium",
+    1
+   ],
+   [
+    "Build_Lyceum",
+    1
+   ],
+   [
+    "Build_Spy_Network",
+    1
+   ],
+   [
+    "Build_Spring_of_Life",
+    1
+   ]
+  ],
+  "only_mage_guild": [
+   [
+    "Build_Main",
+    2
+   ],
+   [
+    "Build_Main",
+    3
+   ],
+   [
+    "Build_Wall",
+    1
+   ],
+   [
+    "Build_Wall",
+    2
+   ],
+   [
+    "Build_Wall",
+    3
+   ],
+   [
+    "Build_Bank",
+    1
+   ],
+   [
+    "Build_Treasury",
+    1
+   ],
+   [
+    "Build_Tavern",
+    1
+   ],
+   [
+    "Build_Market",
+    1
+   ],
+   [
+    "Build_Artifact_Market",
+    1
+   ],
+   [
+    "Build_Resource_Depot",
+    1
+   ],
+   [
+    "Build_Resource_Depot_level_2",
+    1
+   ],
+   [
+    "Build_Tier_1",
+    1
+   ],
+   [
+    "Build_Tier_2",
+    1
+   ],
+   [
+    "Build_Tier_3",
+    1
+   ],
+   [
+    "Build_Tier_4",
+    1
+   ],
+   [
+    "Build_Tier_5",
+    1
+   ],
+   [
+    "Build_Tier_6",
+    1
+   ],
+   [
+    "Build_Tier_7",
+    1
+   ],
+   [
+    "Build_Tier_1",
+    2
+   ],
+   [
+    "Build_Tier_2",
+    2
+   ],
+   [
+    "Build_Tier_3",
+    2
+   ],
+   [
+    "Build_Tier_4",
+    2
+   ],
+   [
+    "Build_Tier_5",
+    2
+   ],
+   [
+    "Build_Tier_6",
+    2
+   ],
+   [
+    "Build_Tier_7",
+    2
+   ],
+   [
+    "Build_Intelligence_Academy",
+    1
+   ],
+   [
+    "Build_Training_Range",
+    1
+   ],
+   [
+    "Build_Golden_Calf",
+    1
+   ],
+   [
+    "Build_Well_Of_Souls",
+    1
+   ],
+   [
+    "Build_Skeleton_Converter",
+    1
+   ],
+   [
+    "Build_Gaping_Maw",
+    1
+   ],
+   [
+    "Build_Beelzebubs_Hand",
+    1
+   ],
+   [
+    "Build_Rebirth_Of_Shrine",
+    1
+   ],
+   [
+    "Build_Eternal_Flame",
+    1
+   ],
+   [
+    "Build_Endless_Library",
+    1
+   ],
+   [
+    "Build_Portal_Summoning",
+    1
+   ],
+   [
+    "Build_Frigid_Firmament",
+    1
+   ],
+   [
+    "Build_Gymnasium",
+    1
+   ],
+   [
+    "Build_Lyceum",
+    1
+   ],
+   [
+    "Build_Spy_Network",
+    1
+   ],
+   [
+    "Build_Mother_Nature",
+    1
+   ],
+   [
+    "Build_Mycelium_Roots",
+    1
+   ],
+   [
+    "Build_Spring_of_Life",
+    1
+   ]
+  ],
+  "if_buildings_ban_1": [
+   [
+    "Build_Tier_1",
+    1
+   ],
+   [
+    "Build_Tier_4",
+    1
+   ],
+   [
+    "Build_Tier_7",
+    1
+   ],
+   [
+    "Build_Tier_1",
+    2
+   ],
+   [
+    "Build_Tier_4",
+    2
+   ],
+   [
+    "Build_Tier_7",
+    2
+   ]
+  ],
+  "if_buildings_ban_2": [
+   [
+    "Build_Tier_2",
+    1
+   ],
+   [
+    "Build_Tier_3",
+    1
+   ],
+   [
+    "Build_Tier_5",
+    1
+   ],
+   [
+    "Build_Tier_6",
+    1
+   ],
+   [
+    "Build_Tier_2",
+    2
+   ],
+   [
+    "Build_Tier_3",
+    2
+   ],
+   [
+    "Build_Tier_5",
+    2
+   ],
+   [
+    "Build_Tier_6",
+    2
+   ]
+  ],
+  "somm_buildings_ban_1": [
+   [
+    "Build_Tavern",
+    1
+   ]
+  ],
+  "ba_buildings_ban_1": [],
+  "ba_buildings_ban_2": [
+   [
+    "Build_Tavern",
+    1
+   ]
+  ],
+  "tmi_general_ban": [
+   [
+    "Build_Artifact_Market",
+    1
+   ]
+  ],
+  "tmi_res_generation_ban": [
+   [
+    "Build_Bank",
+    1
+   ],
+   [
+    "Build_Treasury",
+    1
+   ],
+   [
+    "Build_Artifact_Market",
+    1
+   ],
+   [
+    "Build_Resource_Depot",
+    1
+   ],
+   [
+    "Build_Resource_Depot_level_2",
+    1
+   ]
+  ]
+ },
+ "graal_by_faction": {
+  "unfrozen": "Build_Frigid_Firmament",
+  "human": "Build_Golden_Calf",
+  "undead": "Build_Gaping_Maw",
+  "dungeon": "Build_Spy_Network",
+  "nature": "Build_Spring_of_Life",
+  "demon": "Build_Eternal_Flame"
+ }
+}
