@@ -6548,6 +6548,10 @@ def unified_to_hommoe(unified):
     markers_out = []
     prop_rows = {}
     next_free = 1
+    oid_to_eid = {}  # unified object id -> emitted OE object id
+    town_oid_to_eid = {}  # KINGDOM_TOWNS unified id -> emitted OE object id
+                          # (fh2m reuses one id for the town + its basement
+                          # flag on the same tile, so keep towns separately)
     # OE requires unique object ids per namespace - the game throws
     # ArgumentException at map load on duplicates (Hex.Map.MapObjects.pvc).
     # h2/h3 sources can carry colliding ids (fh2m town flags repeat ids), so
@@ -6576,7 +6580,10 @@ def unified_to_hommoe(unified):
                 next_free = max(next_free, int(oid) + 1)
             if oid is None:
                 oid = eid
+            oid_to_eid[oid] = eid
             group = obj.get("group")
+            if group == "KINGDOM_TOWNS":
+                town_oid_to_eid[oid] = eid
             sid = obj.get("sourceSid")
             ref = None
             if not sid:
@@ -7332,9 +7339,18 @@ def unified_to_hommoe(unified):
                    for sid, oid, node in squads_out]
 
     victory = unified.get("victoryCondition") or {}
-    win_types = victory.get("metadata") or []
-    if not win_types and victory.get("type") in UNIFIED_TO_HOMMOE_WIN:
-        win_types = [UNIFIED_TO_HOMMOE_WIN[victory["type"]]]
+    vmeta = victory.get("metadata") or []
+    vtype = victory.get("type")
+    # The OE typeWinCondition enum comes from the unified victory LABEL via
+    # UNIFIED_TO_HOMMOE_WIN - never from the raw metadata (fh2m captureTown
+    # metadata is [sourceTileIndex, ...], which leaked through as bogus
+    # typeWinCondition values before). Classic (0) stays available when the
+    # source allows normal victory.
+    win_types = []
+    if vtype in UNIFIED_TO_HOMMOE_WIN:
+        win_types.append(UNIFIED_TO_HOMMOE_WIN[vtype])
+    if victory.get("allowNormalVictory") and 0 not in win_types:
+        win_types.append(0)
     if not win_types:
         win_types = [0]
     win_entry_template = OrderedDict([
@@ -7350,7 +7366,41 @@ def unified_to_hommoe(unified):
     for t in win_types:
         entry = OrderedDict(win_entry_template)
         entry["typeWinCondition"] = t
+        if t == 8 and vtype == "captureTown":
+            # H2 captureTown wins on capture; the OE city-hold holds the
+            # marked city countDayCityHold days - 1 day is the closest
+            # (metadata[1] is 0 in fh2m).
+            try:
+                entry["countDayCityHold"] = max(1, int(vmeta[1])) if len(vmeta) > 1 else 1
+            except (TypeError, ValueError):
+                entry["countDayCityHold"] = 1
         map_win_conditions.append(entry)
+    # captureTown target marking: fh2m victoryConditionMetadata[0] is the
+    # SOURCE tile index (y*width+x) of the target town; find the
+    # KINGDOM_TOWNS object sitting on that source tile (unified tile minus
+    # anchorShift) and mark its emitted OE object in propCitiesHold - the
+    # city-hold marking, same as the reference's markCityHold (type 8).
+    if vtype == "captureTown" and vmeta and unified.get("sourceGame") == "fh2m":
+        try:
+            _tgt = int(vmeta[0])
+            # source tile index uses the SOURCE width (width is already the
+            # padded atlas width here)
+            _tx, _ty = _tgt % src_width, _tgt // src_width
+            for _tk, _ol in (objects.get("tiles") or {}).items():
+                for _o in _ol:
+                    if _o.get("group") != "KINGDOM_TOWNS":
+                        continue
+                    _sh = _o.get("anchorShift") or [0, 0]
+                    _px, _py, _pz = str(_tk).split("_")
+                    if (int(_px) - int(_sh[0]), int(_py) - int(_sh[1])) == (_tx, _ty):
+                        _eid = town_oid_to_eid.get(_o.get("id"))
+                        if _eid is not None:
+                            prop_rows.setdefault("propCitiesHold", []).append(OrderedDict([
+                                ("type", 0), ("id", _eid), ("isCityHold", True),
+                            ]))
+                        break
+        except (ValueError, TypeError, IndexError):
+            pass
 
     # scripts: passthrough for hommoe sources, generated events otherwise
     scripts = unified.get("scripts") or {}
