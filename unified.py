@@ -2015,6 +2015,25 @@ def _h3m_footprint_nw(ref):
     return (min(dx for dx, _ in cells), min(dy for _, dy in cells))
 
 
+def _h3m_footprint_sw(ref):
+    """(min_dx, max_dy) of an h3m def's blocked cells relative to the
+    h3m-convention anchor - the footprint's SW corner (unified y grows
+    south). (0, 0) when the def is unknown. Used for the ADVENTURE_
+    MISCELLANEOUS footprint-SW placement (user decision): the OE
+    footprint's SW corner (min lx, max lz) is aligned on the H3
+    footprint's SW corner instead of the NW one."""
+    if not ref:
+        return (0, 0)
+    from correspondence import _h3m_def_body, h3m_passability_cells
+    body = _h3m_def_body(ref[0], ref[1], ref[2])
+    if not body:
+        return (0, 0)
+    cells = h3m_passability_cells(body[1][:12])
+    if not cells:
+        return (0, 0)
+    return (min(dx for dx, _ in cells), max(dy for _, dy in cells))
+
+
 def _h3m_actionable_cell(ref):
     """NW-most active (interaction/activation) cell (dx, dy) of an h3m
     def's actionable mask (body[1][12:24], set bit = active) relative to
@@ -6880,15 +6899,19 @@ def unified_to_hommoe(unified):
                     elif group in ("ADVENTURE_POWER_UPS",
                                    "ADVENTURE_MISCELLANEOUS") and _fp:
                         # Footprint first (user decision): align the OE
-                        # footprint's NW corner with the H3 footprint's NW
-                        # corner (like landscape), so the OE template covers
-                        # the H3 blocked cells. When that is not possible -
-                        # the H3 def/footprint is unknown, or the footprint
-                        # does not fit on the map (the clamp would move it) -
-                        # fall back to putting the ACTIVATION tile at the same
-                        # place: the OE interact cell nearest the footprint's
-                        # south-edge middle lands on the h3m def's actionable
-                        # cell (same rule as towns/mines/dwellings).
+                        # footprint with the H3 footprint so the OE template
+                        # covers the H3 blocked cells - NW corner for
+                        # ADVENTURE_POWER_UPS (like landscape), SW corner for
+                        # ADVENTURE_MISCELLANEOUS (user decision: the OE
+                        # footprint's SW corner, min lx / max lz, lands on the
+                        # H3 footprint's SW corner, min dx / max dy). When
+                        # that is not possible - the H3 def/footprint is
+                        # unknown, or the footprint does not fit on the map
+                        # (the clamp would move it) - fall back to putting
+                        # the ACTIVATION tile at the same place: the OE
+                        # interact cell nearest the footprint's south-edge
+                        # middle lands on the h3m def's actionable cell (same
+                        # rule as towns/mines/dwellings).
                         _ref = ref
                         if _ref is None:
                             _ref = _unified_obj_h3m_ref(
@@ -6902,10 +6925,15 @@ def unified_to_hommoe(unified):
                             if _body and h3m_passability_cells(_body[1][:12]):
                                 _known = True
                         if _known:
-                            _sdx, _sdy = _h3m_footprint_nw(_ref)
                             _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
-                            _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
-                            _by = int(y) + _sdy + _fp["pivotZ"] - _minlz
+                            if group == "ADVENTURE_MISCELLANEOUS":
+                                _sdx, _sdy = _h3m_footprint_sw(_ref)
+                                _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
+                                _by = int(y) + _sdy + _fp["pivotZ"] - _maxlz
+                            else:
+                                _sdx, _sdy = _h3m_footprint_nw(_ref)
+                                _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
+                                _by = int(y) + _sdy + _fp["pivotZ"] - _minlz
                             _fits = (_fp["pivotX"] - _minlx <= _bx
                                      <= src_width - 1 - _maxlx + _fp["pivotX"]
                                      and _fp["pivotZ"] - _minlz <= _by
