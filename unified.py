@@ -1013,6 +1013,13 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
                         "oe_squad_templates.json"), encoding="utf-8") as _f:
     OE_UNIT_SID_TO_SQUAD_TEMPLATE = _json.load(_f).get("unitToSquadTemplate", {})
 
+# OE unit army values extracted from Core.zip DB/units/units_logics/**/*_l.json
+# (oe_unit_values.json): unit sid -> squadValue. Used to price a fixed city
+# garrison's propRandomSquads.requestedValue (count * squadValue per stack).
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                        "oe_unit_values.json"), encoding="utf-8") as _f:
+    OE_UNIT_SQUAD_VALUES = _json.load(_f).get("unitValues", {})
+
 # User-corrected ADVENTURE_POWER_UPS / ADVENTURE_MISCELLANEOUS -> OE
 # conversions (oe_powerups_misc_overrides.json, derived from the user's
 # edits in oe_powerups_misc_correspondence.md with the OE display names
@@ -2402,6 +2409,63 @@ def _hommoe_town_garrison_unit_props(castle_meta):
         totals[unit_sid] = totals.get(unit_sid, 0) + cnt
     return [OrderedDict([("sid", s), ("count", c)])
             for s, c in totals.items()]
+
+
+# OE factions that have stock city-name localization tokens
+# (<faction>_city_name_1..20 in Core Lang/english/texts/cities.json).
+HOMMOE_CITY_NAME_FACTIONS = ("human", "undead", "dungeon", "nature",
+                             "demon", "unfrozen")
+
+
+def _hommoe_city_name_sid(faction_sid, seed):
+    """A stock city-name localization SID for propCities.customCityName.
+
+    customCityName is a localization SID lookup in-game, never literal
+    text: raw text renders as "LOC:<text>" (reference map-write.ts; a real
+    sample map, Gorges_of_Discord.map, writes "undead_city_name_12" here).
+    A bare .map cannot carry custom tokens - they live in the map ZIP's
+    Lang/<lang>/texts/<mapname>.json, which this converter does not emit -
+    so use one of the game's own <faction>_city_name_1..20 tokens, picked
+    deterministically from the town id. Returns "" when the town has no
+    known faction (the game then generates a name itself)."""
+    if faction_sid not in HOMMOE_CITY_NAME_FACTIONS:
+        return ""
+    try:
+        n = (abs(int(seed)) % 20) + 1
+    except (TypeError, ValueError):
+        n = 1
+    return "%s_city_name_%d" % (faction_sid, n)
+
+
+def _hommoe_town_garrison_random_squads(unit_props):
+    """City garrison unitProps [{sid, count}] -> (sids, requestedValue) for
+    the city's own propRandomSquads row.
+
+    A city's starting garrison is propRandomSquads.sids: a list of Core
+    squad-template sids (DB/squads/**, one template per garrison stack, the
+    editor allows up to 5), NOT propSquads.unitProps - the propSquads table
+    is the interactable guard squad and the game does not read it on city
+    objects (user report: a propSquads-only city garrison showed as "no
+    squad defending it"; reference map-write.ts upsertPropRandomSquads,
+    confirmed on Thirst_for_Power's random-city sids=["squad_m5_mega_guard_3"]).
+    requestedValue is the total army value of the stacks (count * unit
+    squadValue from Core.zip DB/units/units_logics)."""
+    sids = []
+    total = 0.0
+    for u in unit_props:
+        sid = u.get("sid")
+        count = _to_int(u.get("count"))
+        if not sid or count <= 0:
+            continue
+        sids.append(OE_UNIT_SID_TO_SQUAD_TEMPLATE.get(sid)
+                    or HOMMOE_FALLBACK_SQUAD_TEMPLATE_SID)
+        val = OE_UNIT_SQUAD_VALUES.get(sid)
+        if val is None:
+            h3 = OE_UNIT_SID_TO_H3_CREATURE.get(sid)
+            val = (HOMMOE_TIER_MEDIAN_SQUAD_VALUE.get(_h3_creature_tier(h3), 0)
+                   if h3 is not None else 0)
+        total += count * float(val)
+    return sids[:5], total
 
 
 def _hommoe_pandora_props(prop_rows, oid, pm):
@@ -6607,6 +6671,8 @@ def unified_to_hommoe(unified):
                     # when the town has no custom buildings)
                     _csid, _bsid = _hommoe_town_building_sids(
                         oid, objects, town_faction)
+                    _own = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
+                    _prs = None  # the town's propRandomSquads row (garrison)
                     if mt is not None:
                         _owner, _spawn_type, _spawn_faction = mt
                         faction = _spawn_faction or town_faction
@@ -6627,14 +6693,19 @@ def unified_to_hommoe(unified):
                             ("buildingsConstructionSid", _csid),
                             ("buildingsBanSid", _bsid),
                             ("buildingsSettingsSid", "default_buildings_settings"),
-                            ("customCityName", ""),
+                            # customCityName is a localization SID lookup, not
+                            # literal text (raw text renders as "LOC:<text>"):
+                            # write a stock <faction>_city_name_N token
+                            ("customCityName", _hommoe_city_name_sid(faction, oid)
+                             if _own.get("customName") else ""),
                         ]))
                         prop_rows.setdefault("propGrowthUnits", []).append(OrderedDict([
                             ("type", 0), ("id", eid),
                             ("isConstantGrowth", True), ("countGrowth", 1),
                         ]))
-                        # every real city-spawner carries a guard squad row
-                        prop_rows.setdefault("propRandomSquads", []).append(OrderedDict([
+                        # every real city-spawner carries a starting-garrison
+                        # (propRandomSquads) row
+                        _prs = OrderedDict([
                             ("type", 0), ("id", eid), ("sids", []),
                             ("requestedValue", 0.0), ("fraction", ""),
                             ("tier", 0), ("isMainGuard", False),
@@ -6647,7 +6718,8 @@ def unified_to_hommoe(unified):
                             ("isCampaignDiplomacy", False),
                             ("isIgnoreMultiply", False), ("obstruction", ""),
                             ("customStacks", 0),
-                        ]))
+                        ])
+                        prop_rows.setdefault("propRandomSquads", []).append(_prs)
                     else:
                         # neutral / non-start town: a random-city object, NOT
                         # a city-spawner - on real maps (Broken_Alliance) only
@@ -6669,7 +6741,6 @@ def unified_to_hommoe(unified):
                         # buildings* sids on propCities, a propGrowthUnits
                         # row and a guard propRandomSquads row on every
                         # city-spawner, and owner -1 for neutral ownership.
-                        _own = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
                         _oc = _own.get("ownerColor")
                         is_defined = bool(town_faction)
                         prop_rows.setdefault("propCities", []).append(OrderedDict([
@@ -6680,13 +6751,17 @@ def unified_to_hommoe(unified):
                             ("buildingsConstructionSid", _csid),
                             ("buildingsBanSid", _bsid),
                             ("buildingsSettingsSid", "default_buildings_settings"),
-                            ("customCityName", _own.get("customName") or ""),
+                            # customCityName is a localization SID lookup, not
+                            # literal text (raw text renders as "LOC:<text>"):
+                            # write a stock <faction>_city_name_N token
+                            ("customCityName", _hommoe_city_name_sid(town_faction, oid)
+                             if _own.get("customName") else ""),
                         ]))
                         prop_rows.setdefault("propGrowthUnits", []).append(OrderedDict([
                             ("type", 0), ("id", eid),
                             ("isConstantGrowth", True), ("countGrowth", 1),
                         ]))
-                        prop_rows.setdefault("propRandomSquads", []).append(OrderedDict([
+                        _prs = OrderedDict([
                             ("type", 0), ("id", eid), ("sids", []),
                             ("requestedValue", 0.0), ("fraction", ""),
                             ("tier", 0), ("isMainGuard", False),
@@ -6699,7 +6774,8 @@ def unified_to_hommoe(unified):
                             ("isCampaignDiplomacy", False),
                             ("isIgnoreMultiply", False), ("obstruction", ""),
                             ("customStacks", 0),
-                        ]))
+                        ])
+                        prop_rows.setdefault("propRandomSquads", []).append(_prs)
                         if _oc in color_owner:
                             # propOwners.owner is 0-based (stored 0 = Player 1)
                             prop_rows.setdefault("propOwners", []).append(OrderedDict([
@@ -6711,23 +6787,18 @@ def unified_to_hommoe(unified):
                             prop_rows.setdefault("propOwners", []).append(OrderedDict([
                                 ("type", 0), ("id", eid), ("owner", -1),
                             ]))
-                    # City garrison: fh2m castleMetadata defenders become a
-                    # propSquads row with the consolidated OE unit stacks
-                    # (real-map shape: Broken_Alliance city id 10 carries
-                    # propSquads type 0, isMainGuard false, unitProps
-                    # [{sid, count}]; the squads[] array stays empty for
-                    # city garrisons).
+                    # City garrison: fh2m castleMetadata defenders become the
+                    # city's propRandomSquads row - sids = one Core squad
+                    # template per consolidated unit stack, requestedValue =
+                    # total army value (the game reads propRandomSquads for a
+                    # city's starting garrison; propSquads is only the
+                    # interactable guard table and is not read on cities).
                     _cm = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
                     _gar = _hommoe_town_garrison_unit_props(_cm)
-                    if _gar:
-                        prop_rows.setdefault("propSquads", []).append(OrderedDict([
-                            ("type", 0), ("id", eid),
-                            ("isMainGuard", False),
-                            ("isStartBattleImmediately", False),
-                            ("reactionType", 2),
-                            ("weeklyIncrementBonus", 0.0),
-                            ("unitProps", _gar),
-                        ]))
+                    if _gar and _prs is not None:
+                        _sids, _rv = _hommoe_town_garrison_random_squads(_gar)
+                        _prs["sids"] = _sids
+                        _prs["requestedValue"] = _rv
                 elif group == "KINGDOM_HEROES":
                     # Resolve the hero's owner: h3m heroMetadata.owner is an
                     # H3M_PLAYER_COLORS index (255 = neutral), an fh2m hero
