@@ -2272,6 +2272,45 @@ def _hommoe_scholar_to_pandora_meta(sch):
     return pm
 
 
+def _hommoe_town_garrison_unit_props(castle_meta):
+    """fh2m castleMetadata defenders (defenderMonsterType/Count slots,
+    0-based H2 monster ids, slot 0 / count 0 = empty) -> consolidated OE
+    unitProps [{sid, count}] for a city garrison. H2 monster id -> h3m
+    creature id via FH2M_TO_H3M_MONSTERS (0-based keys), h3m creature id
+    -> OE unit sid via OE_CREATURE_EQUIVALENTS (same chain the MONSTERS
+    branch uses)."""
+    from correspondence import FH2M_TO_H3M_MONSTERS
+    types = castle_meta.get("defenderMonsterType") or []
+    counts = castle_meta.get("defenderMonsterCount") or []
+    totals = {}
+    for i, mid in enumerate(types):
+        try:
+            mid = int(mid)
+        except (TypeError, ValueError):
+            continue
+        cnt = 0
+        if i < len(counts):
+            try:
+                cnt = int(counts[i])
+            except (TypeError, ValueError):
+                cnt = 0
+        if mid <= 0 or cnt <= 0:
+            continue
+        h3 = FH2M_TO_H3M_MONSTERS.get(mid)
+        if h3 is None:
+            continue
+        unit_sid = OE_CREATURE_EQUIVALENTS.get(str(h3))
+        if not unit_sid:
+            continue
+        if unit_sid.endswith("_upg") \
+                and (unit_sid + "_alt") in OE_UNIT_SID_TO_H3_CREATURE:
+            # H3 has a single upgrade but OE has two: pick one at random
+            unit_sid = _random.choice((unit_sid, unit_sid + "_alt"))
+        totals[unit_sid] = totals.get(unit_sid, 0) + cnt
+    return [OrderedDict([("sid", s), ("count", c)])
+            for s, c in totals.items()]
+
+
 def _hommoe_pandora_props(prop_rows, oid, pm):
     """Emit the objectsProperties rows for an OE pandora_box placement
     from an h3m pandoraMetadata entry (mirror of _hommoe_pandora_to_metadata).
@@ -6560,6 +6599,23 @@ def unified_to_hommoe(unified):
                             prop_rows.setdefault("propOwners", []).append(OrderedDict([
                                 ("type", 0), ("id", eid), ("owner", -1),
                             ]))
+                    # City garrison: fh2m castleMetadata defenders become a
+                    # propSquads row with the consolidated OE unit stacks
+                    # (real-map shape: Broken_Alliance city id 10 carries
+                    # propSquads type 0, isMainGuard false, unitProps
+                    # [{sid, count}]; the squads[] array stays empty for
+                    # city garrisons).
+                    _cm = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
+                    _gar = _hommoe_town_garrison_unit_props(_cm)
+                    if _gar:
+                        prop_rows.setdefault("propSquads", []).append(OrderedDict([
+                            ("type", 0), ("id", eid),
+                            ("isMainGuard", False),
+                            ("isStartBattleImmediately", False),
+                            ("reactionType", 2),
+                            ("weeklyIncrementBonus", 0.0),
+                            ("unitProps", _gar),
+                        ]))
                 elif group == "KINGDOM_HEROES":
                     # Resolve the hero's owner: h3m heroMetadata.owner is an
                     # H3M_PLAYER_COLORS index (255 = neutral), an fh2m hero
