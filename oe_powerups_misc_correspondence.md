@@ -12,41 +12,41 @@ shows what the converter uses now.
 |---|---|---|---|---|---|---|
 | 0 | Artesian Spring | 48:0 |  | Magic Spring | Dragon Step | Dragon Step |
 | 1 | Watering Hole | 110:0 |  | Watering Hole | Stables | Stables |
-| 2 | Faerie Ring | 28:0 |  | Faerie Ring | fairy_ring | fairy_ring |
-| 3 | Faerie Ring (variant) | 28:0 |  | Faerie Ring | fairy_ring | fairy_ring |
-| 4 | Faerie Ring (variant) | 28:0 |  | Faerie Ring | fairy_ring | fairy_ring |
+| 2 | Faerie Ring | 28:0 |  | Faerie Ring | fairy_ring | Beer Fountain |
+| 3 | Faerie Ring (variant) | 28:0 |  | Faerie Ring | fairy_ring | Beer Fountain |
+| 4 | Faerie Ring (variant) | 28:0 |  | Faerie Ring | fairy_ring | Beer Fountain |
 | 5 | Oasis | 56:0 |  | Oasis | Fountain | Fountain |
-| 6 | Fountain of Fortune | 30:0 |  | Fountain of Fortune | Fountain | Fountain |
+| 6 | Fountain of Fortune | 30:0 |  | Fountain of Fortune | Fountain | Beer Fountain |
 | 7 | Magic Well (grass) | 49:0 |  | Magic Well | Well | Well |
 | 8 | Magic Well (dirt) | 49:0 |  | Magic Well | Well | Well |
 | 9 | Magic Well (snow) | 49:0 |  | Magic Well | Well | Well |
 | 10 | Fort | 23:0 |  | Marletto Tower | Summit Automaton | Summit Automaton |
 | 11 | Gazebo | 100:0 |  | Learning Stone | Learning Stone | Learning Stone |
 | 12 | Witch Doctor's Hut | 32:0 |  | Garden of Revelation | Knowledge Garden | Knowledge Garden |
-| 13 | Mercenary Camp | 51:0 |  | Mercenary Camp | Mercenary Guild | Mercenary Guild |
+| 13 | Mercenary Camp | 51:0 |  | Mercenary Camp | Mercenary Guild | Stinging Sword |
 | 14 | Shrine of the First Circle | 88:0 |  | Shrine of Magic Level 1 | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine |
 | 15 | Shrine of the Second Circle | 89:0 |  | Shrine of Magic Level 2 | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine |
 | 16 | Shrine of the Third Circle | 90:0 |  | Shrine of Magic Level 3 | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine | random: Nightshade Shrine, Daylight Shrine, Arcane Shrine, Primal Shrine |
 | 17 | Idol of Fortune | 14:0 |  | Swan Pond | Beer Fountain | Beer Fountain |
-| 18 | Standing Stones | 61:0 |  | Star Axis | Nightshade Shrine | Nightshade Shrine |
+| 18 | Standing Stones | 61:0 |  | Star Axis | Nightshade Shrine | Magic Wheel |
 | 19 | Temple | 96:0 |  | Temple | Quix’s Altar | Quix’s Altar |
 | 20 | Tree of Knowledge | 102:0 |  | Tree of Knowledge | Tree of Knowledge | Tree of Knowledge |
 | 21 | Xanadu | 41:0 |  | Library of Enlightenment | Mountain Monastery | Mountain Monastery |
-| 22 | Arena | 4:0 |  | Arena | Pit of Glory | Pit of Glory |
+| 22 | Arena | 4:0 |  | Arena | Pit of Glory | Pauper Knight Order |
 
 ## ADVENTURE_MISCELLANEOUS
 
 | H2 idx | H2 name | H3 class:sub | H3 def | H3 name | OE name (current) | OE name (EDIT) |
 |---|---|---|---|---|---|---|
-| 0 | Graveyard | - |  |  |  |  |
-| 1 | Graveyard | - |  |  |  |  |
-| 2 | Hill Fort | - |  |  |  |  |
-| 3 | Hill Fort | - |  |  |  |  |
+| 0 | Graveyard | - |  |  |  | Raider's Camp |
+| 1 | Graveyard | - |  |  |  | Raider's Camp |
+| 2 | Hill Fort | - |  |  |  | Pit of Glory |
+| 3 | Hill Fort | - |  |  |  | Pit of Glory |
 | 4 | Windmill (grass) | 112:0 |  | Windmill | Windmill | Windmill |
 | 5 | Windmill (snow) | 112:0 |  | Windmill | Windmill | Windmill |
 | 6 | Windmill (dirt) | 112:0 |  | Windmill | Windmill | Windmill |
-| 7 | Oracle | - |  |  |  |  |
-| 8 | Oracle | - |  |  |  |  |
+| 7 | Oracle | - |  |  |  | Altar of insight |
+| 8 | Oracle | - |  |  |  | Altar of insight |
 | 9 | Obelisk (grass) | 57:0 |  | Obelisk |  |  |
 | 10 | Obelisk (snow) | 57:0 |  | Obelisk |  |  |
 | 11 | Obelisk (swamp) | 57:0 |  | Obelisk |  |  |
@@ -61,33 +61,33 @@ shows what the converter uses now.
 | 20 | Sign (lava) | 91:0 |  | Sign |  |  |
 | 21 | Sign (desert) | 91:0 |  | Sign |  |  |
 | 22 | Sign (generic) | 91:0 |  | Sign |  |  |
-| 23 | Water Wheel (snow) | 109:0 |  | Water Wheel | Gingerbread House | Gingerbread House |
-| 24 | Water Wheel (generic) | 109:0 |  | Water Wheel | Gingerbread House | Gingerbread House |
+| 23 | Water Wheel (snow) | 109:0 |  | Water Wheel | Gingerbread House | random : Gingerbread House, Village |
+| 24 | Water Wheel (generic) | 109:0 |  | Water Wheel | Gingerbread House | random : Gingerbread House, Village |
 | 25 | Wagon | 105:0 |  | Wagon | Abandoned Cart | Abandoned Cart |
 | 26 | Witch's Hut | 113:0 |  | Witch Hut | Wise Owl | Wise Owl |
 | 27 | Daemon Cave | 2:0 |  | Altar of Sacrifice | Ancient Crypt | Ancient Crypt |
 | 28 | Daemon Cave (variant) | 2:0 |  | Altar of Sacrifice | Ancient Crypt | Ancient Crypt |
-| 29 | Pyramid | - |  |  |  |  |
-| 30 | Skeleton | - |  |  |  |  |
+| 29 | Pyramid | - |  |  |  | Altar of Insight |
+| 30 | Skeleton | - |  |  |  | Abandoned Cart |
 | 31 | Sphinx | 83:0 |  | Seer Hut | The Monty Hall | The Monty Hall |
 | 32 | Trading Post | 99:0 |  | Trading Post | Marketplace | Marketplace |
 | 33 | Trading Post (variant) | 99:0 |  | Trading Post | Marketplace | Marketplace |
 | 34 | Lighthouse | - |  |  |  |  |
-| 35 | Stone Liths | 45:0 |  | Monolith Two Way |  |  |
-| 36 | Stone Liths (variant) | 45:0 |  | Monolith Two Way |  |  |
-| 37 | Stone Liths (Resurrection) | 45:0 |  | Monolith Two Way |  |  |
+| 35 | Stone Liths | 45:0 |  | Monolith Two Way |  | portal_1 |
+| 36 | Stone Liths (variant) | 45:0 |  | Monolith Two Way |  | portal_2 |
+| 37 | Stone Liths (Resurrection) | 45:0 |  | Monolith Two Way |  | portal_3 |
 | 38 | Event | - |  |  |  |  |
-| 39 | Freeman's Foundry | - |  |  |  |  |
-| 40 | Magic Garden | - |  |  |  |  |
+| 39 | Freeman's Foundry | - |  |  |  | Pit of Glory |
+| 40 | Magic Garden | - |  |  |  | Magic Garden |
 | 41 | Observation Tower (grass) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
 | 42 | Observation Tower (generic) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
 | 43 | Observation Tower (desert) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
 | 44 | Observation Tower (snow) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
 | 45 | Observation Tower (extra variant) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 46 | Stables | - |  |  |  |  |
-| 47 | Jail | - |  |  |  |  |
-| 48 | Hut of the Magi | - |  |  |  |  |
-| 49 | Eye of the Magi | - |  |  |  |  |
+| 46 | Stables | - |  |  |  | Stables |
+| 47 | Jail | - |  |  |  | Hero Cage |
+| 48 | Hut of the Magi | - |  |  |  | World Mirror |
+| 49 | Eye of the Magi | - |  |  |  | World Mirror |
 | 50 | ? (doc conflict: Eye of the Magi vs Black Cat) | - |  |  |  |  |
 | 51 | Barrier (Blue) | 9:1 |  | Border Guard |  |  |
 | 52 | Barrier (Green) | 9:3 |  | Border Guard |  |  |
@@ -140,7 +140,7 @@ shows what the converter uses now.
 | 45:0 | avxptw_2.def | Monolith Two Way | Stone Liths | portal_3 | portal_3 |
 | 45:0 | avxptw_3.def | Monolith Two Way | Stone Liths | portal_1 | portal_1 |
 | 6:0 |  | Pandora Box |  | Pandora’s Box | Pandora’s Box |
-| 7:0 |  | Black Market | Trading Post | item_markets | item_markets |
+| 7:0 |  | Black Market | Trading Post | item_markets | Forge of the Second Man |
 | 13:0 |  | Cartographer | Observation Tower (desert) | Wind Rose | Wind Rose |
 | 22:0 |  | Corpse | Skeleton | Forgotten Remains | Forgotten Remains |
 | 26:0 |  | Event |  |  |  |
@@ -149,7 +149,7 @@ shows what the converter uses now.
 | 33:0 |  | Garrison Horizontal |  | garrisons | garrisons |
 | 35:0 |  | Hill Fort | Hill Fort | Pauper Knight Order | Pauper Knight Order |
 | 36:0 |  | Grail |  |  |  |
-| 37:0 |  | Hut of the Magi | Hut of the Magi | Redwood Observatory | Redwood Observatory |
+| 37:0 |  | Hut of the Magi | Hut of the Magi | Redwood Observatory | World Mirror |
 | 38:0 |  | Idol of Fortune | Idol of Fortune | Fountain | Fountain |
 | 43:0 |  | Monolith One Way Entrance | Stone Liths | portal_4 | portal_4 |
 | 44:0 |  | Monolith One Way Exit | Stone Liths | portal_5 | portal_5 |
@@ -157,9 +157,9 @@ shows what the converter uses now.
 | 55:0 |  | Mystical Garden | Magic Garden | Magic Garden | Magic Garden |
 | 59:0 |  | Ocean Bottle |  |  |  |
 | 60:0 |  | Pillar of Fire | Observation Tower (desert) | Redwood Observatory | Redwood Observatory |
-| 63:0 |  | Pyramid | Pyramid | Ancient Crypt | Ancient Crypt |
+| 63:0 |  | Pyramid | Pyramid | Ancient Crypt | Altar of insight |
 | 64:0 |  | Rally Flag | Watering Hole | Quix’s Altar | Quix’s Altar |
-| 80:0 |  | Sanctuary | Temple | Nightshade Shrine | Nightshade Shrine |
+| 80:0 |  | Sanctuary | Temple | Nightshade Shrine | Town Gate |
 | 81:0 |  | Scholar |  | Pandora’s Box | Pandora’s Box |
 | 83:1 |  | Seer Hut |  | The Monty Hall | The Monty Hall |
 | 83:2 |  | Seer Hut |  | The Monty Hall | The Monty Hall |
