@@ -5749,6 +5749,11 @@ HOMMOE_WATER_ID = 7  # "Water (Grass)"
 # sourceSid (h2/h3 sources). Values observed on real maps; the fine-grained
 # choice (which mine/artifact/dwelling sid) needs the game's Core.zip
 # catalog and is out of scope here.
+# ADVENTURE_MISCELLANEOUS deliberately has NO entry: a misc object with no
+# OE equivalent (signs, barriers, traveller's tents, obelisks, lighthouse,
+# event, ...) is DROPPED (recorded in HOMMOE_UNMAPPED_OBJECTS), never
+# replaced by a stand-in windmill (user decision; obelisks additionally
+# listed in oe_powerups_misc_overrides.json drop_by_*).
 HOMMOE_GROUP_TO_SID = {
     "KINGDOM_TOWNS": "city-spawner",
     "KINGDOM_HEROES": "hero-spawner",
@@ -5756,7 +5761,6 @@ HOMMOE_GROUP_TO_SID = {
     "ADVENTURE_TREASURES": "chest",
     "ADVENTURE_DWELLINGS": "barracks_neutral_1",
     "MONSTERS": "random-squad",
-    "ADVENTURE_MISCELLANEOUS": "windmill",
     "MAP_EXTRAS": "Zone 3x3",
 }
 
