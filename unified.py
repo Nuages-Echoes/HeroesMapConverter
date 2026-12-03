@@ -6505,23 +6505,60 @@ def unified_to_hommoe(unified):
                             ("customStacks", 0),
                         ]))
                     else:
-                        # neutral / non-start town: unconfigured city-spawner
-                        # plus ownership when the h2 flags gave an owner
-                        prop_rows.setdefault("propCities", []).append(OrderedDict([
-                            ("type", 0), ("id", eid), ("isDefined", False),
-                            ("factionSid", ""), ("spawnHero", False),
-                            ("customCityName", ""),
-                        ]))
+                        # neutral / non-start town: city-spawner without a
+                        # propSpawns row. When the source castle has a known
+                        # race, the city is DEFINED with that faction
+                        # (isDefined true + factionSid), so the game resolves
+                        # it as that faction instead of random/undefined -
+                        # user report: the middle Sorceress castle of
+                        # "Barbarian vs Wizard" did not resolve. spawnHero
+                        # stays false: an isDefined city with spawnHero but
+                        # no real propHeroes row crashes at load. Real
+                        # maps (Broken_Alliance) always carry the three
+                        # buildings* sids on propCities, a propGrowthUnits
+                        # row and a guard propRandomSquads row on every
+                        # city-spawner, and owner -1 for neutral ownership.
                         _own = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
                         _oc = _own.get("ownerColor")
+                        is_defined = bool(town_faction)
+                        prop_rows.setdefault("propCities", []).append(OrderedDict([
+                            ("type", 0), ("id", eid),
+                            ("isDefined", is_defined),
+                            ("factionSid", town_faction if is_defined else ""),
+                            ("spawnHero", False),
+                            ("buildingsConstructionSid", "default_buildings_construction"),
+                            ("buildingsBanSid", "default_buildings_ban"),
+                            ("buildingsSettingsSid", "default_buildings_settings"),
+                            ("customCityName", _own.get("customName") or ""),
+                        ]))
+                        prop_rows.setdefault("propGrowthUnits", []).append(OrderedDict([
+                            ("type", 0), ("id", eid),
+                            ("isConstantGrowth", True), ("countGrowth", 1),
+                        ]))
+                        prop_rows.setdefault("propRandomSquads", []).append(OrderedDict([
+                            ("type", 0), ("id", eid), ("sids", []),
+                            ("requestedValue", 0.0), ("fraction", ""),
+                            ("tier", 0), ("isMainGuard", False),
+                            ("reactionType", 2), ("customTopUnit", ""),
+                            ("weeklyIncrementBonus", 0.0),
+                            ("diplomacyUnitsCountBonus", 0.0),
+                            ("isEscape", True), ("isAutobatle", True),
+                            ("isFreeDiplomacy", False),
+                            ("isCampaignFreeDiplomacy", False),
+                            ("isCampaignDiplomacy", False),
+                            ("isIgnoreMultiply", False), ("obstruction", ""),
+                            ("customStacks", 0),
+                        ]))
                         if _oc in color_owner:
                             # propOwners.owner is 0-based (stored 0 = Player 1)
                             prop_rows.setdefault("propOwners", []).append(OrderedDict([
                                 ("type", 0), ("id", eid), ("owner", color_owner[_oc] - 1),
                             ]))
                         else:
+                            # neutral ownership is stored explicitly as -1
+                            # (Broken_Alliance neutral cities)
                             prop_rows.setdefault("propOwners", []).append(OrderedDict([
-                                ("type", 0), ("id", eid),
+                                ("type", 0), ("id", eid), ("owner", -1),
                             ]))
                 elif group == "KINGDOM_HEROES":
                     # Resolve the hero's owner: h3m heroMetadata.owner is an
