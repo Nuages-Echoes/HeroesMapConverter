@@ -41,7 +41,7 @@
     "name": "Faerie Ring"
    },
    "oe_name_current": "fairy_ring",
-   "oe_name": "fairy_ring"
+   "oe_name": "Beer Fountain"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -54,7 +54,7 @@
     "name": "Faerie Ring"
    },
    "oe_name_current": "fairy_ring",
-   "oe_name": "fairy_ring"
+   "oe_name": "Beer Fountain"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -67,7 +67,7 @@
     "name": "Faerie Ring"
    },
    "oe_name_current": "fairy_ring",
-   "oe_name": "fairy_ring"
+   "oe_name": "Beer Fountain"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -93,7 +93,7 @@
     "name": "Fountain of Fortune"
    },
    "oe_name_current": "Fountain",
-   "oe_name": "Fountain"
+   "oe_name": "Beer Fountain"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -184,7 +184,7 @@
     "name": "Mercenary Camp"
    },
    "oe_name_current": "Mercenary Guild",
-   "oe_name": "Mercenary Guild"
+   "oe_name": "Stinging Sword"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -249,7 +249,7 @@
     "name": "Star Axis"
    },
    "oe_name_current": "Nightshade Shrine",
-   "oe_name": "Nightshade Shrine"
+   "oe_name": "Magic Wheel"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -301,7 +301,7 @@
     "name": "Arena"
    },
    "oe_name_current": "Pit of Glory",
-   "oe_name": "Pit of Glory"
+   "oe_name": "Pauper Knight Order"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -309,7 +309,7 @@
    "h2_name": "Graveyard",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Raider's Camp"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -317,7 +317,7 @@
    "h2_name": "Graveyard",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Raider's Camp"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -325,7 +325,7 @@
    "h2_name": "Hill Fort",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Pit of Glory"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -333,7 +333,7 @@
    "h2_name": "Hill Fort",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Pit of Glory"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -380,7 +380,7 @@
    "h2_name": "Oracle",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Altar of insight"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -388,7 +388,7 @@
    "h2_name": "Oracle",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Altar of insight"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -583,7 +583,7 @@
     "name": "Water Wheel"
    },
    "oe_name_current": "Gingerbread House",
-   "oe_name": "Gingerbread House"
+   "oe_name": "random : Gingerbread House, Village"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -596,7 +596,7 @@
     "name": "Water Wheel"
    },
    "oe_name_current": "Gingerbread House",
-   "oe_name": "Gingerbread House"
+   "oe_name": "random : Gingerbread House, Village"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -656,7 +656,7 @@
    "h2_name": "Pyramid",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Altar of Insight"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -664,7 +664,7 @@
    "h2_name": "Skeleton",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Abandoned Cart"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -724,7 +724,7 @@
     "name": "Monolith Two Way"
    },
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "portal_1"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -737,7 +737,7 @@
     "name": "Monolith Two Way"
    },
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "portal_2"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -750,7 +750,7 @@
     "name": "Monolith Two Way"
    },
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "portal_3"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -766,7 +766,7 @@
    "h2_name": "Freeman's Foundry",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Pit of Glory"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -774,7 +774,7 @@
    "h2_name": "Magic Garden",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Magic Garden"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -847,7 +847,7 @@
    "h2_name": "Stables",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Stables"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -855,7 +855,7 @@
    "h2_name": "Jail",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "Hero Cage"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -863,7 +863,7 @@
    "h2_name": "Hut of the Magi",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "World Mirror"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -871,7 +871,7 @@
    "h2_name": "Eye of the Magi",
    "h3": null,
    "oe_name_current": null,
-   "oe_name": null
+   "oe_name": "World Mirror"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -1472,7 +1472,7 @@
     "name": "Black Market"
    },
    "oe_name_current": "item_markets",
-   "oe_name": "item_markets"
+   "oe_name": "Forge of the Second Man"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -1589,7 +1589,7 @@
     "name": "Hut of the Magi"
    },
    "oe_name_current": "Redwood Observatory",
-   "oe_name": "Redwood Observatory"
+   "oe_name": "World Mirror"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -1693,7 +1693,7 @@
     "name": "Pyramid"
    },
    "oe_name_current": "Ancient Crypt",
-   "oe_name": "Ancient Crypt"
+   "oe_name": "Altar of insight"
   },
   {
    "group": "ADVENTURE_POWER_UPS",
@@ -1719,7 +1719,7 @@
     "name": "Sanctuary"
    },
    "oe_name_current": "Nightshade Shrine",
-   "oe_name": "Nightshade Shrine"
+   "oe_name": "Town Gate"
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",

@@ -1013,6 +1013,28 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
                         "oe_squad_templates.json"), encoding="utf-8") as _f:
     OE_UNIT_SID_TO_SQUAD_TEMPLATE = _json.load(_f).get("unitToSquadTemplate", {})
 
+# User-corrected ADVENTURE_POWER_UPS / ADVENTURE_MISCELLANEOUS -> OE
+# conversions (oe_powerups_misc_overrides.json, derived from the user's
+# edits in oe_powerups_misc_correspondence.md with the OE display names
+# resolved to sids). by_group_index keys "GROUP|fh2m_index" apply to fh2m
+# sources even when the object has no h3m reference; by_h3 keys
+# "class|subtype|def" (def lowercased, empty = any def) apply inside
+# _resolve_hommoe_sid and win over the reference dispatch tables. A list
+# value means a random pick among the sids ("random : A, B" in the md).
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                        "oe_powerups_misc_overrides.json"), encoding="utf-8") as _f:
+    _PM_OVERRIDES = _json.load(_f)
+OE_PM_BY_GROUP_INDEX = _PM_OVERRIDES.get("by_group_index", {})
+OE_PM_BY_H3 = _PM_OVERRIDES.get("by_h3", {})
+OE_PM_SID_REVERSE = _PM_OVERRIDES.get("sid_reverse", {})
+
+
+def _pm_override_value(ov):
+    """Resolve an override value: a sid, or a random pick for a list."""
+    if isinstance(ov, list):
+        return _random.choice(ov) if ov else None
+    return ov
+
 # Unified groups converted as landscape/scenery objects: when no OE object
 # of the exact source footprint exists, these are split into several
 # same-family pieces (see _oe_landscape_pieces).
@@ -1580,6 +1602,14 @@ def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
     animation, subtype) placed on a terrain -> OE sid, or None when the
     reference mapping omits the object (no Olden Era equivalent)."""
     h3 = str(h3_id)
+    # User-corrected power-up/misc conversions (oe_powerups_misc_overrides.json
+    # by_h3) win over every reference table below, for h3m sources and for
+    # the h3 refs of fh2m rows alike. Exact def first, then any-def.
+    _ov = OE_PM_BY_H3.get("%s|%s|%s" % (h3, subtype or 0, (anim or "").lower()))
+    if _ov is None:
+        _ov = OE_PM_BY_H3.get("%s|%s|" % (h3, subtype or 0))
+    if _ov is not None:
+        return _pm_override_value(_ov)
     if h3 == "5":
         # Artifact: use the exact Core.zip name match when there is one,
         # else the stock random-item (lossy, see no_olden_era_equivalent).
@@ -1810,6 +1840,12 @@ def _hommoe_sid_to_group_index(sid):
         # fh2m shrine-circle index; the caller maps it to the h3m class
         # through FH2M_TO_H3M_SHRINES.
         return "ADVENTURE_POWER_UPS", _random.choice((14, 15, 16))
+    if sid in OE_PM_SID_REVERSE:
+        # User-corrected power-up/misc sids unknown to the reference tables
+        # (oe_powerups_misc_overrides.json sid_reverse): route them back to
+        # the unified row the user paired them with.
+        _g, _i = OE_PM_SID_REVERSE[sid]
+        return _g, _i
     candidates = OE_SID_TO_H3.get(sid)
     if not candidates:
         return None, None
@@ -6562,7 +6598,15 @@ def unified_to_hommoe(unified):
                         art_meta = (objects.get("artifactMetadata") or {}).get(str(oid)) or {}
                         if art_meta.get("artifact") is not None:
                             ref = (5, int(art_meta["artifact"]), None)
-                    if ref is not None:
+                    # User-corrected power-up/misc conversions keyed by
+                    # (group, fh2m index) (oe_powerups_misc_overrides.json
+                    # by_group_index): applies even when the object has no
+                    # h3m reference, and wins over the h3-ref resolution.
+                    _ov = OE_PM_BY_GROUP_INDEX.get(
+                        "%s|%s" % (group, obj.get("index")))
+                    if _ov is not None:
+                        sid = _pm_override_value(_ov)
+                    elif ref is not None:
                         sid = _resolve_hommoe_sid(ref[0], ref[2], ref[1],
                                                   terrain_name)
                     if sid is None and obj.get("class") in HOMMOE_RANDOM_DWELLING_CLASSES:

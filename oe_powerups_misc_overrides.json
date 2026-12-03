@@ -1,0 +1,60 @@
+{
+ "source": "User edits in oe_powerups_misc_correspondence.md (commit 008ff21 'ajout manuel de certaines conversions'); OE display names resolved to sids via the reference map-objects.json and the Core.zip Lang <sid>_name tokens",
+ "by_group_index": {
+  "ADVENTURE_POWER_UPS|2": "beer_fountain",
+  "ADVENTURE_POWER_UPS|3": "beer_fountain",
+  "ADVENTURE_POWER_UPS|4": "beer_fountain",
+  "ADVENTURE_POWER_UPS|6": "beer_fountain",
+  "ADVENTURE_POWER_UPS|13": "stinging_sword",
+  "ADVENTURE_POWER_UPS|18": "magic_wheel",
+  "ADVENTURE_POWER_UPS|22": "fort",
+  "ADVENTURE_MISCELLANEOUS|0": "raiders_camp",
+  "ADVENTURE_MISCELLANEOUS|1": "raiders_camp",
+  "ADVENTURE_MISCELLANEOUS|2": "arena",
+  "ADVENTURE_MISCELLANEOUS|3": "arena",
+  "ADVENTURE_MISCELLANEOUS|7": "altar_of_insight",
+  "ADVENTURE_MISCELLANEOUS|8": "altar_of_insight",
+  "ADVENTURE_MISCELLANEOUS|23": ["gingerbread_house", "village"],
+  "ADVENTURE_MISCELLANEOUS|24": ["gingerbread_house", "village"],
+  "ADVENTURE_MISCELLANEOUS|29": "altar_of_insight",
+  "ADVENTURE_MISCELLANEOUS|30": "peasant_cart",
+  "ADVENTURE_MISCELLANEOUS|35": "portal_1",
+  "ADVENTURE_MISCELLANEOUS|36": "portal_2",
+  "ADVENTURE_MISCELLANEOUS|37": "portal_3",
+  "ADVENTURE_MISCELLANEOUS|39": "arena",
+  "ADVENTURE_MISCELLANEOUS|40": "gardener",
+  "ADVENTURE_MISCELLANEOUS|46": "stables",
+  "ADVENTURE_MISCELLANEOUS|47": "hero_cage",
+  "ADVENTURE_MISCELLANEOUS|48": "flattering_mirror",
+  "ADVENTURE_MISCELLANEOUS|49": "flattering_mirror"
+ },
+ "by_h3": {
+  "4|0|": "fort",
+  "7|0|": "forge",
+  "28|0|": "beer_fountain",
+  "30|0|": "beer_fountain",
+  "37|0|": "flattering_mirror",
+  "51|0|": "stinging_sword",
+  "61|0|": "magic_wheel",
+  "63|0|": "altar_of_insight",
+  "80|0|": "town_gate",
+  "109|0|": ["gingerbread_house", "village"]
+ },
+ "sid_reverse": {
+  "stinging_sword": ["ADVENTURE_POWER_UPS", 13],
+  "magic_wheel": ["ADVENTURE_POWER_UPS", 18],
+  "raiders_camp": ["ADVENTURE_MISCELLANEOUS", 0],
+  "altar_of_insight": ["ADVENTURE_MISCELLANEOUS", 29],
+  "village": ["ADVENTURE_MISCELLANEOUS", 23],
+  "hero_cage": ["ADVENTURE_MISCELLANEOUS", 47],
+  "forge": ["ADVENTURE_MISCELLANEOUS", 32]
+ },
+ "notes": [
+  "by_group_index keys are 'GROUP|fh2m_index' and apply to fh2m sources even when the object has no h3m reference (Graveyard, Hill Fort, Oracle, ...).",
+  "by_h3 keys are 'class|subtype|def' (def lowercased, empty = any def) and apply to h3m sources and to the h3 refs of fh2m rows; they take precedence over the reference dispatch tables in _resolve_hommoe_sid.",
+  "A list value means a random pick among the sids (user 'random : A, B' syntax).",
+  "45|0| is intentionally NOT in by_h3: fh2m Stone Liths 35/36/37 map to portal_1/portal_2/portal_3 via by_group_index, while h3m class-45 objects carry a def and keep the per-def dispatch exact table.",
+  "sid_reverse feeds _hommoe_sid_to_group_index for the sids that the reference tables do not know, so oe_loop_check can route them back.",
+  "Name -> sid evidence: 'Forge of the Second Man'=forge, 'Pit of Glory'=arena, 'Pauper Knight Order'=fort, 'Magic Garden'=gardener, 'World Mirror'=flattering_mirror, 'Abandoned Cart'=peasant_cart (reference src/data/map-objects.json); beer_fountain, stinging_sword, magic_wheel, raiders_camp, town_gate, village, gingerbread_house, stables = snake_case of the verified display name and present in oe_object_footprints.json; altar_of_insight / hero_cage = object ids confirmed in the game text dumps (olden-era.com objects-neutral / drehmal wiki)."
+ ]
+}
