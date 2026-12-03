@@ -1027,6 +1027,18 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
 OE_PM_BY_GROUP_INDEX = _PM_OVERRIDES.get("by_group_index", {})
 OE_PM_BY_H3 = _PM_OVERRIDES.get("by_h3", {})
 OE_PM_SID_REVERSE = _PM_OVERRIDES.get("sid_reverse", {})
+# Objects the user wants DROPPED in the OE output (no object emitted) instead
+# of falling back to the group default sid (HOMMOE_GROUP_TO_SID, e.g.
+# ADVENTURE_MISCELLANEOUS -> windmill): obelisks (fh2m MISC 9-15 / h3 57).
+OE_PM_DROP_BY_GROUP_INDEX = set(_PM_OVERRIDES.get("drop_by_group_index", {}))
+OE_PM_DROP_BY_H3 = set(_PM_OVERRIDES.get("drop_by_h3", {}))
+
+
+def _pm_drop_h3(h3_id, subtype, anim):
+    """True when the (class, subtype, def) is user-marked as dropped."""
+    h3 = str(h3_id)
+    return ("%s|%s|%s" % (h3, subtype or 0, (anim or "").lower())) in OE_PM_DROP_BY_H3 \
+        or ("%s|%s|" % (h3, subtype or 0)) in OE_PM_DROP_BY_H3
 
 
 def _pm_override_value(ov):
@@ -1605,6 +1617,9 @@ def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
     # User-corrected power-up/misc conversions (oe_powerups_misc_overrides.json
     # by_h3) win over every reference table below, for h3m sources and for
     # the h3 refs of fh2m rows alike. Exact def first, then any-def.
+    if _pm_drop_h3(h3_id, subtype, anim):
+        # User decision: dropped, no OE object (e.g. obelisks, h3 class 57)
+        return None
     _ov = OE_PM_BY_H3.get("%s|%s|%s" % (h3, subtype or 0, (anim or "").lower()))
     if _ov is None:
         _ov = OE_PM_BY_H3.get("%s|%s|" % (h3, subtype or 0))
@@ -6609,6 +6624,24 @@ def unified_to_hommoe(unified):
                     elif ref is not None:
                         sid = _resolve_hommoe_sid(ref[0], ref[2], ref[1],
                                                   terrain_name)
+                    if sid is None and (
+                            "%s|%s" % (group, obj.get("index"))
+                            in OE_PM_DROP_BY_GROUP_INDEX
+                            or (ref is not None
+                                and _pm_drop_h3(ref[0], ref[1], ref[2]))):
+                        # User decision: this object type is dropped - no OE
+                        # object emitted (e.g. obelisks, h3 class 57 /
+                        # fh2m MISC 9-15); do NOT fall back to the group
+                        # default sid below (windmill for MISCELLANEOUS).
+                        HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                            ("group", group),
+                            ("index", obj.get("index")),
+                            ("class", obj.get("class")),
+                            ("subclass", obj.get("subclass")),
+                            ("sprite", obj.get("sprite")),
+                            ("tile", tile_key),
+                        ]))
+                        continue
                     if sid is None and obj.get("class") in HOMMOE_RANDOM_DWELLING_CLASSES:
                         # Random dwelling (216/217/218): resolve to a fixed
                         # barracks_<faction>_<tier> (see 1d-note2b/2d); the
