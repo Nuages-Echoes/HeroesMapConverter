@@ -552,7 +552,7 @@ def write_hero_metadata(out, metadata):
     write_i16(out, metadata["customKnowledge"])
     write_i16(out, metadata["customSpellPower"])
     write_i16(out, metadata["magicPoints"])
-    write_u8(out, metadata.get("raceId", RACE_MAP_REVERSE.get(metadata["race"], 0)))
+    write_u8(out, metadata.get("raceId", RACE_MAP_REVERSE.get(metadata.get("race"), 0)))
 
 
 def write_sphinx_metadata(out, metadata):

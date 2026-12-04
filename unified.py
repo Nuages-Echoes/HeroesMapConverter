@@ -7971,8 +7971,11 @@ def _unified_metadata_to_fh2m(kind, entry):
             ("customSpellPower", 0),
             ("magicPoints", 0),
         ]))
-        if race is not None:
-            metadata["race"] = race
+        # Always leave a race on the rebuilt entry: write_hero_metadata
+        # reads metadata["race"] when raceId is absent, and a KeyError
+        # there aborts the whole fh2m write (user report: converting an
+        # h3m to FH2M failed with KeyError 'race' on such an entry).
+        metadata["race"] = race or metadata.get("raceName") or "Random"
     return metadata
 
 
