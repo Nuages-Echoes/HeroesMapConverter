@@ -6641,6 +6641,40 @@ def unified_to_hommoe(unified):
     # tile, so MONSTERS placements are de-duplicated by node below.
     used_squad_nodes = set()
 
+    # Impassable source tiles (x, y, z): terrain that blocks land movement
+    # (Water/Lava/Rock) plus every tile covered by another object's h3m
+    # def passability mask. User decision: monsters sitting on an
+    # impassable tile are dropped (H3 tolerates them - they are simply
+    # unreachable - but OE keys squads by node and a squad on water/rock
+    # is meaningless).
+    from correspondence import _h3m_def_body, h3m_passability_cells
+    impassable_tiles = set()
+    for _level in (unified.get("terrain") or {}).get("levels", []):
+        for _cell in _level.get("grid", []):
+            if _cell.get("terrain") in ("Water", "Lava", "Rock"):
+                impassable_tiles.add((int(_cell.get("x", 0)),
+                                     int(_cell.get("y", 0)),
+                                     int(_cell.get("z", 0))))
+    for _tk, _ol in (objects.get("tiles") or {}).items():
+        for _o in _ol:
+            if _o.get("group") in ("MONSTERS", "ROADS", "STREAMS", "MAP_EXTRAS"):
+                continue
+            try:
+                _p = _tk.split("_")
+                _ox, _oy = int(_p[0]), int(_p[1])
+                _oz = int(_p[2]) if len(_p) > 2 else 0
+            except (ValueError, IndexError):
+                continue
+            _ref = _unified_obj_h3m_ref(
+                _o, terrain_by_pos.get((_ox, _oy), "Grass"))
+            if _ref is None:
+                continue
+            _body = _h3m_def_body(_ref[0], _ref[1], _ref[2])
+            if not _body:
+                continue
+            for _dx, _dy in h3m_passability_cells(_body[1][:12]):
+                impassable_tiles.add((_ox + _dx, _oy + _dy, _oz))
+
     def _fresh_id():
         nonlocal next_free
         while next_free in used_ids:
@@ -7319,10 +7353,31 @@ def unified_to_hommoe(unified):
                 ]))
                 continue
             if group == "MONSTERS":
+                # User decision: a monster on an impassable tile (water,
+                # lava, rock terrain, or covered by another object's def
+                # passability mask) is dropped - H3 tolerates such stacked
+                # monsters, OE does not (squads are keyed by node and the
+                # tile is unreachable anyway).
+                try:
+                    _pk = tile_key.split("_")
+                    _mx, _my, _mz = int(_pk[0]), int(_pk[1]), int(_pk[2]) if len(_pk) > 2 else 0
+                except (ValueError, IndexError):
+                    _mx = _my = _mz = 0
+                if (_mx, _my, _mz) in impassable_tiles:
+                    HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                        ("group", group),
+                        ("index", obj.get("index")),
+                        ("class", obj.get("class")),
+                        ("subclass", obj.get("subclass")),
+                        ("sprite", obj.get("sprite")),
+                        ("tile", tile_key),
+                        ("reason", "monster on impassable tile"),
+                    ]))
+                    continue
                 if node in used_squad_nodes:
-                    # Two monsters on one source tile: move this squad to
-                    # the nearest free node (spiral search in atlas coords),
-                    # or drop it when no node is free.
+                    # Two monsters on one passable source tile: move this
+                    # squad to the nearest free PASSABLE node (spiral search
+                    # in atlas coords), or drop it when no node is free.
                     _x0, _z0 = node % width, node // width
                     _free = None
                     for _d in range(1, max(width, height) + 1):
@@ -7333,6 +7388,10 @@ def unified_to_hommoe(unified):
                                 _x, _z = _x0 + _dx, _z0 + _dz
                                 if 0 <= _x < width and 0 <= _z < height \
                                         and _z * width + _x not in used_squad_nodes:
+                                    _sx = _x - atlas_ox
+                                    _sy = (height - 1 - _z) - atlas_oy
+                                    if (_sx, _sy, _mz) in impassable_tiles:
+                                        continue
                                     _free = _z * width + _x
                                     break
                             if _free is not None:
@@ -7347,7 +7406,7 @@ def unified_to_hommoe(unified):
                             ("subclass", obj.get("subclass")),
                             ("sprite", obj.get("sprite")),
                             ("tile", tile_key),
-                            ("reason", "duplicate squad tile, no free node"),
+                            ("reason", "duplicate squad tile, no free passable node"),
                         ]))
                         continue
                     node = _free
