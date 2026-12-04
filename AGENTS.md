@@ -16,7 +16,12 @@ explicitly overrides one.
   Might and Magic: Olden Era — a single gzip stream of varint-framed
   JSON blocks, read/written by `hommoedecoder.py`), through an
   intermediate unified JSON.
-- Pipeline (`main.py`): `input/` → `outputjson/<name>.json` (detailed JSON,
+- Repository layout: Python code in `src/` (run from the repo root, e.g.
+  `python src/main.py` — the script's own directory goes on `sys.path`, so the
+  flat sibling imports keep working), runtime JSON tables in `data/`, specs
+  and notes in `docs/` (`docs/specs/`, `docs/notes/`, `docs/reports/`,
+  `docs/inventories/`).
+- Pipeline (`src/main.py`): `input/` → `outputjson/<name>.json` (detailed JSON,
   faithful to the source format) → `outputunified/<name>.json` (unified JSON)
   → `output/<name>.h3m`, `output/<name>.fh2m` **and** `output/<name>.map`.
   `--target h3m|fh2m|map` restricts the conversion to one format. `.map`
@@ -24,18 +29,18 @@ explicitly overrides one.
   `outputunified/` (`convert_hommoe_to_unified`) and regenerated to
   `output/<name>.map` from the detailed JSON; H2/H3 inputs are converted to
   `.map` via `unified_to_hommoe()` (H2/H3 events become OE quest triggers).
-- Read `README.md` and `Progress.md` first. Binary/JSON format specs live in
-  the `*_description.english.txt` files; ID correspondences between the two
-  games live in `correspondence.py` (documented in
-  `heroes_field_correspondence.english.txt`).
+- Read `README.md` and `docs/notes/progress.md` first. Binary/JSON format
+  specs live in the `docs/specs/*_description.english.txt` files; ID
+  correspondences between the two games live in `src/correspondence.py`
+  (documented in `docs/specs/heroes_field_correspondence.english.txt`).
 
 ## Golden rule: keep the round-trip faithful
 
 After any code change, run:
 
 ```bash
-python main.py               # regenerate outputjson/, outputunified/, output/
-python verify_roundtrip.py   # MUST exit 0: parse(input) == parse(output) per map
+python src/main.py               # regenerate outputjson/, outputunified/, output/
+python src/verify_roundtrip.py   # MUST exit 0: parse(input) == parse(output) per map
 ```
 
 Never break `verify_roundtrip.py`. Binary equality is ideal; at minimum the
@@ -85,7 +90,7 @@ The conversion translates only the anchor. For fh2m sources the
 - Code identifiers and commit messages in English; user-facing docs may be in
   French.
 - `input/` holds the test maps; `output/` holds the regenerated reference
-  maps. `make_variant.py` builds debug variants from `outputunified/` to
+  maps. `src/make_variant.py` builds debug variants from `outputunified/` to
   isolate load crashes — prefer it over hand-editing maps.
 - for H2 related issues, use https://github.com/ihhub/fheroes2 first
 - for H3 related issues, use https://github.com/HeroWO-js/h3m2json and https://github.com/vcmi first
@@ -103,4 +108,4 @@ The conversion translates only the anchor. For fh2m sources the
 
 - Pet project: never add monetization, telemetry, or phone-home code.
 - The CI workflow was intentionally removed — verification is manual
-  (`python verify_roundtrip.py`).
+  (`python src/verify_roundtrip.py`).

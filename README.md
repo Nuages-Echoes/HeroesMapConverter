@@ -19,15 +19,19 @@ Because by using the unified JSON format, a map from any supported Heroes game c
 
 ## Usage
 
+Run from the repository root:
+
 ```bash
-python main.py                  # convert every map in input/ to .h3m, .fh2m and .map
-python main.py --target fh2m    # convert only to fheroes2 (.fh2m) maps
-python main.py --target map     # convert only to Olden Era (.map) maps
-python verify_roundtrip.py      # check that each output/ file round-trips with its input/
-python oe_loop_check.py         # full loop input -> .map (Olden Era) -> original format, with the lost-object-types report (outputs in outputloop/)
+python src/main.py                  # convert every map in input/ to .h3m, .fh2m and .map
+python src/main.py --target fh2m    # convert only to fheroes2 (.fh2m) maps
+python src/main.py --target map     # convert only to Olden Era (.map) maps
+python src/verify_roundtrip.py      # check that each output/ file round-trips with its input/
+python src/oe_loop_check.py         # full loop input -> .map (Olden Era) -> original format, with the lost-object-types report (outputs in outputloop/)
 ```
 
-See [Progress.md](Progress.md) for a description of the current inputs, outputs and pipeline, and the `*_description.english.txt` files for the binary and JSON format specifications.
+Layout: Python code in `src/`, runtime data tables (JSON correspondences) in `data/`, format specs and notes in `docs/` (`docs/specs/`, `docs/notes/`, `docs/reports/`, `docs/inventories/`).
+
+See [docs/notes/progress.md](docs/notes/progress.md) for a description of the current inputs, outputs and pipeline, and the `docs/specs/*_description.english.txt` files for the binary and JSON format specifications.
 
 Can I help ?
 Yes you can, it's a pet project feel free to modify or clone it. Just don't sell it or make money out of it.
@@ -38,6 +42,6 @@ No, not yet. I'd like to make it work first and then think about UI. Also, I don
 Known Limitations
 Converting maps with subterranean map to H2 ends in failure (no underground in H2)
 Neutral heroes from H3 disappear in H2 maps (no neutral heroes in the game)
-More info on limitations in the `*_description.english.txt` files.
-H2/H3 objects with no Olden Era equivalent are listed in `no_olden_era_equivalent.english.txt`
-(OE object correspondence table: `oe_object_correspondence.json`).
+More info on limitations in the `docs/specs/*_description.english.txt` files.
+H2/H3 objects with no Olden Era equivalent are listed in `docs/reports/no_olden_era_equivalent.english.txt`
+(OE object correspondence table: `data/oe_object_correspondence.json`).

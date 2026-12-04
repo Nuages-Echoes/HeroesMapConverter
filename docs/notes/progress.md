@@ -33,21 +33,21 @@ et `synthetic_oemap_4blocks.map` (carte synthétique générée par
 
 ## Fonctionnement entre les deux (pipeline)
 
-Pour chaque fichier de `input/`, `main.py` applique trois étapes :
+Pour chaque fichier de `input/`, `src/main.py` applique trois étapes :
 
 1. **Binaire → JSON détaillé.** `parse_h3m()`, `parse_fh2m()` ou `parse_hommoe()` produit un
    dictionnaire fidèle au format source, écrit dans `outputjson/<nom>.json`.
-   Les schémas de ces JSON sont documentés dans `h3m_json_description.english.txt`
-   et `h2m_json_description.english.txt` (les formats binaires eux-mêmes dans
-   `h3m_description.english.txt` et `h2m_description.english.txt`).
+   Les schémas de ces JSON sont documentés dans `docs/specs/h3m_json_description.english.txt`
+   et `docs/specs/h2m_json_description.english.txt` (les formats binaires eux-mêmes dans
+   `docs/specs/h3m_description.english.txt` et `docs/specs/h2m_description.english.txt`).
 2. **JSON détaillé → JSON unifié.** `unified.convert_to_unified()` normalise la
    carte vers un schéma commun (`convert_h3m_to_unified()` /
    `convert_fh2m_to_unified()`), écrit dans `outputunified/<nom>.json`. Schéma
-   documenté dans `heroes_json_description.english.txt`, exemple dans
-   `example_unified.json`. Les identifiants spécifiques à chaque jeu (monstres,
+   documenté dans `docs/specs/heroes_json_description.english.txt`, exemple dans
+   `data/example_unified.json`. Les identifiants spécifiques à chaque jeu (monstres,
    artefacts, sorts, héros, villes, mines, objets de paysage…) sont traduits
-   via les tables de `correspondence.py`, dont les équivalences sont listées
-   dans `heroes_field_correspondence.english.txt`.
+   via les tables de `src/correspondence.py`, dont les équivalences sont listées
+   dans `docs/specs/heroes_field_correspondence.english.txt`.
 3. **JSON unifié → formats cibles.** `convert_from_unified()` produit `.h3m`, `.fh2m`
    et `.map` (`unified_to_hommoe()` : les événements H2/H3 deviennent des quêtes
    Olden Era avec déclencheurs `ObjectInteractionAfter`/`StartTurn`). Pour les
@@ -80,28 +80,28 @@ input/*.{h3m,fh2m,mp2}
 ## Vérification
 
 - Plus de CI (le workflow GitHub Actions a été retiré) : vérifications manuelles —
-  `python -m compileall` sur les modules, `python main.py`, contrôle de la
-  présence de chaque JSON dans `outputjson/`, puis `python verify_roundtrip.py`.
-- `verify_roundtrip.py` : pour chaque carte, compare `parse(input)` et
+  `python -m compileall` sur les modules de `src/`, `python src/main.py`, contrôle de la
+  présence de chaque JSON dans `outputjson/`, puis `python src/verify_roundtrip.py`.
+- `src/verify_roundtrip.py` : pour chaque carte, compare `parse(input)` et
   `parse(output)` de la même extension — égalité binaire quand c'est possible,
   sinon égalité du contenu logique (section zlib décompressée pour fh2m,
   contenu gzip décompressé pour h3m) et des structures parsées.
-- `make_variant.py` : outil de test qui génère des variantes `.h3m` d'une carte
+- `src/make_variant.py` : outil de test qui génère des variantes `.h3m` d'une carte
   convertie (ex. suppression de classes d'objets) à partir de
   `outputunified/<nom>.json`, pour isoler des problèmes de chargement.
-- `oe_loop_check.py` : boucle complète input → `.map` (Olden Era) → format
+- `src/oe_loop_check.py` : boucle complète input → `.map` (Olden Era) → format
   d'origine (sorties dans `outputloop/`), avec le rapport des types d'objets
   perdus au passage ; les objets sans équivalent OE sont listés dans
-  `no_olden_era_equivalent.english.txt`.
+  `docs/reports/no_olden_era_equivalent.english.txt`.
 
 ## Points de fonctionnement notables
 
 - Conversion fh2m → h3m des tuiles côtières, routes et rivières : les sprites
   (bordures de mer, routes, rivières) sont choisis via les tables
-  `coastal_link.json`, `road_link.json` et `river_link.json`, apprises des
+  `data/coastal_link.json`, `data/road_link.json` et `data/river_link.json`, apprises des
   cartes de référence `input/*.h3m` et documentées dans
-  `coastal_tiles_h2_h3.md` (Tableau 3, référencé par les commentaires
-  de `unified.py`).
+  `docs/notes/coastal_tiles_h2_h3.md` (Tableau 3, référencé par les commentaires
+  de `src/unified.py`).
 - Pour les sources fh2m, la ville principale d'un joueur est pointée sur la
   case d'entrée de la ville.
 - Événements temporisés h3m (table globale en fin de fichier, après les
@@ -114,30 +114,30 @@ input/*.{h3m,fh2m,mp2}
 - Limites connues (README) : une carte H3 avec souterrain ne peut pas être
   convertie en H2 (pas de souterrain en H2) ; les héros neutres H3 disparaissent
   dans les cartes H2.
-- Boucle complète vers Olden Era (`oe_loop_check.py`) : les objets H2/H3 sont
-  résolus en classe h3m puis en sid OE via `oe_object_correspondence.json`
+- Boucle complète vers Olden Era (`src/oe_loop_check.py`) : les objets H2/H3 sont
+  résolus en classe h3m puis en sid OE via `data/oe_object_correspondence.json`
   (copie normalisée de la référence locale : `resolveObjectSid`, tables scène/biome,
   suppléments 155/158) ; au retour, le sid retrouve son groupe/index h3m/fh2m
   (index de représentation pour la décoration). Monstres : `propSquads` /
   `propRandomSquads` via les équivalents d'unités ; routes/rivières restent dans la
   couche terrain. Les types sans équivalent OE sont dans
-  `no_olden_era_equivalent.english.txt`.
+  `docs/reports/no_olden_era_equivalent.english.txt`.
 
 ## Organisation du code
 
 | Fichier | Rôle |
 |---|---|
-| `main.py` | CLI et orchestration du pipeline (input → outputjson → outputunified → output) |
-| `h2decoder.py` | lecture/écriture binaire `.fh2m` / `.mp2` (big-endian, zlib) |
-| `h3decoder.py` | lecture/écriture binaire `.h3m` (gzip, RoE/AB/SoD) |
-| `hommoedecoder.py` | lecture/écriture binaire `.map` (Olden Era : gzip, blocs JSON préfixés par varint LEB128) |
-| `unified.py` | conversions vers/depuis le JSON unifié |
-| `correspondence.py` | tables de correspondance H2 ↔ H3 (ID et noms) |
-| `verify_roundtrip.py` | vérification aller-retour parse → convert → write → parse |
-| `make_variant.py` | génération de variantes de test |
-| `oe_loop_check.py` | boucle complète input → `.map` → format d'origine + rapport des pertes |
-| `oe_object_correspondence.json` | correspondance objets h3m → sid Olden Era (référence locale `map-editor-json-tool`) |
-| `no_olden_era_equivalent.english.txt` | objets H2/H3 sans équivalent Olden Era |
-| `*_description.english.txt`, `heroes_field_correspondence.english.txt` | spécifications des formats binaires, des JSON et des équivalences de valeurs (`hommoe_*` pour Olden Era) |
-| `coastal_link.json`, `road_link.json`, `river_link.json` | tables de lien H2→H3 apprises des cartes de référence (côtes, routes, rivières) |
-| `coastal_tiles_h2_h3.md` | doc du lien tuiles côtières H2→H3 (Tableau 3) |
+| `src/main.py` | CLI et orchestration du pipeline (input → outputjson → outputunified → output) |
+| `src/h2decoder.py` | lecture/écriture binaire `.fh2m` / `.mp2` (big-endian, zlib) |
+| `src/h3decoder.py` | lecture/écriture binaire `.h3m` (gzip, RoE/AB/SoD) |
+| `src/hommoedecoder.py` | lecture/écriture binaire `.map` (Olden Era : gzip, blocs JSON préfixés par varint LEB128) |
+| `src/unified.py` | conversions vers/depuis le JSON unifié |
+| `src/correspondence.py` | tables de correspondance H2 ↔ H3 (ID et noms) |
+| `src/verify_roundtrip.py` | vérification aller-retour parse → convert → write → parse |
+| `src/make_variant.py` | génération de variantes de test |
+| `src/oe_loop_check.py` | boucle complète input → `.map` → format d'origine + rapport des pertes |
+| `data/oe_object_correspondence.json` | correspondance objets h3m → sid Olden Era (référence locale `map-editor-json-tool`) |
+| `docs/reports/no_olden_era_equivalent.english.txt` | objets H2/H3 sans équivalent Olden Era |
+| `docs/specs/*_description.english.txt`, `docs/specs/heroes_field_correspondence.english.txt` | spécifications des formats binaires, des JSON et des équivalences de valeurs (`hommoe_*` pour Olden Era) |
+| `data/coastal_link.json`, `data/road_link.json`, `data/river_link.json` | tables de lien H2→H3 apprises des cartes de référence (côtes, routes, rivières) |
+| `docs/notes/coastal_tiles_h2_h3.md` | doc du lien tuiles côtières H2→H3 (Tableau 3) |

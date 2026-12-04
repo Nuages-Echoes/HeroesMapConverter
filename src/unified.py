@@ -990,7 +990,9 @@ _HOMMOE_SCENERY_TOKENS = (
 import json as _json
 import os as _os
 
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+_DATA_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "data")
+
+with open(_os.path.join(_DATA_DIR,
                         "oe_object_correspondence.json"), encoding="utf-8") as _f:
     OE_OBJECT_CORRESPONDENCE = _json.load(_f)
 
@@ -999,7 +1001,7 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
 # sid -> [sizeX, sizeZ, pivotX, pivotZ, minLx, minLz, maxLx, maxLz] where the
 # blocked-cell (nodes[]==1) bounding box is in template-local coordinates and
 # the anchor math is x = anchorX + lx - pivotX, z = anchorZ - lz + pivotZ.
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+with open(_os.path.join(_DATA_DIR,
                         "oe_object_footprints.json"), encoding="utf-8") as _f:
     OE_OBJECT_FOOTPRINTS = _json.load(_f).get("footprints", {})
 
@@ -1009,14 +1011,14 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
 # squadTemplateSidByCreature. The guard's on-map visual comes from the
 # template's baseSquad, so named-creature guards use this instead of the
 # generic fallback.
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+with open(_os.path.join(_DATA_DIR,
                         "oe_squad_templates.json"), encoding="utf-8") as _f:
     OE_UNIT_SID_TO_SQUAD_TEMPLATE = _json.load(_f).get("unitToSquadTemplate", {})
 
 # OE unit army values extracted from Core.zip DB/units/units_logics/**/*_l.json
 # (oe_unit_values.json): unit sid -> squadValue. Used to price a fixed city
 # garrison's propRandomSquads.requestedValue (count * squadValue per stack).
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+with open(_os.path.join(_DATA_DIR,
                         "oe_unit_values.json"), encoding="utf-8") as _f:
     OE_UNIT_SQUAD_VALUES = _json.load(_f).get("unitValues", {})
 
@@ -1028,7 +1030,7 @@ with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
 # "class|subtype|def" (def lowercased, empty = any def) apply inside
 # _resolve_hommoe_sid and win over the reference dispatch tables. A list
 # value means a random pick among the sids ("random : A, B" in the md).
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+with open(_os.path.join(_DATA_DIR,
                         "oe_powerups_misc_overrides.json"), encoding="utf-8") as _f:
     _PM_OVERRIDES = _json.load(_f)
 OE_PM_BY_GROUP_INDEX = _PM_OVERRIDES.get("by_group_index", {})
@@ -1040,7 +1042,7 @@ OE_PM_SID_REVERSE = _PM_OVERRIDES.get("sid_reverse", {})
 # construction preset sid -> {Build_key: level} for constructed rows;
 # ban list sid -> [[Build_key, level], ...]; graal_by_faction maps an OE
 # faction sid to its race-special Build_* key (cities city files).
-with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+with open(_os.path.join(_DATA_DIR,
                         "oe_building_presets.json"), encoding="utf-8") as _f:
     _BUILDING_PRESETS = _json.load(_f)
 OE_BUILDING_CONSTRUCTION = _BUILDING_PRESETS.get("construction", {})
@@ -4123,7 +4125,7 @@ def unified_to_h3m(unified):
     # See coastal_tiles_h2_h3.md (Tableau 3) and coastal_h2/labels.csv.
     import json as _json
     import os as _os
-    with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+    with open(_os.path.join(_DATA_DIR,
                             "coastal_link.json")) as _f:
         COAST_LINK = _json.load(_f)
 
@@ -4133,14 +4135,14 @@ def unified_to_h3m(unified):
     # Road link table H2 -> H3, learned from the reference maps
     # (input/*.h3m): for each cardinal road-neighbor mask, the h3m Road
     # Properties (sprite) and road mirror bits actually used.
-    with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+    with open(_os.path.join(_DATA_DIR,
                             "road_link.json")) as _f:
         ROAD_LINK = _json.load(_f)
 
     # River link table H2 -> H3, learned from the reference maps
     # (input/*.h3m): for each cardinal river-neighbor mask, the h3m River
     # Properties (sprite) and river mirror bits (0x04/0x08) used.
-    with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+    with open(_os.path.join(_DATA_DIR,
                             "river_link.json")) as _f:
         RIVER_LINK = _json.load(_f)
 
