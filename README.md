@@ -1,14 +1,11 @@
 # HeroesMapConverter
-Tool used to convert maps from different Heroes of Might and Magic. Objective first is to be able to convert maps to Olden Era, and then to other Horeos games.
+Tool used to convert maps from different Heroes of Might and Magic. Objective first is to be able to convert maps to Olden Era, and then to other Heroes games.
 
-To parse H3 files, I used the description found here 
-https://github.com/HeroWO-js/h3m2json/blob/master/references/h3m_description.english.txt
-
-I decided to not reuse the project directly as I intend to use python and not php.
-Also, I am also using this project as test for vibe coding, so bug may abound.
+File AGENTS.md will give you links to the projects I had the AI use to understand how to parse the map files.
+I am using this project as test for vibe coding, so bug may abound.
 
 How it works :
-- the project reads the files in the `input/` directory (`.h3m`, `.fh2m`, `.mp2`, `.map`)
+- the project reads the files in the `input/` directory (`.h3m`, `.fh2m`, `.map`)
 - each file is parsed to a detailed JSON stored in the `outputjson/` directory
 - the detailed JSON is converted to a common unified JSON stored in the `outputunified/` directory
 - the unified JSON is then converted to each target format and written to the `output/` directory (`.h3m`, `.fh2m` and `.map` by default; use `--target h3m|fh2m|map` to pick a single one)
@@ -37,11 +34,12 @@ Can I help ?
 Yes you can, it's a pet project feel free to modify or clone it. Just don't sell it or make money out of it.
 
 No UI ?
-No, not yet. I'd like to make it work first and then think about UI. Also, I don't much about UI so it's harder for me to review or correct UI related bugs. Even if the project is vibe coded (because honestly setting up the parsing sucks) doesn't mean I don't look at it and modify it by hand.
+No, not yet. I'd like to make it work first and then think about UI. Also, I don't know much about UI so it's harder for me to review or correct UI related bugs. Even if the project is vibe coded (because honestly setting up the parsing sucks) doesn't mean I don't want to look at it to understand what is going on.
 
 Known Limitations
 Converting maps with subterranean map to H2 ends in failure (no underground in H2)
 Neutral heroes from H3 disappear in H2 maps (no neutral heroes in the game)
+Gates and Gatekeepers are dropped in Olden Era
 More info on limitations in the `docs/specs/*_description.english.txt` files.
 H2/H3 objects with no Olden Era equivalent are listed in `docs/reports/no_olden_era_equivalent.english.txt`
 (OE object correspondence table: `data/oe_object_correspondence.json`).
