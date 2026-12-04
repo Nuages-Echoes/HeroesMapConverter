@@ -5,3 +5,6 @@ outputunified/
 output/*
 !output/.gitkeep
 outputloop/
+
+# local map files are not published
+input/
