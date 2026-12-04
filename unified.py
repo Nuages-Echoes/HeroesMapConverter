@@ -6467,7 +6467,10 @@ def unified_to_hommoe(unified):
             ("spawnType", spawn_type),
             ("playerId", ""),
             ("spawnPointType", 0 if has_town else 1),
-            ("isCityDefined", has_town),
+            # keep block-1 isCityDefined in sync with propCities.isDefined
+            # for the same spawn (the game reads both; a defined flag with
+            # an empty factionSid reads as an invalid side)
+            ("isCityDefined", bool(has_town and faction_sid)),
             ("factionSid", faction_sid),
             ("isHeroDefined", bool(detail.get("sourceHeroSid"))),
             ("heroSid", detail.get("sourceHeroSid", "")),
@@ -6491,6 +6494,11 @@ def unified_to_hommoe(unified):
         ("descFromLocalization", False),
         ("sizeX", width),
         ("sizeZ", height),
+        # real maps carry these (Broken_Alliance: maxSidesCount = playersCount,
+        # maxAlliancesCount = 0); without maxSidesCount the game's
+        # SpawnsCreator logs "Side id -1 is invalid!"
+        ("maxAlliancesCount", len(unified.get("teams") or [])),
+        ("maxSidesCount", max(1, len(spawns))),
         ("spawns", OrderedDict([
             ("playersCount", len(spawns)),
             ("spawns", spawns),
@@ -6627,6 +6635,11 @@ def unified_to_hommoe(unified):
     # emitted ids are remapped to fresh unique ones when they collide; the
     # original id is kept for the unified metadata lookups below.
     used_ids = set()
+    # OE nodes already holding a placed squad (random-squad object or
+    # squads[] entry): the game indexes squads by node and throws
+    # ArgumentException ("duplicate key") at load when two squads share a
+    # tile, so MONSTERS placements are de-duplicated by node below.
+    used_squad_nodes = set()
 
     def _fresh_id():
         nonlocal next_free
@@ -7306,6 +7319,39 @@ def unified_to_hommoe(unified):
                 ]))
                 continue
             if group == "MONSTERS":
+                if node in used_squad_nodes:
+                    # Two monsters on one source tile: move this squad to
+                    # the nearest free node (spiral search in atlas coords),
+                    # or drop it when no node is free.
+                    _x0, _z0 = node % width, node // width
+                    _free = None
+                    for _d in range(1, max(width, height) + 1):
+                        for _dx in range(-_d, _d + 1):
+                            for _dz in range(-_d, _d + 1):
+                                if max(abs(_dx), abs(_dz)) != _d:
+                                    continue
+                                _x, _z = _x0 + _dx, _z0 + _dz
+                                if 0 <= _x < width and 0 <= _z < height \
+                                        and _z * width + _x not in used_squad_nodes:
+                                    _free = _z * width + _x
+                                    break
+                            if _free is not None:
+                                break
+                        if _free is not None:
+                            break
+                    if _free is None:
+                        HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                            ("group", group),
+                            ("index", obj.get("index")),
+                            ("class", obj.get("class")),
+                            ("subclass", obj.get("subclass")),
+                            ("sprite", obj.get("sprite")),
+                            ("tile", tile_key),
+                            ("reason", "duplicate squad tile, no free node"),
+                        ]))
+                        continue
+                    node = _free
+                used_squad_nodes.add(node)
                 # Squad properties from the unified monster metadata:
                 # fixed monsters -> propSquads with the OE unit sids,
                 # random monsters -> propRandomSquads with the tier.
