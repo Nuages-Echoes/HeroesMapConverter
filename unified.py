@@ -1731,6 +1731,11 @@ def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
         art_sid = OE_ARTIFACT_EQUIVALENTS.get(str(subtype or 0))
         if art_sid:
             return art_sid
+        if int(subtype or 0) == 1:
+            # H3 spell scroll (artifact id 1): a random OE scroll box, same
+            # rule as h3 class 93 below (a specific spell is not expressible
+            # as a placed object - no custom scroll sid).
+            return _random.choice(OE_SCROLL_BOX_SIDS) if OE_SCROLL_BOX_SIDS else None
     if h3 in HOMMOE_ALTAR_H3_CLASSES:
         # User decision: the H3 shrines 88/89/90 convert to a RANDOM
         # OE altar_of_magic_* (no 1:1 - the OE altars are per-school while
@@ -6969,7 +6974,11 @@ def unified_to_hommoe(unified):
                     rarity = HOMMOE_RANDOM_ARTIFACT_RARITY.get(h3_class)
                     if rarity is None and h3_class == 5:
                         art_meta = (objects.get("artifactMetadata") or {}).get(str(oid)) or {}
-                        art = art_meta.get("artifact") or obj.get("subclass")
+                        # fh2m-sourced artifacts carry the h3m artifact id in
+                        # the resolved ref (subtype), not in obj["subclass"]
+                        art = (art_meta.get("artifact")
+                               or (ref[1] if ref is not None else None)
+                               or obj.get("subclass"))
                         cls = H3M_ARTIFACT_CLASSES.get(art)
                         if cls is not None:
                             rarity = HOMMOE_ARTIFACT_CLASS_RARITY.get(cls)
