@@ -54,7 +54,8 @@ content for `.h3m`).
 - One logical change per commit.
 - use files in input directory for tests and checks. If information or cases are 
   missing, inform user.
-- Unless specified otherwise, merge directly into main and do not create branch
+- Unless specified otherwise, merge into the current working branch. When starting
+  a new session ask what branch to use
 - when working on object placement, prioritize footprint over anchor tile
 
 ## Map-object terminology
