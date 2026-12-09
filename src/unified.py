@@ -1835,8 +1835,8 @@ def _unified_obj_h3m_ref(obj, terrain_name=None):
         cls = target[0]
         if anim:
             # Prefer the class of the actual def: the correspondence
-            # tables sometimes route through a generic class (155 Trees,
-            # 29 Flotsam) that the OE mapping omits, while the def's own
+            # tables sometimes route through a generic class (155 Trees)
+            # that the OE mapping omits, while the def's own
             # class (119/137/134...) is mapped.
             cls = H3M_DEF_OBJECT_CLASS.get(anim, cls)
         return (cls, target[1], anim)
