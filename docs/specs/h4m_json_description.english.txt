@@ -1,0 +1,34 @@
+H4 detailed JSON schema (outputjson/<name>.json for .h4c inputs)
+=================================================================
+
+Mirrors docs/specs/h4m_description.english.txt. One JSON object per map:
+
+{
+  "container": {"magic": "H4CAMPAIGN", "version": 22},
+  "rules": {
+    "format": 29, "expansion": 2,
+    "size": 76, "levels": 1, "terrain_seed": 0,
+    "players": [{"index": 0, "human": 1, "faction_mask": 63}],
+    "title": "...", "difficulty": 1, "description": "...",
+    "teams_version": 0, "teams": [[1, 2]],
+    "obelisk_rewards": [{"has_rewards": false, "rewards": []}],
+    "artifact_bitsets": [...], "ai_tables": [[], [], []]
+  },
+  "objects": [
+    {"row": 0, "column": 0, "level": 0, "army": false,
+     "model": "academy", "type_version": 0,
+     "kinds": [{"id": 2, "name": "academy"}],
+     "body": "..."}
+  ],
+  "tiles": [
+    {"terrain": 0, "subtype": 0, "road": 0, "rock": 0, "rock_transition": 0,
+     "visibility": 524288,
+     "terrain_transitions": [{"terrain": 0, "subtype": 0, "mask": 0, "mask_set": 0}],
+     "road_transitions": [{"road": 0, "mask": 0, "mask_set": 0}]}
+  ],
+  "heights": [0, ...]
+}
+
+Tiles are listed level-major, row-major over the diamond rows; heights are
+the per-level vertex heightmap appended after the tiles. Object "body" is
+kept opaque until the per-kind body layouts are documented.

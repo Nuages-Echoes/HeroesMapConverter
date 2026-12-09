@@ -1,0 +1,140 @@
+H4 scenario/map file format (.h4c) — reverse-engineered description
+====================================================================
+
+Sources:
+- evilHazzarD/ReHoMM4, h4/src/random_map/ (native port of Tihomir Ivanov's
+  homm4-random-map-generator, github.com/tishonator/homm4-random-map-generator,
+  tools/h4map.py / h4objects.py / h4tiles.py):
+  container.cpp, scenario.cpp, objects.cpp, tiles.cpp
+- demen1n/h4r, FORMATS.md and crates/h4-formats (format research on the
+  original executable and data files)
+- GameRecomp/HoMM4Recomp (decompiled Heroes IV, submodule of ReHoMM4) for
+  cross-checking against the original loader code
+
+All integers are LITTLE-ENDIAN. "string" = u16 byte length followed by the
+raw bytes (no terminator).
+
+Notation: the first number on a line is the element length in bytes.
+? = purpose not fully confirmed yet.
+
+
+==============================================================================
+Container (the .h4c file itself)
+==============================================================================
+
+  10   magic "H4CAMPAIGN"
+   4   container version (u32; 22 = 0x16 observed for Winds of War era maps)
+   1   reserved (0)
+  ...   gzip stream (zlib deflate with gzip wrapper) of the body below
+
+The body is the concatenation, in this order, of:
+  1. scenario rules header
+  2. object records
+  3. tile records + heightmap
+
+
+==============================================================================
+1. Scenario rules header
+==============================================================================
+
+   2   format u16 (29 = 0x1D observed)
+   2   expansion u16 (2 observed)
+   2   map size in cells per side, u16 (one of 76, 152, 228, 304)
+   1   number of levels (1 = surface only, 2 = with underground)
+   4   terrain generation seed, u32
+   1   player count N (2..6)
+   N*5 player slots, each:
+        1   player index (0..N-1)
+        1   human-controlled flag (0/1)
+        2   reserved (0, 0)
+        1   allowed faction mask (bits 0..5 = the 6 factions, 0x01..0x3F)
+   str map title
+   1   difficulty (1 = normal observed)
+   str map description
+   2   team section version u16 (0)
+   1   team count M
+   M*1 team masks (u8 each; bit i = player i in the team)
+   8   loss/victory texts, cutscenes, editor notes flags
+       (0,0,1,0,0,0,0,0 = none present)
+   8   four global event lists, each an empty u16 count (0) in the minimal map
+  ..   obelisk artifact rewards: one record per obelisk placeholder:
+        2   u16 version (0)
+        1   has-rewards flag (0/1)
+        2   u16 0xFFFF (editor marker)
+        if flag: 2 u16 reward count, then per reward:
+              2   reward version u16 (0)
+              str reward kind (e.g. "artifact")
+              2   artifact id u16
+              4   quantity u32 (1)
+  N*3  per-player extra slot (observed bytes: player index, 0, 0)
+   4   default artifact/skill/spell rule overrides (two u16 zeros)
+   2*2 artifact availability bitsets: u16 version (0), u16 bit count (248),
+       then 248/8 bytes of bits (0xFF = all allowed, 0x00 = none)
+  12   three AI importance tables, each an empty u32 count (0)
+
+? Sections for heroes, towns, dwellings, resources, roaming creatures and
+  per-object events/scripts live in the object bodies and/or additional
+  rule sections not yet documented here — to be completed from h4r's
+  FORMATS.md and HoMM4Recomp's scenario loader.
+
+
+==============================================================================
+2. Object records
+==============================================================================
+
+   4   object count, u32
+  per object:
+   4   row, u32 (0..size-1)
+   4   column, u32 (0..size-1)
+   4   level, u32 (0 = surface, 1 = underground)
+   1   army flag (1 = creature stack record, 0 = map object)
+  if army == 0:
+   str object model name (e.g. "academy", "miscellaneous.tavern")
+   2   object type record version u16 (0)
+   ..  object kind list: per kind 2 u16 kind id + str kind name
+       (list terminator/count to be confirmed)
+  ..   object body: type-specific payload bytes (towns, mines, heroes,
+       dwellings, resources, artefacts, monsters, quests, scripts, ...)
+       parsed in this order per the integration plan:
+       terrain/river/road handled separately (section 3), then landscape
+       items, towns and mines, heroes, dwellings, resources, artefacts,
+       roaming creatures, other items, events.
+
+? Army (creature stack) records: body layout to be documented from h4r.
+
+
+==============================================================================
+3. Tile records + heightmap
+==============================================================================
+
+The map is a "diamond": row r (0..size-1) has width 2*(1+min(r, size-1-r))
+cells (2, 4, ..., size, ..., 4, 2). Tiles are stored level-major, then
+row-major within a level.
+
+  per tile:
+   1   terrain type u8 (< 19; water/land/cave kinds)
+   1   terrain subtype u8 (2 values for terrain < 9, else 1)
+   1   road u8 (0..3; 0 = none)
+   1   rock u8 (0..2)
+   1   rock transition u8 (0..1)
+   4   visibility flags u32 (bit 0x80000 always set; other bits 0..17 used)
+   1   terrain transition count T (0..12)
+   T*5 terrain transitions: 1 terrain, 1 subtype, 2 mask u16, 1 mask_set
+   1   road transition count R (0..12)
+   R*4 road transitions: 1 road, 2 mask u16, 1 mask_set
+  per level, after all its tiles:
+  ..   heightmap: one u8 per vertex. Vertex count per level =
+       sum over rows of (max(width_r, width_{r-1}) + 1), plus
+       (last row width + 1) at the end.
+
+Tile count per level = sum of row widths; heightmap size as above.
+
+
+==============================================================================
+Open questions (for step 1 follow-up)
+==============================================================================
+- Exact layout of object bodies per object kind (towns, heroes, monsters,
+  quests/events) — see demen1n/h4r crates/h4-formats and HoMM4Recomp.
+- Differences between base H4, Equilibris/Gathering Storm and Winds of War
+  container versions and rule sections.
+- Campaign files (.h4c multi-scenario containers) vs single maps.
