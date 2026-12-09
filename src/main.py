@@ -4,6 +4,7 @@ import os
 
 from h2decoder import parse_fh2m, write_fh2m
 from h3decoder import parse_h3m, write_h3m
+from h4decoder import parse_h4m, write_h4m
 import shutil
 
 from hommoedecoder import parse_hommoe, write_hommoe, write_hommoe_sidecar
@@ -18,7 +19,8 @@ SKIP_DISPLAY_KEYS = {"Surface Map", "Underground Map", "Objects"}
 
 H2_EXTENSIONS = (".fh2m", ".mp2")
 OE_EXTENSIONS = (".map",)
-MAP_EXTENSIONS = (".h3m",) + H2_EXTENSIONS + OE_EXTENSIONS
+H4_EXTENSIONS = (".h4c",)
+MAP_EXTENSIONS = (".h3m",) + H2_EXTENSIONS + OE_EXTENSIONS + H4_EXTENSIONS
 
 
 def write_target(unified_data, target_game, base_name):
@@ -62,7 +64,7 @@ def main():
     map_files = sorted(f for f in os.listdir(INPUT_DIR) if f.lower().endswith(MAP_EXTENSIONS))
 
     if not map_files:
-        print(f"Aucun fichier .h3m, .fh2m, .mp2 ou .map trouvé dans le dossier '{INPUT_DIR}'.")
+        print(f"Aucun fichier .h3m, .fh2m, .mp2, .map ou .h4c trouvé dans le dossier '{INPUT_DIR}'.")
         return
 
     for file_name in map_files:
@@ -73,10 +75,13 @@ def main():
             # Étape 1 : lecture de la carte et écriture du JSON dans le dossier outputjson
             is_h2_map = file_name.lower().endswith(H2_EXTENSIONS)
             is_oe_map = file_name.lower().endswith(OE_EXTENSIONS)
+            is_h4_map = file_name.lower().endswith(H4_EXTENSIONS)
             if is_h2_map:
                 result = parse_fh2m(map_file_path)
             elif is_oe_map:
                 result = parse_hommoe(map_file_path)
+            elif is_h4_map:
+                result = parse_h4m(map_file_path)
             else:
                 result = parse_h3m(map_file_path)
 
@@ -113,8 +118,16 @@ def main():
                 print(f"HOMMOE file written to {output_path}")
                 continue
 
+            if is_h4_map:
+                # The .h4c binary output is regenerated from the detailed
+                # JSON (like Olden Era maps); the unified JSON and the
+                # other target formats are produced below as usual.
+                h4_output = os.path.join(OUTPUT_DIR, f"{base_name}.h4c")
+                write_h4m(result, h4_output)
+                print(f"H4C file written to {h4_output}")
+
             # Étape 1b : conversion au format unifié dans le dossier outputunified
-            source_game = "fh2m" if is_h2_map else "h3m"
+            source_game = "fh2m" if is_h2_map else "h4c" if is_h4_map else "h3m"
             unified_result = convert_to_unified(result, source_game)
             unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
             with open(unified_file_path, "w", encoding="utf-8") as json_file:

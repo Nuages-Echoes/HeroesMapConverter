@@ -3577,14 +3577,168 @@ def convert_hommoe_to_unified(map_data):
     return unified
 
 
+H4_PLAYER_COLORS = ["Red", "Blue", "Green", "Orange", "Purple", "Teal"]
+
+H4_DIFFICULTIES = ["Easy", "Normal", "Hard", "Expert", "Impossible"]
+
+# h4 terrain name (h4decoder.TERRAINS) -> unified terrain name
+H4_TO_UNIFIED_TERRAINS = {
+    "water": "Water",
+    "grass": "Grass",
+    "rough": "Desert",
+    "swamp": "Swamp",
+    "volcanic": "Lava",
+    "snow": "Snow",
+    "sand": "Beach",
+    "dirt": "Dirt",
+    "subterranean": "Subterranean",
+    "river": "Water",
+    "lava_river": "Water",
+    "ice_river": "Water",
+    "magic_all": "Grass",
+    "magic_life": "Grass",
+    "magic_order": "Grass",
+    "magic_death": "Grass",
+    "magic_chaos": "Grass",
+    "magic_nature": "Grass",
+    "special_combat": "Rock",
+}
+
+
+def convert_h4_to_unified(map_data):
+    """
+    Convert the JSON produced by parse_h4m into the unified format.
+
+    Args:
+        map_data: Dictionary as returned by parse_h4m.
+
+    Returns:
+        OrderedDict: The map in the unified format.
+    """
+    from h4decoder import TERRAINS, ROADS, _row_ranges
+
+    rules = map_data.get("rules", {})
+    unified = OrderedDict()
+    unified["sourceGame"] = "h4c"
+    unified["sourceVersion"] = "H4 format {}".format(rules.get("format", 0))
+    unified["name"] = rules.get("title", "")
+    unified["description"] = rules.get("description", "")
+    unified["creatorNotes"] = rules.get("notes") or ""
+    difficulty = rules.get("difficulty", 1)
+    unified["difficulty"] = (H4_DIFFICULTIES[difficulty]
+                             if 0 <= difficulty < len(H4_DIFFICULTIES) else "Normal")
+
+    size = rules.get("size", 0)
+    unified["mapSize"] = OrderedDict([("width", size), ("height", size)])
+    unified["hasUnderground"] = rules.get("levels", 1) > 1
+    unified["mainLanguage"] = 0
+
+    available = []
+    human = []
+    computer = []
+    player_details = []
+    for player in rules.get("players", []):
+        color = H4_PLAYER_COLORS[player.get("color", 0) % len(H4_PLAYER_COLORS)]
+        if player.get("playable", 1):
+            available.append(color)
+            human.append(color)
+        else:
+            computer.append(color)
+        detail = OrderedDict()
+        detail["color"] = color
+        detail["race"] = None
+        detail["sourceRace"] = "townMask:0x{:02X}".format(player.get("town_mask", 0x3F))
+        player_details.append(detail)
+    unified["players"] = OrderedDict([
+        ("availableColors", available),
+        ("humanColors", human),
+        ("computerColors", computer),
+    ])
+    unified["playerDetails"] = player_details
+
+    teams = []
+    for mask in rules.get("teams", []):
+        teams.append([H4_PLAYER_COLORS[i] for i in range(len(H4_PLAYER_COLORS)) if mask & (1 << i)])
+    unified["teams"] = teams
+
+    victory = OrderedDict([
+        ("type", "defeatEveryone"),
+        ("allowNormalVictory", True),
+        ("appliesToAI", True),
+        ("metadata", []),
+    ])
+    unified["victoryCondition"] = victory
+    loss = OrderedDict([
+        ("type", "loseEverything"),
+        ("metadata", []),
+    ])
+    if rules.get("loss_text"):
+        loss["sourceText"] = rules["loss_text"]
+    if rules.get("victory_text"):
+        victory["sourceText"] = rules["victory_text"]
+    unified["lossCondition"] = loss
+
+    unified["rumors"] = []
+    unified["dailyEvents"] = []
+
+    # Terrain: h4 tiles are a diamond, stored level-major then row-major;
+    # the unified grid is addressed by (x, y, z) like the other games.
+    levels = []
+    tiles = map_data.get("tiles", [])
+    levels_count = rules.get("levels", 1)
+    rows = _row_ranges(size) if size else []
+    per_level = sum(e - s for s, e in rows)
+    tile_index = 0
+    for z in range(levels_count):
+        grid = []
+        for y, (c_start, c_end) in enumerate(rows):
+            for x in range(c_start, c_end):
+                if tile_index >= len(tiles):
+                    break
+                tile = tiles[tile_index]
+                tile_index += 1
+                terrain_name = TERRAINS[tile["terrain"]] if tile["terrain"] < len(TERRAINS) else "Unknown"
+                entry = OrderedDict([
+                    ("x", x),
+                    ("y", y),
+                    ("z", z),
+                    ("terrain", H4_TO_UNIFIED_TERRAINS.get(terrain_name, "Unknown")),
+                    ("sourceTerrain", terrain_name),
+                    ("sourceTerrainSubtype", tile.get("subtype", 0)),
+                    ("sourceRoad", ROADS[tile["road"]] if tile["road"] < len(ROADS) else "none"),
+                ])
+                grid.append(entry)
+        levels.append(OrderedDict([("grid", grid)]))
+    unified["terrain"] = OrderedDict([("levels", levels)])
+
+    # Objects: kept per tile (fh2m-style) with the h4 model/type names;
+    # the raw body hex is carried along until the per-type body parsers
+    # land (integration plan step 4).
+    tiles_out = OrderedDict()
+    for obj_index, obj in enumerate(map_data.get("objects", [])):
+        key = "{}_{}_{}".format(obj.get("column", 0), obj.get("row", 0), obj.get("level", 0))
+        kind_name = obj["kinds"][0]["name"] if obj.get("kinds") else ("army" if obj.get("army") else "")
+        entry = OrderedDict([
+            ("id", obj_index),
+            ("group", kind_name or "unknown"),
+            ("index", 0),
+            ("sourceModel", obj.get("model", "")),
+            ("sourceRaw", obj.get("raw", "")),
+        ])
+        tiles_out.setdefault(key, []).append(entry)
+    unified["objects"] = OrderedDict([("tiles", tiles_out)])
+
+    return unified
+
+
 def convert_to_unified(map_data, source_game):
     """
     Convert a parsed map into the unified format.
 
     Args:
-        map_data: Dictionary as returned by parse_h3m, parse_fh2m or
-            parse_hommoe.
-        source_game: "h3m", "fh2m" or "hommoe".
+        map_data: Dictionary as returned by parse_h3m, parse_fh2m,
+            parse_hommoe or parse_h4m.
+        source_game: "h3m", "fh2m", "hommoe" or "h4c".
 
     Returns:
         OrderedDict: The map in the unified format.
@@ -3593,6 +3747,8 @@ def convert_to_unified(map_data, source_game):
         return convert_fh2m_to_unified(map_data)
     if source_game == "hommoe":
         return convert_hommoe_to_unified(map_data)
+    if source_game == "h4c":
+        return convert_h4_to_unified(map_data)
     return convert_h3m_to_unified(map_data)
 
 
