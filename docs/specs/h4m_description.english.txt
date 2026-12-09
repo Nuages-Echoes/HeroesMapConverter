@@ -37,45 +37,54 @@ The body is the concatenation, in this order, of:
 1. Scenario rules header
 ==============================================================================
 
-   2   format u16 (29 = 0x1D observed)
-   2   expansion u16 (2 observed)
+Fields marked (vNN) are only present when the format version >= NN.
+
+   2   format version u16 (29 = 0x1D observed)
+   2   expansion u16 (v28; 2 observed)
    2   map size in cells per side, u16 (one of 76, 152, 228, 304)
    1   number of levels (1 = surface only, 2 = with underground)
    4   terrain generation seed, u32
    1   player count N (2..6)
    N*5 player slots, each:
-        1   player index (0..N-1)
-        1   human-controlled flag (0/1)
-        2   reserved (0, 0)
-        1   allowed faction mask (bits 0..5 = the 6 factions, 0x01..0x3F)
+        1   color/player index (0..5)
+        1   playable by human (0/1)
+        1   unknown (0)
+        1   town type set version (must be 0)
+        1   allowed town/faction mask (bits 0..5, 0x01..0x3F)
    str map title
    1   difficulty (1 = normal observed)
    str map description
    2   team section version u16 (0)
    1   team count M
    M*1 team masks (u8 each; bit i = player i in the team)
-   8   loss/victory texts, cutscenes, editor notes flags
-       (0,0,1,0,0,0,0,0 = none present)
-   8   four global event lists, each an empty u16 count (0) in the minimal map
-  ..   obelisk artifact rewards: one record per obelisk placeholder:
-        2   u16 version (0)
-        1   has-rewards flag (0/1)
-        2   u16 0xFFFF (editor marker)
-        if flag: 2 u16 reward count, then per reward:
-              2   reward version u16 (0)
-              str reward kind (e.g. "artifact")
-              2   artifact id u16
-              4   quantity u32 (1)
-  N*3  per-player extra slot (observed bytes: player index, 0, 0)
-   4   default artifact/skill/spell rule overrides (two u16 zeros)
-   2*2 artifact availability bitsets: u16 version (0), u16 bit count (248),
-       then 248/8 bytes of bits (0xFF = all allowed, 0x00 = none)
-  12   three AI importance tables, each an empty u32 count (0)
+   1   loss text present flag; if set, str loss text
+   1   victory text present flag; if set, str victory text
+   1   flag_a (v25; 1 observed)
+   2*1 cut scene present flags (v24); if set: u16 version (0) + 3 strings
+       (text, first, second)
+   str editor notes (v27)
+   1   flag_b (v29; 0 observed)
+  ---- rules middle (kept raw by the decoder) ----
+   4*2 four global event lists, each u16 count + events (timed, triggerable,
+       continuous, placed; each event embeds a script — grammar in h4objects)
+  12*5 obelisk reward records: u16 version (0), u8 has-rewards, u16 0xFFFF;
+       if has-rewards: u16 count, then per reward: u16 version (0),
+       str kind ("artifact"/"material"), payload (artifact: u16 id [+u16
+       spell for ids 0x7C/0xA6] + u32 qty; material: u8 + u32 qty)
+   N*3 per-player data: u8 color, u8 flag (if set: u16), u8 extra (v23)
+   1   allowed-artifacts override flag; if set: bitset (u16 version 0,
+       u16 bit count n, (n+7)/8 bytes)
+   1   unknown bool array flag; if set: u16 byte count + bytes
+   1   allowed-skills override flag (v18); if set: u8 version (0) + 5 bytes
+   1   allowed-spells override flag; if set: u16 bit count n + (n+7)/8 bytes
+   2*  artifact bitsets (v22): u16 version (0), u16 bit count (248),
+       31 bytes (0xFF = all allowed, 0x00 = none)
+   3*  AI importance tables (v23): u16 version (0), u16 count, 3*count bytes
+  ---- end of rules; the u32 object count follows ----
 
-? Sections for heroes, towns, dwellings, resources, roaming creatures and
-  per-object events/scripts live in the object bodies and/or additional
-  rule sections not yet documented here — to be completed from h4r's
-  FORMATS.md and HoMM4Recomp's scenario loader.
+Heroes, towns, dwellings, resources, roaming creatures and per-object
+events/scripts live in the object records (section 2) — parsed per object
+type with the grammar ported from tishonator's h4objects.py.
 
 
 ==============================================================================
@@ -89,18 +98,20 @@ The body is the concatenation, in this order, of:
    4   level, u32 (0 = surface, 1 = underground)
    1   army flag (1 = creature stack record, 0 = map object)
   if army == 0:
-   str object model name (e.g. "academy", "miscellaneous.tavern")
+   str object model name (e.g. "academy")
    2   object type record version u16 (0)
-   ..  object kind list: per kind 2 u16 kind id + str kind name
-       (list terminator/count to be confirmed)
-  ..   object body: type-specific payload bytes (towns, mines, heroes,
-       dwellings, resources, artefacts, monsters, quests, scripts, ...)
-       parsed in this order per the integration plan:
-       terrain/river/road handled separately (section 3), then landscape
-       items, towns and mines, heroes, dwellings, resources, artefacts,
-       roaming creatures, other items, events.
-
-? Army (creature stack) records: body layout to be documented from h4r.
+   3*  exactly 3 kind records: u16 kind id + str kind name
+       (kind[0] is the object type used to parse the body)
+  ..   object body: type-specific payload bytes, skipped per type with the
+       grammar in h4decoder.py (_object_body): landscape items (plain
+       records: u16 version 0), towns and mines, heroes (prison), dwellings,
+       resources, artefacts, roaming creatures (random_monster, army
+       records), other items, events/quests (quest_gate, quest_guard,
+       seers_hut, scripts). The decoder keeps each body as raw hex.
+  if army == 1:
+   ..  map army record: u16 version (3..9), u8 owner, army (u16 version 0 +
+       7 slots: 0xFF empty, 0 creature stack, 1 hero), then versioned
+       extras and owned events.
 
 
 ==============================================================================

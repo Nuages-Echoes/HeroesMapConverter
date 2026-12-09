@@ -1,0 +1,879 @@
+"""
+H4C File Parser/Writer for Heroes of Might and Magic IV
+
+This module reads and writes .h4c scenario files and converts them to/from a
+structured dictionary format based on the specification in
+docs/specs/h4m_description.english.txt.
+
+The H4C format uses LITTLE-ENDIAN for multi-byte integers.
+
+Container layout:
+    10 bytes  magic "H4CAMPAIGN"
+     4 bytes  container version (u32, 22 observed)
+     1 byte   reserved (0)
+    rest      gzip stream of the map body
+
+The body is, in order: the scenario rules header, the object list, then the
+tile records followed by the heightmap (so the tile section can also be
+located from the end of the body).
+
+Format reverse-engineered from:
+- evilHazzarD/ReHoMM4 h4/src/random_map/ (port of tishonator's
+  homm4-random-map-generator)
+- tishonator/homm4-random-map-generator tools/h4map.py, h4objects.py,
+  h4tiles.py
+- demen1n/h4r (decomp/h4c.md, map_body.rs)
+
+Object bodies and the middle of the rules section (global events, obelisk
+rewards, per-player data) are preserved as raw hex so a parsed map
+re-encodes byte for byte.
+"""
+
+import gzip
+import struct
+
+MAGIC = b"H4CAMPAIGN"
+
+TERRAINS = ["water", "grass", "rough", "swamp", "volcanic", "snow", "sand",
+            "dirt", "subterranean", "river", "lava_river", "ice_river",
+            "magic_all", "magic_life", "magic_order", "magic_death",
+            "magic_chaos", "magic_nature", "special_combat"]
+TERRAIN_SUBTYPES = [2] * 9 + [1] * 10
+ROADS = ["none", "gravel", "dirt", "cobblestone"]
+DEFAULT_VISIBILITY = 0x80000
+
+VALID_SIZES = (76, 152, 228, 304)
+
+
+class _Reader:
+    def __init__(self, data, pos=0):
+        self.d = data
+        self.pos = pos
+
+    def take(self, n):
+        if self.pos + n > len(self.d):
+            raise ValueError(f"read past end at {self.pos:#x}")
+        b = self.d[self.pos:self.pos + n]
+        self.pos += n
+        return b
+
+    def u8(self):
+        return self.take(1)[0]
+
+    def u16(self):
+        return struct.unpack("<H", self.take(2))[0]
+
+    def u32(self):
+        return struct.unpack("<I", self.take(4))[0]
+
+    def string(self):
+        return self.take(self.u16()).decode("cp1252")
+
+    def zero(self, what):
+        v = self.u16()
+        if v != 0:
+            raise ValueError(f"{what}: version {v} at {self.pos - 2:#x}")
+
+
+def _row_ranges(size):
+    """Column [start, end) of each tile row; the map is a diamond in size x size."""
+    half = size // 2
+    return [(half - 1 - (r if r < half else size - 1 - r),
+             half + 1 + (r if r < half else size - 1 - r)) for r in range(size)]
+
+
+def _vertex_row_ranges(size):
+    t = _row_ranges(size)
+    rows = [(t[0][0], t[0][1] + 1)]
+    for i in range(1, size):
+        rows.append((min(t[i - 1][0], t[i][0]), max(t[i - 1][1], t[i][1]) + 1))
+    rows.append((t[-1][0], t[-1][1] + 1))
+    return rows
+
+
+def _counts(size, levels):
+    tiles = sum(e - s for s, e in _row_ranges(size)) * levels
+    verts = sum(e - s for s, e in _vertex_row_ranges(size)) * levels
+    return tiles, verts
+
+
+def _read_tile(d, p):
+    """Return (tile_dict, new_pos) or (None, p) if the bytes cannot be a tile."""
+    if p + 11 > len(d):
+        return None, p
+    terrain, sub, road, rock, rtr, vis = struct.unpack_from("<5BI", d, p)
+    if (terrain >= len(TERRAINS) or sub >= TERRAIN_SUBTYPES[terrain] or road > 3
+            or rock > 2 or rtr > 1 or vis & ~0x3FFFF != DEFAULT_VISIBILITY):
+        return None, p
+    p += 9
+    n = d[p]
+    p += 1
+    if n > 12 or p + 5 * n >= len(d):
+        return None, p
+    trans = [struct.unpack_from("<BBHB", d, p + 5 * k) for k in range(n)]
+    p += 5 * n
+    m = d[p]
+    p += 1
+    if m > 12 or p + 4 * m > len(d):
+        return None, p
+    roads = [struct.unpack_from("<BHB", d, p + 4 * k) for k in range(m)]
+    p += 4 * m
+    tile = {"terrain": terrain, "subtype": sub, "road": road, "rock": rock,
+            "rock_transition": rtr, "visibility": vis,
+            "terrain_transitions": [{"terrain": t, "subtype": s, "mask": i, "mask_set": mm}
+                                    for t, s, i, mm in trans],
+            "road_transitions": [{"road": rd, "mask": i, "mask_set": mm}
+                                 for rd, i, mm in roads]}
+    return tile, p
+
+
+def _find_tiles(body, size, levels, search_from=0):
+    """Locate the tile section from the end of the body. Returns (tiles, heights)."""
+    n_tiles, n_verts = _counts(size, levels)
+    end = len(body) - n_verts
+    dist = {end: 0}
+    best = None
+    for p in range(end - 11, search_from - 1, -1):
+        t, q = _read_tile(body, p)
+        if t is None or q > end:
+            continue
+        d = dist.get(q)
+        if d is None:
+            continue
+        dist[p] = d + 1
+        if d + 1 == n_tiles:
+            best = p
+            break
+    if best is None:
+        raise ValueError("tile section not found")
+    tiles, p = [], best
+    for _ in range(n_tiles):
+        t, p = _read_tile(body, p)
+        if t is None:
+            raise ValueError("tile section did not re-read")
+        tiles.append(t)
+    if len(body) - p != n_verts:
+        raise ValueError("heightmap size mismatch")
+    return tiles, list(body[p:])
+
+
+# ---------------------------------------------------------------- scripts
+# Grammar ported from tishonator/homm4-random-map-generator tools/h4objects.py
+# (itself following demen1n/h4r decomp/h4c.md, map_script.rs). Only used to
+# skip the rules middle section and find the exact object-count offset.
+
+ARTIFACTS_WITH_SPELL = (0x7C, 0xA6)
+
+
+def _artifact(r):
+    t = r.u16()
+    if t >= 249:
+        raise ValueError(f"artifact type {t} at {r.pos - 2:#x}")
+    if t in ARTIFACTS_WITH_SPELL:
+        r.u16()
+
+
+def _artifact_list(r):
+    for _ in range(r.u16()):
+        _artifact(r)
+
+
+def _spell_set(r):
+    v = r.u8()
+    if v not in (0, 1, 2):
+        raise ValueError(f"spell set version {v} at {r.pos - 1:#x}")
+    r.take(23 if v == 0 else 24)
+
+
+def _skill_set(r):
+    if r.u8() != 0:
+        raise ValueError(f"skill set version at {r.pos - 1:#x}")
+    r.take(5)
+
+
+def _i32(r):
+    return struct.unpack("<i", r.take(4))[0]
+
+
+def _script(r):
+    _action(r, r.u16())
+
+
+def _sequence(r, version):
+    for _ in range(r.u16()):
+        _action(r, version)
+
+
+def _action(r, version):
+    kind = r.string()
+    if kind in ("build", "change_owner", "clear_lc_text", "clear_l_msg", "clear_vc_text",
+                "clear_v_msg", "disable_vc", "enable_vc", "lose", "win"):
+        r.u8()
+    elif kind == "combat":
+        r.u8()
+        _army(r)
+        _action(r, version)
+        _action(r, version)
+    elif kind == "if":
+        _boolean(r)
+        _action(r, version)
+        _action(r, version)
+    elif kind in ("dec_mana", "inc_mana", "dec_pop", "inc_pop", "give_spell"):
+        r.u8()
+        r.u16()
+    elif kind in ("dec_damage", "dec_max_hp", "dec_max_mana", "dec_speed", "inc_damage",
+                  "inc_max_hp", "inc_max_mana", "inc_speed"):
+        r.u8()
+        r.u16()
+        r.u8()
+    elif kind in ("dec_luck", "dec_morale", "inc_luck", "inc_morale", "inc_move", "inc_level"):
+        r.u8()
+        r.u8()
+    elif kind in ("detonate", "gosub"):
+        r.string()
+    elif kind == "text":
+        r.string()
+        if version >= 1:
+            _sequence(r, version)
+    elif kind in ("give_artifact", "rem_artifact"):
+        r.u8()
+        _artifact_list(r)
+    elif kind in ("give_creature", "take_creature"):
+        r.u8()
+        r.u16()
+        r.u16()
+    elif kind in ("give_material", "take_material"):
+        r.u8()
+        r.take(28)
+    elif kind in ("give_skill", "inc_skill"):
+        r.take(3)
+    elif kind == "inc_exp":
+        r.u8()
+        r.u32()
+    elif kind in ("no_op", "rem_event", "rem_this"):
+        pass
+    elif kind == "ask":
+        r.string()
+        _action(r, version)
+        _action(r, version)
+    elif kind == "seq":
+        _sequence(r, version)
+    elif kind == "set_bool":
+        r.string()
+        _boolean(r)
+    elif kind == "set_num":
+        r.string()
+        _numeric(r)
+    elif kind in ("set_lc_text", "set_l_msg", "set_vc_text", "set_v_msg"):
+        r.u8()
+        r.string()
+    else:
+        raise ValueError(f"unknown script action {kind!r} at {r.pos:#x}")
+
+
+def _numeric(r):
+    kind = r.string()
+    if kind in ("day", "dow", "month", "week", "wom"):
+        pass
+    elif kind in ("/", "-", "+", "%", "*"):
+        _numeric(r)
+        _numeric(r)
+    elif kind == "neg":
+        _numeric(r)
+    elif kind == "creatures":
+        r.u8()
+        r.u16()
+    elif kind in ("exp_level", "player", "total_creatures", "total_heroes"):
+        r.u8()
+    elif kind in ("mastery", "materials"):
+        r.take(2)
+    elif kind == "lit":
+        r.take(4)
+    elif kind == "rand":
+        r.take(8)
+    elif kind == "var":
+        r.string()
+    else:
+        raise ValueError(f"unknown numeric expression {kind!r} at {r.pos:#x}")
+
+
+def _boolean(r):
+    kind = r.string()
+    if kind in ("and", "or"):
+        _boolean(r)
+        _boolean(r)
+    elif kind == "not":
+        _boolean(r)
+    elif kind in ("==", ">", ">=", "<", "<="):
+        _numeric(r)
+        _numeric(r)
+    elif kind in ("true", "false"):
+        pass
+    elif kind in ("has_alignment", "is_alignment", "is_color"):
+        r.take(2)
+    elif kind in ("has_hero", "owns_hero", "owns_town"):
+        r.u8()
+        r.string()
+    elif kind == "give_skill?":
+        r.take(3)
+    elif kind == "has_artifact":
+        r.take(2)
+        _artifact(r)
+    elif kind in ("is_dead", "is_imprisoned", "var"):
+        r.string()
+    elif kind in ("is_computer", "is_eliminated", "is_human"):
+        r.u8()
+    else:
+        raise ValueError(f"unknown boolean expression {kind!r} at {r.pos:#x}")
+
+
+def _versioned_boolean(r):
+    r.u16()
+    _boolean(r)
+
+
+def _discrete(r):
+    _script(r)
+    r.string()
+    r.take(28)
+
+
+def _timed_base(r):
+    _discrete(r)
+    r.string()
+    r.u16()
+    r.u16()
+
+
+def _global_events(r):
+    for _ in range(r.u16()):
+        r.zero("timed event")
+        _timed_base(r)
+        r.take(2)
+    for _ in range(r.u16()):
+        r.zero("triggerable event")
+        _discrete(r)
+        r.string()
+    for _ in range(r.u16()):
+        r.zero("continuous event")
+        _script(r)
+        r.string()
+    for _ in range(r.u16()):
+        v = r.u16()
+        if v > 1:
+            raise ValueError("placed event version")
+        _discrete(r)
+        if v >= 1:
+            r.take(2)
+        r.string()
+
+
+def _army(r):
+    r.zero("army")
+    for _ in range(7):
+        slot = r.u8()
+        if slot == 0xFF:
+            continue
+        if slot == 0:
+            v = r.u16()
+            if v > 1:
+                raise ValueError(f"creature stack version {v}")
+            r.take(4)
+            if v >= 1:
+                _artifact_list(r)
+        elif slot == 1:
+            _hero(r)
+        else:
+            raise ValueError(f"army slot {slot} at {r.pos - 1:#x}")
+
+
+def _hero(r):
+    v = r.u16()
+    if not 8 <= v <= 10:
+        raise ValueError(f"hero version {v}")
+    r.take(5)
+    r.take(4 if v < 10 else 2)
+    r.take(2)
+    r.string()
+    r.string()
+    if r.u8():
+        r.take(36)
+    _spell_set(r)
+    for _ in range(14):
+        if r.u8():
+            _artifact(r)
+    _artifact_list(r)
+    _owned_events(r, 3)
+    if v >= 9:
+        r.u8()
+
+
+def _built_in(r):
+    r.zero("built-in event")
+    _discrete(r)
+    r.take(2)
+
+
+def _owned_timed(r):
+    for _ in range(r.u16()):
+        r.zero("owned timed event")
+        _timed_base(r)
+        r.take(2)
+
+
+def _owned_triggerable(r):
+    for _ in range(r.u16()):
+        r.zero("owned triggerable event")
+        _discrete(r)
+        r.string()
+        r.take(2)
+
+
+def _owned_continuous(r):
+    for _ in range(r.u16()):
+        r.zero("owned continuous event")
+        _script(r)
+        r.string()
+        r.take(3)
+
+
+def _owned_events(r, n_built_in):
+    for _ in range(n_built_in):
+        _built_in(r)
+    _owned_timed(r)
+    _owned_triggerable(r)
+    _owned_continuous(r)
+
+
+def _bitset(r):
+    r.zero("bit set")
+    n = r.u16()
+    r.take((n + 7) // 8)
+
+
+def _skip_middle(r, rules):
+    """Skip the rules middle section; r.pos ends at the u32 object count."""
+    version = rules["format"]
+    _global_events(r)
+    for _ in range(12):  # obelisk rewards
+        r.zero("obelisk")
+        has = r.u8()
+        r.u16()
+        if has:
+            for _ in range(r.u16()):
+                r.zero("obelisk reward")
+                kind = r.string()
+                if kind == "artifact":
+                    _artifact(r)
+                    r.u32()
+                elif kind == "material":
+                    r.u8()
+                    r.u32()
+                else:
+                    raise ValueError(f"obelisk reward {kind!r}")
+    for _ in rules["players"]:
+        r.u8()
+        if r.u8():
+            r.u16()
+        if version >= 23:
+            r.u8()
+    if version > 17:
+        if r.u8():
+            _bitset(r)
+        if r.u8():
+            r.take(r.u16())
+    if version >= 18 and r.u8():
+        if r.u8() != 0:
+            raise ValueError("skill set version")
+        r.take(5)
+    if version > 17 and r.u8():
+        n = r.u16()
+        r.take((n + 7) // 8)
+    if version >= 22:
+        _bitset(r)
+        _bitset(r)
+    if version >= 23:  # AI importance tables: artifacts, spells, spells
+        for _ in range(3):
+            r.zero("AI importance")
+            r.take(3 * r.u16())
+
+
+def _parse_rules(body):
+    """Parse the rules header. Returns (rules_dict, objects_offset)."""
+    r = _Reader(body)
+    rules = {}
+    rules["format"] = r.u16()
+    rules["expansion"] = r.u16() if rules["format"] >= 28 else 0
+    rules["size"] = r.u16()
+    if rules["size"] not in VALID_SIZES:
+        raise ValueError(f"unsupported map size {rules['size']}")
+    rules["levels"] = r.u8()
+    rules["terrain_seed"] = r.u32()
+    players = []
+    for _ in range(r.u8()):
+        color, playable, unknown = r.u8(), r.u8(), r.u8()
+        if r.u8() != 0:
+            raise ValueError("town type set version")
+        players.append({"color": color, "playable": playable,
+                        "unknown": unknown, "town_mask": r.u8()})
+    rules["players"] = players
+    rules["title"] = r.string()
+    rules["difficulty"] = r.u8()
+    rules["description"] = r.string()
+    r.zero("teams")
+    rules["teams"] = list(r.take(r.u8()))
+    rules["loss_text"] = r.string() if r.u8() else None
+    rules["victory_text"] = r.string() if r.u8() else None
+    version = rules["format"]
+    if version >= 25:
+        rules["flag_a"] = r.u8()
+    if version >= 24:
+        scenes = []
+        for _ in range(2):
+            if r.u8():
+                r.zero("cut scene")
+                scenes.append({"text": r.string(), "first": r.string(), "second": r.string()})
+            else:
+                scenes.append(None)
+        rules["cut_scenes"] = scenes
+    if version >= 27:
+        rules["notes"] = r.string()
+    if version >= 29:
+        rules["flag_b"] = r.u8()
+    # The rules middle (global event lists, obelisk rewards, per-player data,
+    # artifact/skill/spell sets, AI importance tables) is skipped with the
+    # script grammar to find the exact object-count offset; it is kept as raw
+    # hex in rules["middle_raw"] for byte-faithful re-encoding.
+    rules["_header_end"] = r.pos
+    _skip_middle(r, rules)
+    return rules, r.pos
+
+
+PLAIN_TYPES = {
+    "academy", "arena", "artifact_pile", "blacksmith", "blattner_stone", "border_gate",
+    "border_guard", "bridge", "buoy", "campfire", "cartographer", "chain", "clover_field",
+    "coliseum", "corpse", "creature_bank", "decorative", "dolphin_school", "exhausted_mine",
+    "eye_of_the_magi", "faerie_ring", "flotsam", "fountain", "hut_of_the_magi", "idol_of_fortune",
+    "kelp_beds", "keymaster_tent", "magic_gem", "mana_recharger", "material_pile",
+    "medicine_wagon", "mercenary_camp", "movement_booster", "nothing", "obelisk", "oyster",
+    "path_arrow", "pathfinder", "port", "rainbow", "random_artifact", "random_material_pile",
+    "random_potion", "random_staff", "random_tome", "sacred_grove", "sanctuary", "selection_ring",
+    "ship", "shipwreck_survivor", "sphinx", "stagecoach", "system_object", "tavern", "temple",
+    "tower", "trading_post", "training_grounds", "treasure", "tree_of_knowledge", "vein",
+    "victory_flag",
+}
+NAMED_TYPES = {"deletion_marker", "event_trigger", "ferry", "gateway", "ocean_bottle",
+               "pandoras_box", "sign", "subterranean_gate", "teleporter_entrance",
+               "teleporter_exit", "whirlpool"}
+SCRIPTABLE_TYPES = {"creature_dwelling", "lighthouse", "random_weekly_material_generator",
+                    "shipyard", "weekly_material_generator", "windmill"}
+
+
+def _version(r, top, what):
+    v = r.u16()
+    if v > top:
+        raise ValueError(f"{what}: version {v} at {r.pos - 2:#x}")
+    return v
+
+
+def _random_kind(r):
+    r.zero("random kind")
+    k = r.string()
+    if k == "player":
+        r.u8()
+    elif k == "town":
+        r.string()
+    elif k != "none":
+        raise ValueError(f"random kind {k!r}")
+
+
+def _owned_scriptable(r, v):
+    if v >= 1:
+        r.u8()
+    if v >= 2:
+        _owned_triggerable(r)
+
+
+def _town_data(r):
+    v = r.u16()
+    if not 6 <= v <= 8:
+        raise ValueError(f"town data version {v}")
+    r.u8()
+    r.string()
+    if r.u8():
+        _army(r)
+    if r.u8():
+        r.take(12)
+    else:
+        r.u8()
+    for _ in range(4):
+        _built_in(r)
+    _owned_timed(r)
+    _owned_triggerable(r)
+    _owned_continuous(r)
+    if v >= 7 and r.u8():
+        _skill_set(r)
+        _skill_set(r)
+    if v >= 8:
+        r.u8()
+
+
+def _map_army(r):
+    v = r.u16()
+    if not 3 <= v <= 9:
+        raise ValueError(f"map army version {v}")
+    r.u8()
+    _army(r)
+    if v == 4 or (v >= 5 and r.u8()):
+        r.take(2)
+    if v >= 6:
+        _owned_events(r, 3)
+    for k in (7, 8, 9):
+        if v >= k:
+            r.u8()
+
+
+def _object_body(r, t):
+    """Skip one object body of type t (the first kind name)."""
+    if t in PLAIN_TYPES:
+        r.zero(t)
+    elif t in NAMED_TYPES:
+        if _version(r, 1, t) >= 1:
+            r.string()
+    elif t in SCRIPTABLE_TYPES:
+        _owned_scriptable(r, _version(r, 2, t))
+    elif t in ("school", "teacher"):
+        if _version(r, 1, t) >= 1:
+            _skill_set(r)
+            _skill_set(r)
+    elif t in ("mine", "garrison"):
+        v = _version(r, 2, t)
+        owner = r.u8() if v >= 1 else 6
+        if v >= 2 and owner != 6:
+            r.u8()
+        if v >= 2:
+            for _ in range(4):
+                _built_in(r)
+        _owned_continuous(r)
+        _owned_timed(r)
+        _owned_triggerable(r)
+        if v >= 2 and r.u8():
+            _army(r)
+    elif t == "abandoned_mine":
+        v = _version(r, 1, t)
+        if v >= 1:
+            for _ in range(4):
+                _built_in(r)
+        _owned_continuous(r)
+        _owned_timed(r)
+        _owned_triggerable(r)
+        if v >= 1 and r.u8():
+            _army(r)
+    elif t == "artifact":
+        if _version(r, 1, t) >= 1:
+            r.u32()
+    elif t == "conservatory":
+        if _version(r, 1, t) >= 1:
+            _spell_set(r)
+            _spell_set(r)
+    elif t == "obelisk_marker":
+        if _version(r, 1, t) >= 1:
+            r.u16()
+    elif t == "outpost":
+        if _version(r, 1, t) >= 1:
+            r.u8()
+    elif t == "prison":
+        if _version(r, 1, t) >= 1:
+            _hero(r)
+    elif t == "carryover_hero":
+        v = _version(r, 2, t)
+        if v >= 1:
+            r.u8()
+            r.string()
+            if v >= 2 and r.u8():
+                r.take(2)
+            _owned_events(r, 3)
+    elif t == "random_creature_dwelling":
+        v = _version(r, 3, t)
+        _owned_scriptable(r, {0: 0, 1: 1, 2: 1}.get(v, 2))
+        if v >= 2:
+            _random_kind(r)
+    elif t == "random_conservatory":
+        v = _version(r, 2, t)
+        if v == 2:
+            _spell_set(r)
+            _spell_set(r)
+        if v >= 1:
+            _random_kind(r)
+    elif t in ("random_monster", "random_random_monster"):
+        v = _version(r, 4, t)
+        if v >= 3 and r.u8():
+            r.take(2)
+        if v >= 2:
+            _owned_events(r, 3)
+        if v >= 1:
+            _random_kind(r)
+        if v >= 4 and _i32(r) >= 0:
+            r.take(4)
+    elif t == "random_shrine":
+        v = _version(r, 3, t)
+        if v == 1:
+            r.take(23)
+        elif v >= 2:
+            _spell_set(r)
+        if v >= 3:
+            _random_kind(r)
+    elif t == "shrine":
+        v = _version(r, 2, t)
+        if v == 1:
+            r.take(23)
+        elif v == 2:
+            _spell_set(r)
+    elif t == "random_teacher":
+        if _version(r, 1, t) >= 1:
+            r.u16()
+            _random_kind(r)
+    elif t == "random_temple":
+        if _version(r, 1, t) >= 1:
+            _random_kind(r)
+    elif t in ("quest_gate", "quest_guard", "seers_hut"):
+        v = _version(r, 1 if t == "quest_gate" else 2, t)
+        if v:
+            for _ in range(4):
+                r.string()
+            _script(r)
+            _versioned_boolean(r)
+            if t == "quest_guard":
+                r.string()
+                if v >= 2:
+                    _script(r)
+            elif t == "seers_hut":
+                r.string()
+                if v >= 2:
+                    _script(r)
+                r.string()
+                if v < 2:
+                    _script(r)
+    elif t == "random_town":
+        if r.u16() != 7:
+            raise ValueError("random town version")
+        _random_kind(r)
+        _town_data(r)
+    elif t == "town":
+        if r.u16() != 4:
+            raise ValueError("town version")
+        _spell_set(r)
+        _spell_set(r)
+        _town_data(r)
+    else:
+        raise ValueError(f"object type {t!r} has no reader")
+
+
+def _parse_objects(body, pos, tiles_start):
+    """Parse the object list between pos and tiles_start. Returns (objects, end)."""
+    r = _Reader(body, pos)
+    objects = []
+    for _ in range(r.u32()):
+        x, y, lv, is_army = struct.unpack("<iiiB", r.take(13))
+        start = r.pos
+        if is_army:
+            _map_army(r)
+            model, kinds = "", []
+        else:
+            model = r.string()
+            r.zero("object type")
+            kinds = [{"id": r.u16(), "name": r.string()} for _ in range(3)]
+            _object_body(r, kinds[0]["name"])
+        objects.append({"row": x, "column": y, "level": lv, "army": bool(is_army),
+                        "model": model, "kinds": kinds,
+                        "raw": body[start:r.pos].hex()})
+    return objects, r.pos
+
+
+def parse_h4m(path):
+    """Parse a .h4c file into the detailed dictionary format."""
+    with open(path, "rb") as f:
+        packed = f.read()
+    if packed[:len(MAGIC)] != MAGIC:
+        raise ValueError("Not an H4 map file: expected H4CAMPAIGN magic")
+    version, reserved = struct.unpack_from("<IB", packed, len(MAGIC))
+    body = gzip.decompress(packed[len(MAGIC) + 5:])
+
+    rules, pos = _parse_rules(body)
+    size, levels = rules["size"], rules["levels"]
+    tiles, heights = _find_tiles(body, size, levels)
+    tiles_start = len(body) - sum(11 + 5 * len(t["terrain_transitions"])
+                                  + 4 * len(t["road_transitions"]) for t in tiles) - len(heights)
+    objects, objects_end = _parse_objects(body, pos, tiles_start)
+    if objects_end != pos + 4 + sum(13 + len(bytes.fromhex(o["raw"])) for o in objects):
+        raise ValueError("object section length mismatch")
+    if objects_end > tiles_start:
+        raise ValueError("object section overlaps tile section")
+    rules["middle_raw"] = body[rules.pop("_header_end"):pos].hex()
+    return {
+        "container": {"magic": MAGIC.decode("ascii"), "version": version, "reserved": reserved},
+        "rules": rules,
+        "objects": objects,
+        "tiles": tiles,
+        "heights": heights,
+    }
+
+
+def write_h4m(data, path):
+    """Write the detailed dictionary format back to a .h4c file."""
+    rules = data["rules"]
+    w = bytearray()
+    version = rules["format"]
+    w += struct.pack("<HHH", version, rules["expansion"] if version >= 28 else 0, rules["size"])
+    w.append(rules["levels"])
+    w += struct.pack("<I", rules["terrain_seed"])
+    w.append(len(rules["players"]))
+    for p in rules["players"]:
+        w += bytes((p["color"], p["playable"], p["unknown"], 0, p["town_mask"]))
+    raw = rules["title"].encode("cp1252")
+    w += struct.pack("<H", len(raw)) + raw
+    w.append(rules["difficulty"])
+    raw = rules["description"].encode("cp1252")
+    w += struct.pack("<H", len(raw)) + raw
+    w += struct.pack("<H", 0) + bytes((len(rules["teams"]),)) + bytes(rules["teams"])
+    for text in (rules["loss_text"], rules["victory_text"]):
+        w.append(1 if text is not None else 0)
+        if text is not None:
+            raw = text.encode("cp1252")
+            w += struct.pack("<H", len(raw)) + raw
+    if version >= 25:
+        w.append(rules.get("flag_a", 1))
+    if version >= 24:
+        for s in rules.get("cut_scenes", [None, None]):
+            w.append(1 if s is not None else 0)
+            if s is not None:
+                w += struct.pack("<H", 0)
+                for key in ("text", "first", "second"):
+                    raw = s[key].encode("cp1252")
+                    w += struct.pack("<H", len(raw)) + raw
+    if version >= 27:
+        raw = rules.get("notes", "").encode("cp1252")
+        w += struct.pack("<H", len(raw)) + raw
+    if version >= 29:
+        w.append(rules.get("flag_b", 0))
+    w += bytes.fromhex(rules["middle_raw"])
+    w += struct.pack("<I", len(data["objects"]))
+    for o in data["objects"]:
+        w += struct.pack("<iiiB", o["row"], o["column"], o["level"], 1 if o["army"] else 0)
+        w += bytes.fromhex(o["raw"])
+    for t in data["tiles"]:
+        w += struct.pack("<5BI", t["terrain"], t["subtype"], t["road"], t["rock"],
+                         t["rock_transition"], t["visibility"])
+        w.append(len(t["terrain_transitions"]))
+        for tr in t["terrain_transitions"]:
+            w += struct.pack("<BBHB", tr["terrain"], tr["subtype"], tr["mask"], tr["mask_set"])
+        w.append(len(t["road_transitions"]))
+        for rd in t["road_transitions"]:
+            w += struct.pack("<BHB", rd["road"], rd["mask"], rd["mask_set"])
+    w += bytes(data["heights"])
+
+    container_version = data["container"]["version"]
+    packed = MAGIC + struct.pack("<IB", container_version, data["container"].get("reserved", 0))
+    packed += gzip.compress(bytes(w), compresslevel=9, mtime=0)
+    with open(path, "wb") as f:
+        f.write(packed)
