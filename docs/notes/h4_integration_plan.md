@@ -38,6 +38,9 @@ produced.
      `struct`, `zlib`, `gzip`, per `AGENTS.md`), producing the detailed JSON
      written to `outputjson/<name>.json`, plus a matching writer for
      round-trip verification.
+   - decoder will work in order on terrain/river/road tiles, landscape items, 
+     towns and mines, heroes, dwellings, resources, artefact, roaming creatures, 
+     other items and finally events 
 
 3. **Pipeline wiring.**
    - Extend `src/main.py` to accept the H4 file extensions in `input/` and
@@ -46,8 +49,9 @@ produced.
      of `convert_h3_to_unified()` / `convert_hommoe_to_unified()`.
 
 4. **Field and object mapping.**
-   - Map H4 terrain/river/road tiles, objects, heroes, towns, dwellings,
-     resources and events onto the unified JSON schema.
+   - Map in order terrain/river/road tiles, landscape items, 
+     towns and mines, heroes, dwellings, resources, artefact, roaming creatures, 
+     other items and finally events onto the unified JSON schema.
    - Extend the runtime tables in `data/` (`oe_object_correspondence.json`,
      `oe_object_footprints.json`, etc.) with H4 object IDs and their Olden
      Era equivalents.
