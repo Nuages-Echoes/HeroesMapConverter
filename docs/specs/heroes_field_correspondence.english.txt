@@ -25,85 +25,76 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 ██ sourceGame                                                             ██
 ████████████████████████████████══════════════════════════████████████
 
-| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)                                    |
-|--------------|--------------------------------------------|--------------|--------------------------------------------------|
-| "h3m"        | UNDEFINE (file magic: 68 32 6D 61 70 00    | file header  |                                                  |
-|              | "h2map\\0")                                | identifier   |                                                  |
-| "fh2m"       | file magic "h2map\\0"                      | UNDEFINE     |                                                  |
-| "hommoe"       | UNDEFINE                                     | UNDEFINE       | gzip stream (magic 1F 8B), no inner magic string |
-| "h4c"         | UNDEFINE                                     | UNDEFINE       | UNDEFINE                                         | container magic "H4CAMPAIGN" + u32 LE version (22 observed) + gzip stream |
+| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)| H4C (.h4c) |
+|--------------|--------------------------------------------|--------------|--------------------------------------------------|----------------------|
+| "h3m"        | UNDEFINE (file magic: 68 32 6D 61 70 00    | file header  || UNDEFINE |
+|              | "h2map\\0")                                | identifier   || UNDEFINE |
+| "fh2m"       | file magic "h2map\\0"                      | UNDEFINE     || UNDEFINE |
+| "hommoe"       | UNDEFINE                                     | UNDEFINE       | gzip stream (magic 1F 8B), no inner magic string| UNDEFINE |
+| "h4c"         | UNDEFINE                                     | UNDEFINE       | UNDEFINE                                         | container magic "H4CAMPAIGN" + u32 LE version (22 observed) + reserved byte + gzip stream |
 
 ████████████████████████████████══════════════════════════████████████████
 ██ sourceVersion                                                          ██
 ████████████████████████████════════════════════════════████████████████
 
-| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)                                                                                                                                                                                  |
-|--------------|--------------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| "2" ... "13" | version: 2 to 13 (uint16, big endian)      | UNDEFINE     |                                                                                                                                                                                                |
-| "RoE"        | UNDEFINE                                   | 0E 00 00 00  |                                                                                                                                                                                                |
-| "AB"         | UNDEFINE                                   | 15 00 00 00  |                                                                                                                                                                                                |
-| "SoD"        | UNDEFINE                                   | 1C 00 00 00  |                                                                                                                                                                                                |
-| "0.72.30" etc. (observed) | UNDEFINE                                     | UNDEFINE       | varint-framed version string in the container header after the 32-hex hash; observed "0.72.30", "0.80.47", "0.82.08"; the 2-byte separator tells the block count (05 00 = 3 blocks, 0D 00 = 4) |
-| "H4 format 27" / "H4 format 29" | UNDEFINE                              | UNDEFINE       | UNDEFINE                                         | body u16 format version (27 and 29 observed; expansion u16 only present for version >= 28) |
+| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)| H4C (.h4c) |
+|--------------|--------------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| "2" ... "13" | version: 2 to 13 (uint16, big endian)      | UNDEFINE     || UNDEFINE |
+| "RoE"        | UNDEFINE                                   | 0E 00 00 00  || UNDEFINE |
+| "AB"         | UNDEFINE                                   | 15 00 00 00  || UNDEFINE |
+| "SoD"        | UNDEFINE                                   | 1C 00 00 00  || UNDEFINE |
+| "H4 format 27" / "H4 format 29" | UNDEFINE | UNDEFINE | UNDEFINE | body u16 format version (27 and 29 observed; expansion u16 only for version >= 28) |
+| "0.72.30" etc. (observed) | UNDEFINE                                     | UNDEFINE       | varint-framed version string in the container header after the 32-hex hash; observed "0.72.30", "0.80.47", "0.82.08"; the 2-byte separator tells the block count (05 00 = 3 blocks, 0D 00 = 4)| UNDEFINE |
 
 ████████████████████████████████══════════════════════════████████████
 ██ difficulty                                                             ██
 ████████████████████══════════════════════════════════════████████████
 
-| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)                                                                                                                                                                           |
-|--------------|--------------------------------------------|--------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| "Easy"       | 0 (uint8)                                  | 0 (uint8)    |                                                                                                                                                                                         |
-| "Normal"     | 1                                           | 1            | block 1 startSettings EconomicDifficulty / NeutralsDifficulty / AiDifficulty integer indexes (observed 0, 0, 1 on the real samples); OE splits the unified difficulty in three, not 1:1 |
-| "Hard"       | 2                                           | 2            |                                                                                                                                                                                         |
-| "Expert"     | 3                                           | 3            |                                                                                                                                                                                         |
-| "Impossible" | 4                                           | 4            |                                                                                                                                                                                         |
-| (all five)   | UNDEFINE                                     | UNDEFINE       | UNDEFINE                                                                                                                 | H4 difficulty byte 0-4 maps 1:1 to the same names (1 = Normal observed as the generated-map default) |
+| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)| H4C (.h4c) |
+|--------------|--------------------------------------------|--------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| "Easy"       | 0 (uint8)                                  | 0 (uint8)    || 0 (uint8) |
+| "Normal"     | 1                                           | 1            | block 1 startSettings EconomicDifficulty / NeutralsDifficulty / AiDifficulty integer indexes (observed 0, 0, 1 on the real samples); OE splits the unified difficulty in three, not 1:1| 1 |
+| "Hard"       | 2                                           | 2            || 2 |
+| "Expert"     | 3                                           | 3            || 3 |
+| "Impossible" | 4                                           | 4            || 4 |
 
 ████████████████████████████══════════════════════════████████████████
 ██ Player colors                                                          ██
 ████████████══════════════════════════════════════════████████████████
 
-| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)                                                                                                         |
-|--------------|--------------------------------------------|--------------|-----------------------------------------------------------------------------------------------------------------------|
-| "Blue"       | PlayerColor::BLUE (bit 0x01)               | "Blue"       | spawns[] colorId (=-1 on all real maps -> color from spawn order position 1; HOMMOE_PLAYER_COLORS, same names as H3M) |
-| "Green"      | PlayerColor::GREEN (bit 0x02)              | "Green"      | same rule: spawn order position 2                                                                                     |
-| "Red"        | PlayerColor::RED (bit 0x04)                | "Red"        | same rule: spawn order position 3                                                                                     |
-| "Yellow"     | PlayerColor::YELLOW (bit 0x08)             | "Tan"        | same rule: spawn order position 4                                                                                     |
-| "Orange"     | PlayerColor::ORANGE (bit 0x10)             | "Orange"     | same rule: spawn order position 5                                                                                     |
-| "Purple"     | PlayerColor::PURPLE (bit 0x20)             | "Purple"     | same rule: spawn order position 6                                                                                     |
-| "Tan"        | UNDEFINE (no such color in H2)             | "Tan"        | same rule: spawn order position 7                                                                                     |
-| "Teal"       | UNDEFINE                                   | "Teal"       | same rule: spawn order position 8                                                                                     |
-| "Pink"       | UNDEFINE                                   | "Pink"       | same rule: spawn order position 9                                                                                     |
+| JSON unified | FH2M                                       | H3M          | HOMMOE (.map)| H4C (.h4c) |
+|--------------|--------------------------------------------|--------------|-----------------------------------------------------------------------------------------------------------------------|----------------------|
+| "Blue"       | PlayerColor::BLUE (bit 0x01)               | "Blue"       | spawns[] colorId (=-1 on all real maps -> color from spawn order position 1; HOMMOE_PLAYER_COLORS, same names as H3M)| color index 1 |
+| "Green"      | PlayerColor::GREEN (bit 0x02)              | "Green"      | same rule: spawn order position 2| color index 2 |
+| "Red"        | PlayerColor::RED (bit 0x04)                | "Red"        | same rule: spawn order position 3| color index 0 |
+| "Yellow"     | PlayerColor::YELLOW (bit 0x08)             | "Tan"        | same rule: spawn order position 4| UNDEFINE (no yellow/tan in H4) |
+| "Orange"     | PlayerColor::ORANGE (bit 0x10)             | "Orange"     | same rule: spawn order position 5| color index 3 |
+| "Purple"     | PlayerColor::PURPLE (bit 0x20)             | "Purple"     | same rule: spawn order position 6| color index 4 |
+| "Tan"        | UNDEFINE (no such color in H2)             | "Tan"        | same rule: spawn order position 7| UNDEFINE (no tan in H4) |
+| "Teal"       | UNDEFINE                                   | "Teal"       | same rule: spawn order position 8| color index 5 |
+| "Pink"       | UNDEFINE                                   | "Pink"       | same rule: spawn order position 9| UNDEFINE |
 
    In FH2M, sets of colors (availablePlayerColors, humanPlayerColors,
    computerPlayerColors, alliances[]) are stored as bit masks combining
    the values above. In H3M, each of the 8 players carries its color
    name and two booleans (Human Playable / AI Playable).
 
-   H4 (.h4c) has only 6 player colors, in this order (H4_PLAYER_COLORS
-   in unified.py): "Red", "Blue", "Green", "Orange", "Purple", "Teal".
-   The H4 player slot stores a color index (0..5), a playable-by-human
-   flag, and a 6-bit allowed-town mask (town_mask, 0x3F = any); there is
-   no separate AI flag, so a playable slot lands in humanColors and a
-   non-playable one in computerColors. H4 has no "Tan"/"Pink" (H4
-   "Green" is unified "Green", not H2 "Yellow"/H3 "Tan").
-
 ████████████████████████████════════════════════════████████████████
 ██ Races (playerDetails[].race / sourceRace)                              ██
 ████████████████████════════════════════════════════════████████████
 
-| JSON unified | FH2M playerRace                            | H3M town type| HOMMOE (.map)                                                                                                |
-|--------------|--------------------------------------------|--------------|-----------------|
-| "Random"     | "Random" (index 0, Race::RAND 0x80)        | "Random"     | "Random"      |
-| "Knight"     | "Knight" (index 1, Race::KNGT 0x01)        | "Castle"     | "Temple"  |
-| "Barbarian"  | "Barbarian" (index 2, Race::BARB 0x02)     | "Stronghold" | "Temple"  |
-| "Sorceress"  | "Sorceress" (index 3, Race::SORC 0x04)     | "Rampart"    | "Grove"  |
-| "Warlock"    | "Warlock" (index 4, Race::WRLK 0x08)       | "Dungeon"    | "Dungeon"  |
-| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"  |
-| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"  |
-| "Inferno"     | "Warlock" (index 4, Race::WRLK 0x08)       | "Inferno"    | "Hive"   |
-| "Fortress"    | "Barbarian" (index 2, Race::BARB 0x02)     | "Fortress"    | "Hive"  |
-| "Conflux"    | "Sorceress" (index 3, Race::SORC 0x04)     | "Conflux"    | "Grove"  |
+| JSON unified | FH2M playerRace                            | H3M town type| HOMMOE (.map)| H4C (.h4c) |
+|--------------|--------------------------------------------|--------------|-----------------|----------------------|
+| "Random"     | "Random" (index 0, Race::RAND 0x80)        | "Random"     | "Random"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Knight"     | "Knight" (index 1, Race::KNGT 0x01)        | "Castle"     | "Temple"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Barbarian"  | "Barbarian" (index 2, Race::BARB 0x02)     | "Stronghold" | "Temple"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Sorceress"  | "Sorceress" (index 3, Race::SORC 0x04)     | "Rampart"    | "Grove"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Warlock"    | "Warlock" (index 4, Race::WRLK 0x08)       | "Dungeon"    | "Dungeon"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Inferno"     | "Warlock" (index 4, Race::WRLK 0x08)       | "Inferno"    | "Hive"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Fortress"    | "Barbarian" (index 2, Race::BARB 0x02)     | "Fortress"    | "Hive"| allowed via the 6-bit town_mask of the H4 player slot |
+| "Conflux"    | "Sorceress" (index 3, Race::SORC 0x04)     | "Conflux"    | "Grove"| allowed via the 6-bit town_mask of the H4 player slot |
 
    H3M "Multiple" (several owned town types) and FH2M "Unknown"
    (undocumented race code) have no unified value: they only appear in
@@ -113,15 +104,15 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 ██ Starting heroes (playerDetails[].hasStartingHero)                     ██
 ████████████████████████████████████████████████████████████████████
 
-| JSON unified                        | FH2M                                | H3M                                   | HOMMOE (.map)                                                                                                           |
-|-------------------------------------|-------------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| playerDetails[].hasStartingHero:    | tiles[].objects with group          | Player Heroes > Has Random Hero      | block 1 spawns[] has one entry per REAL player only (the game counts every entry as a slot): spawnType 0=Player(human) / 1=Bot(AI), spawnPointType 0=City / 1=Hero |
-| true                                | "KINGDOM_HEROES": the starting      | / Hero Type                          |                                                                                                                         |
-|                                     | hero is a hero object placed on     |                                       |                                                                                                                         |
-|                                     | a tile                              |                                       |                                                                                                                         |
-| playerDetails[].race (of a hero):   | object index = color * 7 + race:     | Player Heroes > Hero Type            | spawns[].heroSid ("<faction>_hero_<N>", empty = random); propHeroes.heroSid for placed heroes                           |
-| "Knight"                            | metadata[0] = color (0-5),           | (00-7F, FF = no hero)                |                                                                                                                         |
-|                                     | metadata[1] = race (0-6)             |                                       |                                                                                                                         |
+| JSON unified                        | FH2M                                | H3M                                   | HOMMOE (.map)| H4C (.h4c) |
+|-------------------------------------|-------------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------|
+| playerDetails[].hasStartingHero:    | tiles[].objects with group          | Player Heroes > Has Random Hero      | block 1 spawns[] has one entry per REAL player only (the game counts every entry as a slot): spawnType 0=Player(human) / 1=Bot(AI), spawnPointType 0=City / 1=Hero| UNDEFINE |
+| true                                | "KINGDOM_HEROES": the starting      | / Hero Type                          || UNDEFINE |
+|                                     | hero is a hero object placed on     |                                       || UNDEFINE |
+|                                     | a tile                              |                                       || UNDEFINE |
+| playerDetails[].race (of a hero):   | object index = color * 7 + race:     | Player Heroes > Hero Type            | spawns[].heroSid ("<faction>_hero_<N>", empty = random); propHeroes.heroSid for placed heroes| UNDEFINE |
+| "Knight"                            | metadata[0] = color (0-5),           | (00-7F, FF = no hero)                || UNDEFINE |
+|                                     | metadata[1] = race (0-6)             |                                       || UNDEFINE |
 
    The FH2M format has no explicit starting hero field: a player has a
    starting hero if and only if a KINGDOM_HEROES object of his color is
@@ -133,42 +124,42 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 ██ Player details (round-trip fields)                                   ██
 ████████████████████════════════════════════════════████████████████
 
-| JSON unified                          | FH2M                        | H3M                                        | HOMMOE (.map)                                                   |
-|---------------------------------------|-----------------------------|--------------------------------------------|-----------------------------------------------------------------|
-| playerDetails[].sourceRaceId          | playerRaceId (raw race      | UNDEFINE                                    | spawns[].factionSid (raw sid string, e.g. "human"; "" = random) |
-|   (raw race code, kept verbatim for   |   code, kept verbatim)      |                                             |                                                                 |
-|   undocumented race codes)             |                             |                                             |                                                                 |
-| playerDetails[].ownedTowns            | UNDEFINE (castle ownership  | Players Attributes > Owned Towns            | propSpawns / propCities owner fields                            |
-|   (per-town ownership map, h3m only)   |   is in castleMetadata)     |                                             |                                                                 |
-| playerDetails[].ownsRandomTown         | UNDEFINE                    | Players Attributes > Owns Random Town       |                                                                 |
-| hasHero (h3m only)                     | UNDEFINE                    | Basic Parameters > Has Hero                  |                                                                 |
-| availableHeroesBitfield (hex, h3m      | UNDEFINE                    | Available Heroes > Bitfield                  |                                                                 |
-|   only)                                |                             |                                             |                                                                 |
+| JSON unified                          | FH2M                        | H3M                                        | HOMMOE (.map)| H4C (.h4c) |
+|---------------------------------------|-----------------------------|--------------------------------------------|-----------------------------------------------------------------|----------------------|
+| playerDetails[].sourceRaceId          | playerRaceId (raw race      | UNDEFINE                                    | spawns[].factionSid (raw sid string, e.g. "human"; "" = random)| UNDEFINE |
+|   (raw race code, kept verbatim for   |   code, kept verbatim)      |                                             || UNDEFINE |
+|   undocumented race codes)             |                             |                                             || UNDEFINE |
+| playerDetails[].ownedTowns            | UNDEFINE (castle ownership  | Players Attributes > Owned Towns            | propSpawns / propCities owner fields| UNDEFINE |
+|   (per-town ownership map, h3m only)   |   is in castleMetadata)     |                                             || UNDEFINE |
+| playerDetails[].ownsRandomTown         | UNDEFINE                    | Players Attributes > Owns Random Town       || UNDEFINE |
+| hasHero (h3m only)                     | UNDEFINE                    | Basic Parameters > Has Hero                  || UNDEFINE |
+| availableHeroesBitfield (hex, h3m      | UNDEFINE                    | Available Heroes > Bitfield                  || UNDEFINE |
+|   only)                                |                             |                                             || UNDEFINE |
 
 ████████████████══════════════════════════════════████████████████████
 ██ Victory condition type                                                 ██
 ████████████══════════════════════════════════════════████████████████
 
-| JSON unified            | FH2M victoryConditionType        | H3M Type    | HOMMOE (.map)                                                                                     |
-|-------------------------|----------------------------------|-------------|---------------------------------------------------------------------------------------------------|
-| "defeatEveryone"       | 0 VICTORY_DEFEAT_EVERYONE       | "None"      | adventure.settings.mapWinConditions[] typeWinCondition 0 (classic); a fresh RMG map ships 0, 2, 1 |
-| "captureTown"          | 1 VICTORY_CAPTURE_TOWN           | "0x6"       | typeWinCondition 3 (LostStartCity) or 8 (city hold; UNIFIED_TO_HOMMOE_WIN writes 8)               |
-| "killHero"             | 2 VICTORY_KILL_HERO              | "0x5"       | typeWinCondition 4 (LostStartHero)                                                                |
-| "obtainArtifact"       | 3 VICTORY_OBTAIN_ARTIFACT        | "0x0"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "defeatOtherSide"      | 4 VICTORY_DEFEAT_OTHER_SIDE      | "None"      | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "collectGold"          | 5 VICTORY_COLLECT_ENOUGH_GOLD    | "0x2"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "accumulateCreatures"  | 0 VICTORY_DEFEAT_EVERYONE       | "0x1"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "upgradeTown"          | 0 VICTORY_DEFEAT_EVERYONE       | "0x3"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "buildGrail"           | 0 VICTORY_DEFEAT_EVERYONE       | "0x4"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "defeatMonster"        | 0 VICTORY_DEFEAT_EVERYONE       | "0x7"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "flagDwellings"        | 0 VICTORY_DEFEAT_EVERYONE       | "0x8"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "flagMines"            | 0 VICTORY_DEFEAT_EVERYONE       | "0x9"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "transportArtifact"    | 0 VICTORY_DEFEAT_EVERYONE       | "0xA"       | UNDEFINE (kept as raw int in victoryCondition.metadata)                                           |
-| "desertion"               | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 1                                                                                |
-| "heroLighting"            | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 2                                                                                |
-| "finalBattle"             | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 5                                                                                |
-| "tournament"              | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 9                                                                                |
-| "scriptedVictory"         | UNDEFINE                           | UNDEFINE      | no mapWinConditions entry; a GameVictory action in block 4 (commentAiData)                        |
+| JSON unified            | FH2M victoryConditionType        | H3M Type    | HOMMOE (.map)| H4C (.h4c) |
+|-------------------------|----------------------------------|-------------|---------------------------------------------------------------------------------------------------|----------------------|
+| "defeatEveryone"       | 0 VICTORY_DEFEAT_EVERYONE       | "None"      | adventure.settings.mapWinConditions[] typeWinCondition 0 (classic); a fresh RMG map ships 0, 2, 1| kept raw in rules.middle_raw |
+| "captureTown"          | 1 VICTORY_CAPTURE_TOWN           | "0x6"       | typeWinCondition 3 (LostStartCity) or 8 (city hold; UNIFIED_TO_HOMMOE_WIN writes 8)| UNDEFINE |
+| "killHero"             | 2 VICTORY_KILL_HERO              | "0x5"       | typeWinCondition 4 (LostStartHero)| UNDEFINE |
+| "obtainArtifact"       | 3 VICTORY_OBTAIN_ARTIFACT        | "0x0"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "defeatOtherSide"      | 4 VICTORY_DEFEAT_OTHER_SIDE      | "None"      | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "collectGold"          | 5 VICTORY_COLLECT_ENOUGH_GOLD    | "0x2"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "accumulateCreatures"  | 0 VICTORY_DEFEAT_EVERYONE       | "0x1"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "upgradeTown"          | 0 VICTORY_DEFEAT_EVERYONE       | "0x3"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "buildGrail"           | 0 VICTORY_DEFEAT_EVERYONE       | "0x4"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "defeatMonster"        | 0 VICTORY_DEFEAT_EVERYONE       | "0x7"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "flagDwellings"        | 0 VICTORY_DEFEAT_EVERYONE       | "0x8"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "flagMines"            | 0 VICTORY_DEFEAT_EVERYONE       | "0x9"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "transportArtifact"    | 0 VICTORY_DEFEAT_EVERYONE       | "0xA"       | UNDEFINE (kept as raw int in victoryCondition.metadata)| UNDEFINE |
+| "desertion"               | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 1| UNDEFINE |
+| "heroLighting"            | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 2| UNDEFINE |
+| "finalBattle"             | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 5| UNDEFINE |
+| "tournament"              | 0 VICTORY_DEFEAT_EVERYONE          | "None"        | typeWinCondition 9| UNDEFINE |
+| "scriptedVictory"         | UNDEFINE                           | UNDEFINE      | no mapWinConditions entry; a GameVictory action in block 4 (commentAiData)| UNDEFINE |
 
    The unified victory types with no Heroes II equivalent
    (accumulateCreatures, upgradeTown, buildGrail, defeatMonster,
@@ -187,30 +178,30 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 ██ Loss condition type                                                    ██
 ████████████════════════════════════════════════════════████████████
 
-| JSON unified       | FH2M lossConditionType           | H3M Type    | HOMMOE (.map)                                                                                                          |
-|--------------------|----------------------------------|-------------|------------------------------------------------------------------------------------------------------------------------|
-| "loseEverything"   | 0 LOSS_EVERYTHING                | "None"      | default (OE has no structured loss list); GameLose / SideLose actions in block 4 set lossCondition.scriptHasLoseAction |
-| "loseTown"         | 1 LOSS_TOWN                      | "0x0"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)                                                         |
-| "loseHero"         | 2 LOSS_HERO                      | "0x1"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)                                                         |
-| "outOfTime"        | 3 LOSS_OUT_OF_TIME               | "0x2"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)                                                         |
+| JSON unified       | FH2M lossConditionType           | H3M Type    | HOMMOE (.map)| H4C (.h4c) |
+|--------------------|----------------------------------|-------------|------------------------------------------------------------------------------------------------------------------------|----------------------|
+| "loseEverything"   | 0 LOSS_EVERYTHING                | "None"      | default (OE has no structured loss list); GameLose / SideLose actions in block 4 set lossCondition.scriptHasLoseAction| kept raw in rules.middle_raw |
+| "loseTown"         | 1 LOSS_TOWN                      | "0x0"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)| UNDEFINE |
+| "loseHero"         | 2 LOSS_HERO                      | "0x1"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)| UNDEFINE |
+| "outOfTime"        | 3 LOSS_OUT_OF_TIME               | "0x2"       | UNDEFINE (scripted via GameLose / SideLose actions in block 4)| UNDEFINE |
 
 ████████████████════════════════════════════════════████████████████
 ██ Terrain (terrain.levels[].grid[].terrain)                             ██
 ████████████══════════════════════════════════════════████████████
 
-| JSON unified     | FH2M (Ground enum, image index range)| H3M Terrain | HOMMOE (.map)                                                                                |
-|------------------|--------------------------------------|------------|----------------------------------------------------------------------------------------------|
-| "Water"          | WATER (image index 0-29)             | "Water"    | tilesMap basin id 2 + waterMap id (observed 7 = "Water (Grass)"); sourceTerrain "water:<id>" |
-| "Grass"          | GRASS (30-91)                        | "Grass"    | tilesMap biome 1 (HOMMOE_TILE_TERRAINS); sourceTerrain "tile:<id>"                           |
-| "Snow"           | SNOW (92-145)                        | "Snow"     | tilesMap 4                                                                                   |
-| "Swamp"          | SWAMP (146-207)                      | "Swamp"    | tilesMap 5 (Autumn)                                                                          |
-| "Lava"           | LAVA (208-261)                       | "Lava"     | tilesMap 6                                                                                   |
-| "Desert"         | DESERT (262-320)                     | "Rough"     | tilesMap 2 (Sand)                                                                            |
-| "Dirt"           | DIRT (321-360)                       | "Dirt"     | tilesMap 7                                                                                   |
-| "Wasteland"      | WASTELAND (361-414)                 | "Rough"    | tilesMap 3 (Deathland)                                                                       |
-| "Beach"          | BEACH (415-431)                      | "Sand"     | UNDEFINE (written as basin id 2)                                                             |
-| "Subterranean"   | UNDEFINE (no underground in H2)     | "Subterranean" | UNDEFINE (no underground; written as Dirt 7)                                                 |
-| "Rock"           | UNDEFINE (impassable images)         | "Rock"     | UNDEFINE (written as Dirt 7; impassable via levelsMap/objects)                               |
+| JSON unified     | FH2M (Ground enum, image index range)| H3M Terrain | HOMMOE (.map)| H4C (.h4c) |
+|------------------|--------------------------------------|------------|----------------------------------------------------------------------------------------------|----------------------|
+| "Water"          | WATER (image index 0-29)             | "Water"    | tilesMap basin id 2 + waterMap id (observed 7 = "Water (Grass)"); sourceTerrain "water:<id>"| water (0), river (9), lava_river (10), ice_river (11) |
+| "Grass"          | GRASS (30-91)                        | "Grass"    | tilesMap biome 1 (HOMMOE_TILE_TERRAINS); sourceTerrain "tile:<id>"| grass (1), magic_all..magic_nature (12-17) |
+| "Snow"           | SNOW (92-145)                        | "Snow"     | tilesMap 4| snow (5) |
+| "Swamp"          | SWAMP (146-207)                      | "Swamp"    | tilesMap 5 (Autumn)| swamp (3) |
+| "Lava"           | LAVA (208-261)                       | "Lava"     | tilesMap 6| volcanic (4) |
+| "Desert"         | DESERT (262-320)                     | "Rough"     | tilesMap 2 (Sand)| rough (2) |
+| "Dirt"           | DIRT (321-360)                       | "Dirt"     | tilesMap 7| dirt (7) |
+| "Wasteland"      | WASTELAND (361-414)                 | "Rough"    | tilesMap 3 (Deathland)| UNDEFINE |
+| "Beach"          | BEACH (415-431)                      | "Sand"     | UNDEFINE (written as basin id 2)| sand (6) |
+| "Subterranean"   | UNDEFINE (no underground in H2)     | "Subterranean" | UNDEFINE (no underground; written as Dirt 7)| subterranean (8) |
+| "Rock"           | UNDEFINE (impassable images)         | "Rock"     | UNDEFINE (written as Dirt 7; impassable via levelsMap/objects)| special_combat (18) |
 
    The H3M Sand terrain converts to the Heroes II DESERT terrain
    and back (the unified value is "Desert"); the Heroes II BEACH
@@ -221,17 +212,17 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 
    Per-tile fields kept for a faithful round-trip:
 
-| JSON unified (grid cell)       | FH2M                        | H3M                                 | HOMMOE (.map)                                                                                                            |
-|--------------------------------|-----------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| flags                          | terrainFlags (uint8)        | UNDEFINE (no per-tile flags)       | UNDEFINE (no per-tile flags in .map)                                                                                     |
-| sourcePicture                  | UNDEFINE                    | Terrain Picture                     | UNDEFINE (tilesMap stores one biome id per tile; sprite variants are derived)                                            |
-| sourceMirroring                | UNDEFINE                    | Mirroring ("0x00"-"0xFF")           | UNDEFINE                                                                                                                 |
-| sourceRoad / sourceRoadProperties | UNDEFINE (roads are     | Road Type / Road Properties        | roadsMap: road TYPE id per tile (0/1/2), not a direction bitfield                                                        |
-|                                | objects of the ROADS group) |                                     |                                                                                                                          |
-| sourceRiver / sourceRiverProperties | UNDEFINE (rivers are   | River Type / River Properties       | rivers[] overlay { sid, randomSeed, nodes: [{ n, s, isWaterfall }] } (sparse node list; river tiles do NOT set waterMap) |
-|                                | objects of the STREAMS group)|                                    |                                                                                                                          |
-| sourceLevel                           | UNDEFINE                       | UNDEFINE                              | levelsMap (elevation tier, -1 = basin)                                                                                   |
-| sourceClimb                           | UNDEFINE                       | UNDEFINE                              | climbsMap (slope marker on the lower side of a level boundary)                                                           |
+| JSON unified (grid cell)       | FH2M                        | H3M                                 | HOMMOE (.map)| H4C (.h4c) |
+|--------------------------------|-----------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------|
+| flags                          | terrainFlags (uint8)        | UNDEFINE (no per-tile flags)       | UNDEFINE (no per-tile flags in .map)|  |
+| sourcePicture                  | UNDEFINE                    | Terrain Picture                     | UNDEFINE (tilesMap stores one biome id per tile; sprite variants are derived)|  |
+| sourceMirroring                | UNDEFINE                    | Mirroring ("0x00"-"0xFF")           | UNDEFINE|  |
+| sourceRoad / sourceRoadProperties | UNDEFINE (roads are     | Road Type / Road Properties        | roadsMap: road TYPE id per tile (0/1/2), not a direction bitfield|  |
+|                                | objects of the ROADS group) |                                     ||  |
+| sourceRiver / sourceRiverProperties | UNDEFINE (rivers are   | River Type / River Properties       | rivers[] overlay { sid, randomSeed, nodes: [{ n, s, isWaterfall }] } (sparse node list; river tiles do NOT set waterMap)|  |
+|                                | objects of the STREAMS group)|                                    ||  |
+| sourceLevel                           | UNDEFINE                       | UNDEFINE                              | levelsMap (elevation tier, -1 = basin)|  |
+| sourceClimb                           | UNDEFINE                       | UNDEFINE                              | climbsMap (slope marker on the lower side of a level boundary)|  |
 
    For FH2M sources the per-tile h3m fields are computed from the
    neighbors, not copied:
@@ -262,32 +253,32 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 ██ mainLanguage                                                          ██
 ████████══════════════════════════════════████████████████████████████
 
-| JSON unified | FH2M (SupportedLanguage enum)   | H3M          | HOMMOE (.map) |
-|--------------|---------------------------------|--------------|---------------|
-| 0            | 0 English                       | UNDEFINE     |               |
-| 1            | 1 French                        | UNDEFINE     |               |
-| 2            | 2 Polish                        | UNDEFINE     |               |
-| 3            | 3 German                        | UNDEFINE     |               |
-| 4            | 4 Russian                      | UNDEFINE     |               |
-| 5            | 5 Italian                       | UNDEFINE     |               |
-| 6            | 6 Czech                        | UNDEFINE     |               |
-| 7            | 7 Spanish                       | UNDEFINE     |               |
-| 8            | 8 Belarusian                   | UNDEFINE     |               |
-| ...          | (see SupportedLanguage enum)     | UNDEFINE     |               |
+| JSON unified | FH2M (SupportedLanguage enum)   | H3M          | HOMMOE (.map)| H4C (.h4c) |
+|--------------|---------------------------------|--------------|---------------|----------------------|
+| 0            | 0 English                       | UNDEFINE     || UNDEFINE |
+| 1            | 1 French                        | UNDEFINE     || UNDEFINE |
+| 2            | 2 Polish                        | UNDEFINE     || UNDEFINE |
+| 3            | 3 German                        | UNDEFINE     || UNDEFINE |
+| 4            | 4 Russian                      | UNDEFINE     || UNDEFINE |
+| 5            | 5 Italian                       | UNDEFINE     || UNDEFINE |
+| 6            | 6 Czech                        | UNDEFINE     || UNDEFINE |
+| 7            | 7 Spanish                       | UNDEFINE     || UNDEFINE |
+| 8            | 8 Belarusian                   | UNDEFINE     || UNDEFINE |
+| ...          | (see SupportedLanguage enum)     | UNDEFINE     || UNDEFINE |
 
 ████████████══════════════════════════════════████████████████████████
 ██ Rumors and booleans                                                   ██
 ████████████══════════════════════════════════████████████████████████
 
-| JSON unified        | FH2M                       | H3M                | HOMMOE (.map)                                                                |
-|---------------------|----------------------------|--------------------|------------------------------------------------------------------------------|
-| rumors[].text:      | rumors: the message text   | Rumors > Text      | UNDEFINE (OE has no rumors; texts live in block 3 dialogs / block 4 quests)  |
-| "some text"         | (UTF-8 string)             | (string)           |                                                                              |
-| rumors[].name:      | UNDEFINE (rumors have no   | Rumors > Name      | UNDEFINE (OE has no rumors)                                                  |
-| "some name" / null  | name)                      | (string)           |                                                                              |
-| isCampaign-like     | UNDEFINE (out of scope of the unified format,       |                    |                                                                              |
-| flags               | see the two lists below)   |                    |                                                                              |
-| dailyEvents[] (timed events) | dailyEvents (read_daily_event records)                | Events section (timed events, at file end) | block 4 commentAiData quests with a StartTurn condition (week/day) + actions |
+| JSON unified        | FH2M                       | H3M                | HOMMOE (.map)| H4C (.h4c) |
+|---------------------|----------------------------|--------------------|------------------------------------------------------------------------------|----------------------|
+| rumors[].text:      | rumors: the message text   | Rumors > Text      | UNDEFINE (OE has no rumors; texts live in block 3 dialogs / block 4 quests)| UNDEFINE |
+| "some text"         | (UTF-8 string)             | (string)           || UNDEFINE |
+| rumors[].name:      | UNDEFINE (rumors have no   | Rumors > Name      | UNDEFINE (OE has no rumors)| UNDEFINE |
+| "some name" / null  | name)                      | (string)           || UNDEFINE |
+| isCampaign-like     | UNDEFINE (out of scope of the unified format,       |                    || UNDEFINE |
+| flags               | see the two lists below)   |                    || UNDEFINE |
+| dailyEvents[] (timed events) | dailyEvents (read_daily_event records)                | Events section (timed events, at file end) | block 4 commentAiData quests with a StartTurn condition (week/day) + actions| UNDEFINE |
 
    Booleans are stored as true/false in JSON, 1/0 (uint8) in both
    FH2M and H3M files: hasUnderground (H3M only: 0-Single-level,
@@ -300,45 +291,45 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
    The unified format stores placed objects the fh2m way: per tile
    (key "x_y_z") with metadata maps keyed by object id.
 
-| JSON unified                          | FH2M                        | H3M                                        | HOMMOE (.map)                                                                                                                                  |
-|---------------------------------------|-----------------------------|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| objects.tiles["x_y_z"][]               | tiles[].objects (objects    | Objects > Tiles > tiles (decoded           | adventure.objects[] groups { sid, ids[], nodes[], rotations[], levels[] (float) }; node is flat row-major: x = node % sizeX, z = node // sizeX |
-|   .id / .group / .index               |   are on their tile in      |   instances, stored per tile)              |                                                                                                                                                |
-|                                       |   the tile list)            |   .group mapped from the OBJECTS.TXT       |                                                                                                                                                |
-|                                       |                             |   class via H3M_CLASS_TO_GROUP             |                                                                                                                                                |
-| objects.monsterMetadata[id]           | monsterMetadata             | Objects > Tiles > monsterMetadata           | objectsProperties propSquads / propRandomSquads rows (id -> creature sids + count); fixed squads in adventure.squads[]                         |
-|   (count, creature)                   |   (count, joinCondition,   |   (count, creature)                        |                                                                                                                                                |
-|                                       |    selected)                |                                            |                                                                                                                                                |
-| objects.resourceMetadata[id]          | resourceMetadata (count)    | Objects > Tiles > resourceMetadata          | propResParams rows; resource sids "wood", "mercury", "ore", "dust", "crystals", "gemstones", "gold" (UNIFIED_TO_HOMMOE_RESOURCE)               |
-|   (count, resource)                   |                             |   (count, resource)                        |                                                                                                                                                |
-| objects.artifactMetadata[id]          | artifactMetadata (radius,   | Objects > Tiles > artifactMetadata          | propRewardParams rows; artifact sids come from the game Core.zip catalog; random artifacts -> "random-item"                                    |
-|   (artifact, spell for scrolls)       |   captureCondition,        |   (artifact; spell for spell scrolls)      |                                                                                                                                                |
-|                                       |   selected)                 |                                            |                                                                                                                                                |
-| objects.signMetadata[id] (message)    | signMetadata (message)      | Objects > Tiles > signMetadata (message)   |                                                                                                                                                |
-| objects.ownableMetadata[id] (owner)   | capturableObjectsMetadata   | Objects > Tiles > ownableMetadata (owner   | propOwners rows (owner -1 = neutral)                                                                                                           |
-|                                       |   (ownerColor)              |   of mines and dwellings)                  |                                                                                                                                                |
-| objects.townMetadata[id] (owner,     | castleMetadata (customName, | Objects > Tiles > townMetadata (owner,      | propCities rows + city-spawner objects + spawns[] entry (factionSid, heroSid)                                                                  |
-|   customName, type)                   |   garrison, buildings,     |   customName, type)                        |                                                                                                                                                |
-|                                       |   spells, hiring)           |                                            |                                                                                                                                                |
-| objects.heroMetadata[id]              | heroMetadata (full hero     | Objects > Tiles > heroMetadata (owner,      | propHeroes rows + hero-spawner objects; heroSid "<faction>_hero_<N>"                                                                           |
-|   (owner, type)                       |   customization)            |   type)                                    |                                                                                                                                                |
-| objects.eventMetadata[id] (message)   | adventureMapEventMetadata  | Objects > Tiles > eventMetadata            | propEntities "event_<id>" + block 4 quest trigger ObjectInteractionAfter + actions (Print / GiveRes...)                                        |
-|                                       |   (message, rewards...)    |   (message)                                |                                                                                                                                                |
-| objects.shrineMetadata[id] (spell)    | UNDEFINE (no shrines in     | Objects > Tiles > shrineMetadata (spell)    |                                                                                                                                                |
-|                                       |   the fh2m object set)      |                                            |                                                                                                                                                |
-| objects.castleMetadata /              | castleMetadata              | UNDEFINE (town metadata is stored in       |                                                                                                                                                |
-|   sphinxMetadata /                    | sphinxMetadata              |   townMetadata, differently structured)    |                                                                                                                                                |
-|   adventureMapEventMetadata /         | adventureMapEventMetadata   |                                            |                                                                                                                                                |
-|   selectionObjectMetadata /           | selectionObjectMetadata     |                                            |                                                                                                                                                |
-|   capturableObjectsMetadata           | capturableObjectsMetadata   |                                            |                                                                                                                                                |
-| objects.dropped[] (ids of objects     | UNDEFINE                    | Objects whose OBJECTS.TXT class has no     | reported as HOMMOE_UNMAPPED_OBJECTS; listed per map in no_olden_era_equivalent.english.txt                                                     |
-|   whose class has no unified group)   |                             |   unified group mapping                    |                                                                                                                                                |
-| objects.rawData (hex of the raw       | UNDEFINE                    | Objects > Raw Data (the raw object         | blocks keep their raw text ("raw" field) re-emitted verbatim; container trailingData kept                                                      |
-|   object section, h3m only; the       |                             |   section bytes, re-encoded verbatim       |                                                                                                                                                |
-|   binary writer re-encodes it         |                             |   by write_h3m for a byte-perfect          |                                                                                                                                                |
-|   verbatim)                           |                             |   round-trip)                              |                                                                                                                                                |
-| objects.sourceRivers / sourceAreas       | UNDEFINE                      | UNDEFINE                                      | adventure.rivers[] / areas, kept raw                                                                                                           |
-| per-object source* fields                | UNDEFINE                      | UNDEFINE                                      | adventure.objects[] columns (sid/ids/nodes/rotations/levels) + objectsProperties rows, kept verbatim                                           |
+| JSON unified                          | FH2M                        | H3M                                        | HOMMOE (.map)| H4C (.h4c) |
+|---------------------------------------|-----------------------------|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| objects.tiles["x_y_z"][]               | tiles[].objects (objects    | Objects > Tiles > tiles (decoded           | adventure.objects[] groups { sid, ids[], nodes[], rotations[], levels[] (float) }; node is flat row-major: x = node % sizeX, z = node // sizeX| H4 kind name (kinds[0].name); group via data/h4_object_correspondence.json |
+|   .id / .group / .index               |   are on their tile in      |   instances, stored per tile)              || UNDEFINE |
+|                                       |   the tile list)            |   .group mapped from the OBJECTS.TXT       || UNDEFINE |
+|                                       |                             |   class via H3M_CLASS_TO_GROUP             || UNDEFINE |
+| objects.monsterMetadata[id]           | monsterMetadata             | Objects > Tiles > monsterMetadata           | objectsProperties propSquads / propRandomSquads rows (id -> creature sids + count); fixed squads in adventure.squads[]| UNDEFINE |
+|   (count, creature)                   |   (count, joinCondition,   |   (count, creature)                        || UNDEFINE |
+|                                       |    selected)                |                                            || UNDEFINE |
+| objects.resourceMetadata[id]          | resourceMetadata (count)    | Objects > Tiles > resourceMetadata          | propResParams rows; resource sids "wood", "mercury", "ore", "dust", "crystals", "gemstones", "gold" (UNIFIED_TO_HOMMOE_RESOURCE)| UNDEFINE |
+|   (count, resource)                   |                             |   (count, resource)                        || UNDEFINE |
+| objects.artifactMetadata[id]          | artifactMetadata (radius,   | Objects > Tiles > artifactMetadata          | propRewardParams rows; artifact sids come from the game Core.zip catalog; random artifacts -> "random-item"| UNDEFINE |
+|   (artifact, spell for scrolls)       |   captureCondition,        |   (artifact; spell for spell scrolls)      || UNDEFINE |
+|                                       |   selected)                 |                                            || UNDEFINE |
+| objects.signMetadata[id] (message)    | signMetadata (message)      | Objects > Tiles > signMetadata (message)   || UNDEFINE |
+| objects.ownableMetadata[id] (owner)   | capturableObjectsMetadata   | Objects > Tiles > ownableMetadata (owner   | propOwners rows (owner -1 = neutral)| UNDEFINE |
+|                                       |   (ownerColor)              |   of mines and dwellings)                  || UNDEFINE |
+| objects.townMetadata[id] (owner,     | castleMetadata (customName, | Objects > Tiles > townMetadata (owner,      | propCities rows + city-spawner objects + spawns[] entry (factionSid, heroSid)| UNDEFINE |
+|   customName, type)                   |   garrison, buildings,     |   customName, type)                        || UNDEFINE |
+|                                       |   spells, hiring)           |                                            || UNDEFINE |
+| objects.heroMetadata[id]              | heroMetadata (full hero     | Objects > Tiles > heroMetadata (owner,      | propHeroes rows + hero-spawner objects; heroSid "<faction>_hero_<N>"| UNDEFINE |
+|   (owner, type)                       |   customization)            |   type)                                    || UNDEFINE |
+| objects.eventMetadata[id] (message)   | adventureMapEventMetadata  | Objects > Tiles > eventMetadata            | propEntities "event_<id>" + block 4 quest trigger ObjectInteractionAfter + actions (Print / GiveRes...)| UNDEFINE |
+|                                       |   (message, rewards...)    |   (message)                                || UNDEFINE |
+| objects.shrineMetadata[id] (spell)    | UNDEFINE (no shrines in     | Objects > Tiles > shrineMetadata (spell)    || UNDEFINE |
+|                                       |   the fh2m object set)      |                                            || UNDEFINE |
+| objects.castleMetadata /              | castleMetadata              | UNDEFINE (town metadata is stored in       || UNDEFINE |
+|   sphinxMetadata /                    | sphinxMetadata              |   townMetadata, differently structured)    || UNDEFINE |
+|   adventureMapEventMetadata /         | adventureMapEventMetadata   |                                            || UNDEFINE |
+|   selectionObjectMetadata /           | selectionObjectMetadata     |                                            || UNDEFINE |
+|   capturableObjectsMetadata           | capturableObjectsMetadata   |                                            || UNDEFINE |
+| objects.dropped[] (ids of objects     | UNDEFINE                    | Objects whose OBJECTS.TXT class has no     | reported as HOMMOE_UNMAPPED_OBJECTS; listed per map in no_olden_era_equivalent.english.txt| UNDEFINE |
+|   whose class has no unified group)   |                             |   unified group mapping                    || UNDEFINE |
+| objects.rawData (hex of the raw       | UNDEFINE                    | Objects > Raw Data (the raw object         | blocks keep their raw text ("raw" field) re-emitted verbatim; container trailingData kept| UNDEFINE |
+|   object section, h3m only; the       |                             |   section bytes, re-encoded verbatim       || UNDEFINE |
+|   binary writer re-encodes it         |                             |   by write_h3m for a byte-perfect          || UNDEFINE |
+|   verbatim)                           |                             |   round-trip)                              || UNDEFINE |
+| objects.sourceRivers / sourceAreas       | UNDEFINE                      | UNDEFINE                                      | adventure.rivers[] / areas, kept raw| UNDEFINE |
+| per-object source* fields                | UNDEFINE                      | UNDEFINE                                      | adventure.objects[] columns (sid/ids/nodes/rotations/levels) + objectsProperties rows, kept verbatim| UNDEFINE |
 
    Note: h3m "UNDEFINED_*" classes are mostly landscape/decoration
    objects (trees, rocks, mountains...) which have no gameplay data and
@@ -425,11 +416,11 @@ quest messages, garrison canTake, event players flags).
    Shrine conversion (h3m -> fh2m): the Heroes III shrines convert to
    the Heroes II shrine circles (ADVENTURE_POWER_UPS group):
 
-| H3M class | H3M shrine                | FH2M index | FH2M shrine              | HOMMOE (.map) |
-|-----------|---------------------------|------------|--------------------------|---------------|
-| 88        | Shrine of Magic Incantation | 14       | Shrine of the First Circle |               |
-| 89        | Shrine of Magic Gesture    | 15        | Shrine of the Second Circle |               |
-| 90        | Shrine of Magic Thought   | 16        | Shrine of the Third Circle |               |
+| H3M class | H3M shrine                | FH2M index | FH2M shrine              | HOMMOE (.map)| UNDEFINE |
+|-----------|---------------------------|------------|--------------------------|---------------|----------------------|
+| 88        | Shrine of Magic Incantation | 14       | Shrine of the First Circle || UNDEFINE |
+| 89        | Shrine of Magic Gesture    | 15        | Shrine of the Second Circle || UNDEFINE |
+| 90        | Shrine of Magic Thought   | 16        | Shrine of the Third Circle || UNDEFINE |
 
    The Heroes II Shrine of Magic Mystery has no Heroes III
    equivalent: it converts to the Third Circle (h3m class 90). A
@@ -915,111 +906,111 @@ quest messages, garrison canTake, event players flags).
 
    Faction 1 (Knight <-> Castle <-> Temple):
 
-| Tier | H2                        | H3                          | HOMMOE unit                   |
-|------|---------------------------|-----------------------------|-------------------------------|
-| T1   | Peasant                   | Pikeman -> Halberdier       | Swordsman -> Guard Captain    |
-| T2   | Archer -> Ranger          | Archer -> Marksman          | Crossbowman -> Austringer     |
-| T3   | Pikeman -> Veteran Pikeman | Griffin -> Royal Griffin    | Griffin -> Temple Griffin     |
-| T4   | Swordsman -> Master Swordsman | Swordsman -> Crusader       | Lightweaver -> Hierophant     |
-| T5   | Cavalry -> Champion       | Monk -> Zealot              | Cavalry -> Noble Cavalry      |
-| T6   | Cavalry -> Champion       | Cavalier -> Champion        | Inquisitor -> Mother Superior |
-| T7   | Paladin -> Crusader       | Angel -> Archangel          | Angel -> Archangel            |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------------------------|----------------------|
+| T1   | Peasant                   | Pikeman -> Halberdier       | Swordsman -> Guard Captain| own H4 id space (see h4m_description.english.txt) |
+| T2   | Archer -> Ranger          | Archer -> Marksman          | Crossbowman -> Austringer| own H4 id space (see h4m_description.english.txt) |
+| T3   | Pikeman -> Veteran Pikeman | Griffin -> Royal Griffin    | Griffin -> Temple Griffin| own H4 id space (see h4m_description.english.txt) |
+| T4   | Swordsman -> Master Swordsman | Swordsman -> Crusader       | Lightweaver -> Hierophant| own H4 id space (see h4m_description.english.txt) |
+| T5   | Cavalry -> Champion       | Monk -> Zealot              | Cavalry -> Noble Cavalry| own H4 id space (see h4m_description.english.txt) |
+| T6   | Cavalry -> Champion       | Cavalier -> Champion        | Inquisitor -> Mother Superior| own H4 id space (see h4m_description.english.txt) |
+| T7   | Paladin -> Crusader       | Angel -> Archangel          | Angel -> Archangel| own H4 id space (see h4m_description.english.txt) |
 
    Faction 2 (Barbarian <-> Stronghold <-> Temple):
 
-| Tier | H2                        | H3                          | HOMMOE unit                   |
-|------|---------------------------|-----------------------------|-------------------------------|
-| T1   | Goblin                    | Goblin -> Hobgoblin         | Swordsman -> Guard Captain    |
-| T2   | Orc -> Orc Chief          | Goblin Wolf Rider -> Hobgoblin Wolf Rider | Crossbowman -> Austringer     |
-| T3   | Wolf                      | Orc -> Orc Chieftain        | Griffin -> Temple Griffin     |
-| T4   | Ogre -> Ogre Lord         | Ogre -> Ogre Mage           | Lightweaver -> Hierophant     |
-| T5   | Troll -> War Troll        | Roc -> Thunderbird          | Cavalry -> Noble Cavalry      |
-| T6   | Cyclops                   | Cyclops -> Cyclops King     | Inquisitor -> Mother Superior |
-| T7   | Cyclops                   | Behemoth -> Ancient Behemoth | Angel -> Archangel            |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------------------------|----------------------|
+| T1   | Goblin                    | Goblin -> Hobgoblin         | Swordsman -> Guard Captain| own H4 id space (see h4m_description.english.txt) |
+| T2   | Orc -> Orc Chief          | Goblin Wolf Rider -> Hobgoblin Wolf Rider | Crossbowman -> Austringer| own H4 id space (see h4m_description.english.txt) |
+| T3   | Wolf                      | Orc -> Orc Chieftain        | Griffin -> Temple Griffin| own H4 id space (see h4m_description.english.txt) |
+| T4   | Ogre -> Ogre Lord         | Ogre -> Ogre Mage           | Lightweaver -> Hierophant| own H4 id space (see h4m_description.english.txt) |
+| T5   | Troll -> War Troll        | Roc -> Thunderbird          | Cavalry -> Noble Cavalry| own H4 id space (see h4m_description.english.txt) |
+| T6   | Cyclops                   | Cyclops -> Cyclops King     | Inquisitor -> Mother Superior| own H4 id space (see h4m_description.english.txt) |
+| T7   | Cyclops                   | Behemoth -> Ancient Behemoth | Angel -> Archangel| own H4 id space (see h4m_description.english.txt) |
 
    Faction 3 (Sorceress <-> Rampart <-> Grove):
 
-| Tier | H2                        | H3                          | HOMMOE unit                  |
-|------|---------------------------|-----------------------------|------------------------------|
-| T1   | Sprite                    | Centaur -> Centaur Captain  | Faun -> Faun Archer          |
-| T2   | Dwarf -> Battle Dwarf     | Dwarf -> Battle Dwarf       | Hoplet -> Dawn Hoplet        |
-| T3   | Elf -> Grand Elf          | Wood Elf -> Grand Elf       | Vine Iriyad -> Fungal Iriyad |
-| T4   | Druid -> Greater Druid    | Pegasus -> Silver Pegasus   | Naiad -> Vernal Naiad        |
-| T5   | Druid -> Greater Druid    | Dendroid Guard -> Dendroid Soldier | Herbomancer -> Sporemancer   |
-| T6   | Unicorn                   | Unicorn -> War Unicorn      | Qilin -> Thunder Qilin       |
-| T7   | Phoenix                   | Green Dragon -> Gold Dragon | Phoenix -> Flaming Phoenix   |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|------------------------------|----------------------|
+| T1   | Sprite                    | Centaur -> Centaur Captain  | Faun -> Faun Archer| own H4 id space (see h4m_description.english.txt) |
+| T2   | Dwarf -> Battle Dwarf     | Dwarf -> Battle Dwarf       | Hoplet -> Dawn Hoplet| own H4 id space (see h4m_description.english.txt) |
+| T3   | Elf -> Grand Elf          | Wood Elf -> Grand Elf       | Vine Iriyad -> Fungal Iriyad| own H4 id space (see h4m_description.english.txt) |
+| T4   | Druid -> Greater Druid    | Pegasus -> Silver Pegasus   | Naiad -> Vernal Naiad| own H4 id space (see h4m_description.english.txt) |
+| T5   | Druid -> Greater Druid    | Dendroid Guard -> Dendroid Soldier | Herbomancer -> Sporemancer| own H4 id space (see h4m_description.english.txt) |
+| T6   | Unicorn                   | Unicorn -> War Unicorn      | Qilin -> Thunder Qilin| own H4 id space (see h4m_description.english.txt) |
+| T7   | Phoenix                   | Green Dragon -> Gold Dragon | Phoenix -> Flaming Phoenix| own H4 id space (see h4m_description.english.txt) |
 
    Faction 4 (Wizard <-> Tower <-> Schism):
 
-| Tier | H2                        | H3                          | HOMMOE unit                        |
-|------|---------------------------|-----------------------------|------------------------------------|
-| T1   | Halfling                  | Gremlin -> Master Gremlin   | Ra'Shoth -> Stinging Ra'Shoth      |
-| T2   | Boar                      | Stone Gargoyle -> Obsidian Gargoyle | Cultist -> Binder                  |
-| T3   | Iron Golem -> Steel Golem | Iron Golem -> Stone Golem   | Aga'Shoth Rider -> Aga'Shoth Tamer |
-| T4   | Roc                       | Mage -> Archmage            | Grand Shoth -> Unspeakable Shoth   |
-| T5   | Mage -> Archmage          | Genie -> Master Genie       | Concubus -> Mistress of Chains     |
-| T6   | Giant                     | Naga -> Naga Queen          | Arbitrator -> Rift Arbitrator      |
-| T7   | Giant -> Titan            | Giant -> Titan              | Abyssal Envoy -> Abyssal Overseer  |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|------------------------------------|----------------------|
+| T1   | Halfling                  | Gremlin -> Master Gremlin   | Ra'Shoth -> Stinging Ra'Shoth| own H4 id space (see h4m_description.english.txt) |
+| T2   | Boar                      | Stone Gargoyle -> Obsidian Gargoyle | Cultist -> Binder| own H4 id space (see h4m_description.english.txt) |
+| T3   | Iron Golem -> Steel Golem | Iron Golem -> Stone Golem   | Aga'Shoth Rider -> Aga'Shoth Tamer| own H4 id space (see h4m_description.english.txt) |
+| T4   | Roc                       | Mage -> Archmage            | Grand Shoth -> Unspeakable Shoth| own H4 id space (see h4m_description.english.txt) |
+| T5   | Mage -> Archmage          | Genie -> Master Genie       | Concubus -> Mistress of Chains| own H4 id space (see h4m_description.english.txt) |
+| T6   | Giant                     | Naga -> Naga Queen          | Arbitrator -> Rift Arbitrator| own H4 id space (see h4m_description.english.txt) |
+| T7   | Giant -> Titan            | Giant -> Titan              | Abyssal Envoy -> Abyssal Overseer| own H4 id space (see h4m_description.english.txt) |
 
    Faction 5 (Warlock <-> Dungeon <-> Dungeon):
 
-| Tier | H2                        | H3                          | HOMMOE unit                       |
-|------|---------------------------|-----------------------------|-----------------------------------|
-| T1   | Centaur                   | Troglodyte -> Infernal Troglodyte | Troglodyte -> Infernal Troglodyte |
-| T2   | Gargoyle                  | Harpy -> Harpy Hag          | Infiltrator -> Guile Infiltrator  |
-| T3   | Griffin                   | Beholder -> Evil Eye        | Onyx Dancer -> Jasper Dancer      |
-| T4   | Minotaur -> Minotaur King | Medusa -> Medusa Queen      | Minotaur -> Minotaur Lord         |
-| T5   | Minotaur -> Minotaur King | Minotaur -> Minotaur King   | Medusa -> Medusa Sculptor         |
-| T6   | Hydra                     | Manticore -> Scorpicore     | Hydra -> Chthonic Hydra           |
-| T7   | Red Dragon -> Black Dragon | Red Dragon -> Black Dragon  | Cave Dragon -> Black Dragon       |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-----------------------------------|----------------------|
+| T1   | Centaur                   | Troglodyte -> Infernal Troglodyte | Troglodyte -> Infernal Troglodyte| own H4 id space (see h4m_description.english.txt) |
+| T2   | Gargoyle                  | Harpy -> Harpy Hag          | Infiltrator -> Guile Infiltrator| own H4 id space (see h4m_description.english.txt) |
+| T3   | Griffin                   | Beholder -> Evil Eye        | Onyx Dancer -> Jasper Dancer| own H4 id space (see h4m_description.english.txt) |
+| T4   | Minotaur -> Minotaur King | Medusa -> Medusa Queen      | Minotaur -> Minotaur Lord| own H4 id space (see h4m_description.english.txt) |
+| T5   | Minotaur -> Minotaur King | Minotaur -> Minotaur King   | Medusa -> Medusa Sculptor| own H4 id space (see h4m_description.english.txt) |
+| T6   | Hydra                     | Manticore -> Scorpicore     | Hydra -> Chthonic Hydra| own H4 id space (see h4m_description.english.txt) |
+| T7   | Red Dragon -> Black Dragon | Red Dragon -> Black Dragon  | Cave Dragon -> Black Dragon| own H4 id space (see h4m_description.english.txt) |
 
    Faction 6 (Necromancer <-> Necropolis <-> Necropolis):
 
-| Tier | H2                        | H3                          | HOMMOE unit                      |
-|------|---------------------------|-----------------------------|----------------------------------|
-| T1   | Skeleton                  | Skeleton -> Skeleton Warrior | Skeleton -> Skeleton Warrior     |
-| T2   | Zombie -> Mutant Zombie   | Walking Dead -> Zombie Lord | Wight -> Wraith                  |
-| T3   | Mummy -> Royal Mummy      | Wight -> Wraith             | Undead Pet -> Barghest           |
-| T4   | Vampire -> Vampire Lord   | Vampire -> Vampire Lord     | Graverobber -> Merchant of Death |
-| T5   | Lich -> Power Lich        | Lich -> Power Lich          | Lich -> Pestilent Lich           |
-| T6   | Lich -> Power Lich        | Black Knight -> Dread Knight | Dread Knight -> Avatar of War    |
-| T7   | Bone Dragon               | Bone Dragon -> Ghost Dragon | Vampire -> Vampire Lord          |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|----------------------------------|----------------------|
+| T1   | Skeleton                  | Skeleton -> Skeleton Warrior | Skeleton -> Skeleton Warrior| own H4 id space (see h4m_description.english.txt) |
+| T2   | Zombie -> Mutant Zombie   | Walking Dead -> Zombie Lord | Wight -> Wraith| own H4 id space (see h4m_description.english.txt) |
+| T3   | Mummy -> Royal Mummy      | Wight -> Wraith             | Undead Pet -> Barghest| own H4 id space (see h4m_description.english.txt) |
+| T4   | Vampire -> Vampire Lord   | Vampire -> Vampire Lord     | Graverobber -> Merchant of Death| own H4 id space (see h4m_description.english.txt) |
+| T5   | Lich -> Power Lich        | Lich -> Power Lich          | Lich -> Pestilent Lich| own H4 id space (see h4m_description.english.txt) |
+| T6   | Lich -> Power Lich        | Black Knight -> Dread Knight | Dread Knight -> Avatar of War| own H4 id space (see h4m_description.english.txt) |
+| T7   | Bone Dragon               | Bone Dragon -> Ghost Dragon | Vampire -> Vampire Lord| own H4 id space (see h4m_description.english.txt) |
 
    Faction 7 (Warlock <-> Inferno <-> Hive):
 
-| Tier | H2                        | H3                          | HOMMOE unit                   |
-|------|---------------------------|-----------------------------|-------------------------------|
-| T1   | Centaur                   | Imp -> Familiar             | Parasite -> Warden Parasite   |
-| T2   | Gargoyle                  | Gog -> Magog                | Locust -> Overgrown Locust    |
-| T3   | Griffin                   | Hell Hound -> Cerberus      | Hornet -> Chanter             |
-| T4   | Minotaur -> Minotaur King | Demon -> Horned Demon       | Scorpion -> Volcanic Scorpion |
-| T5   | Minotaur -> Minotaur King | Pit Fiend -> Pit Lord       | Reaver -> Menacing Reaver     |
-| T6   | Hydra                     | Efreet -> Efreet Sultan     | Waurms -> Devourer            |
-| T7   | Green Dragon -> Red Dragon | Devil -> Arch Devil         | Hive Queen -> Hive Mother     |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------------------------|----------------------|
+| T1   | Centaur                   | Imp -> Familiar             | Parasite -> Warden Parasite| own H4 id space (see h4m_description.english.txt) |
+| T2   | Gargoyle                  | Gog -> Magog                | Locust -> Overgrown Locust| own H4 id space (see h4m_description.english.txt) |
+| T3   | Griffin                   | Hell Hound -> Cerberus      | Hornet -> Chanter| own H4 id space (see h4m_description.english.txt) |
+| T4   | Minotaur -> Minotaur King | Demon -> Horned Demon       | Scorpion -> Volcanic Scorpion| own H4 id space (see h4m_description.english.txt) |
+| T5   | Minotaur -> Minotaur King | Pit Fiend -> Pit Lord       | Reaver -> Menacing Reaver| own H4 id space (see h4m_description.english.txt) |
+| T6   | Hydra                     | Efreet -> Efreet Sultan     | Waurms -> Devourer| own H4 id space (see h4m_description.english.txt) |
+| T7   | Green Dragon -> Red Dragon | Devil -> Arch Devil         | Hive Queen -> Hive Mother| own H4 id space (see h4m_description.english.txt) |
 
    Faction 8 (Barbarian <-> Fortress <-> Hive):
 
-| Tier | H2                        | H3                          | HOMMOE unit                   |
-|------|---------------------------|-----------------------------|-------------------------------|
-| T1   | Goblin                    | Gnoll -> Gnoll Marauder     | Parasite -> Warden Parasite   |
-| T2   | Orc -> Orc Chief          | Lizardman -> Lizard Warrior | Locust -> Overgrown Locust    |
-| T3   | Wolf                      | Serpent Fly -> Fire Dragon Fly | Hornet -> Chanter             |
-| T4   | Ogre -> Ogre Lord         | Basilisk -> Greater Basilisk | Scorpion -> Volcanic Scorpion |
-| T5   | Troll -> War Troll        | Gorgon -> Mighty Gorgon     | Reaver -> Menacing Reaver     |
-| T6   | Cyclops                   | Wyvern -> Wyvern Monarch    | Waurms -> Devourer            |
-| T7   | Cyclops                   | Hydra -> Chaos Hydra        | Hive Queen -> Hive Mother     |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------------------------|----------------------|
+| T1   | Goblin                    | Gnoll -> Gnoll Marauder     | Parasite -> Warden Parasite| own H4 id space (see h4m_description.english.txt) |
+| T2   | Orc -> Orc Chief          | Lizardman -> Lizard Warrior | Locust -> Overgrown Locust| own H4 id space (see h4m_description.english.txt) |
+| T3   | Wolf                      | Serpent Fly -> Fire Dragon Fly | Hornet -> Chanter| own H4 id space (see h4m_description.english.txt) |
+| T4   | Ogre -> Ogre Lord         | Basilisk -> Greater Basilisk | Scorpion -> Volcanic Scorpion| own H4 id space (see h4m_description.english.txt) |
+| T5   | Troll -> War Troll        | Gorgon -> Mighty Gorgon     | Reaver -> Menacing Reaver| own H4 id space (see h4m_description.english.txt) |
+| T6   | Cyclops                   | Wyvern -> Wyvern Monarch    | Waurms -> Devourer| own H4 id space (see h4m_description.english.txt) |
+| T7   | Cyclops                   | Hydra -> Chaos Hydra        | Hive Queen -> Hive Mother| own H4 id space (see h4m_description.english.txt) |
 
    Faction 9 (Sorceress <-> Conflux <-> Grove):
 
-| Tier | H2                        | H3                          | HOMMOE unit                   |
-|------|---------------------------|-----------------------------|-------------------------------|
-| T1   | Sprite                    | Pixie -> Sprite             | Pixie -> Pixie                |
-| T2   | Air Element               | Air Elemental -> Storm Elemental | Hoplet -> Vine Iriyad         |
-| T3   | Water Element             | Water Elemental -> Ice Elemental | Lightweaver -> Temple Griffin |
-| T4   | Fire Element              | Fire Elemental -> Energy Elemental | Lich -> Hierophant            |
-| T5   | Earth Element             | Earth Elemental -> Magma Elemental | Chanter -> Pestilent Lich     |
-| T6   | Unicorn                   | Psychic Elemental -> Magic Elemental | Couatl -> Vampire             |
-| T7   | Phoenix                   | Firebird -> Phoenix         | Phoenix -> Flaming Phoenix    |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------------------------|----------------------|
+| T1   | Sprite                    | Pixie -> Sprite             | Pixie -> Pixie| own H4 id space (see h4m_description.english.txt) |
+| T2   | Air Element               | Air Elemental -> Storm Elemental | Hoplet -> Vine Iriyad| own H4 id space (see h4m_description.english.txt) |
+| T3   | Water Element             | Water Elemental -> Ice Elemental | Lightweaver -> Temple Griffin| own H4 id space (see h4m_description.english.txt) |
+| T4   | Fire Element              | Fire Elemental -> Energy Elemental | Lich -> Hierophant| own H4 id space (see h4m_description.english.txt) |
+| T5   | Earth Element             | Earth Elemental -> Magma Elemental | Chanter -> Pestilent Lich| own H4 id space (see h4m_description.english.txt) |
+| T6   | Unicorn                   | Psychic Elemental -> Magic Elemental | Couatl -> Vampire| own H4 id space (see h4m_description.english.txt) |
+| T7   | Phoenix                   | Firebird -> Phoenix         | Phoenix -> Flaming Phoenix| own H4 id space (see h4m_description.english.txt) |
 
    The Conflux elementals belong to this faction in Heroes III; all
    of them (basic and extension) convert to the matching Heroes II
@@ -1030,29 +1021,29 @@ quest messages, garrison canTake, event players flags).
 
    Neutral creatures (Neutral, matched by tier):
 
-| Tier | H2                        | H3                          | HOMMOE unit                                                                          |
-|------|---------------------------|-----------------------------|--------------------------------------------------------------------------------------|
-| T1   | Rogue                     | Rogue ; Halfling ; Peasant  | Guile Infiltrator ; Halfling ; Peasant                                               |
-| T2   | Nomad                     | Nomad ; Boar ; Mummy        | Temple Griffin ; Overgrown Locust ; Animated Armor                                   |
-| T3   | Medusa                    | Troll                       | Sporemancer                                                                          |
-| T3   | Ghost                     | UNDEFINE                    | UNDEFINE                                                                             |
-| T4   | Genie                     | UNDEFINE                    | UNDEFINE                                                                             |
-| T5   |                           | UNDEFINE                   | UNDEFINE                                                                             |
-| T6   |                           | UNDEFINE                   | UNDEFINE                                                                             |
-| T7   |                           | Azure Dragon ; Crystal Dragon ; Fairie Dragon ; Rust Dragon ; Enchanter ; Sharpshooter (UNDEFINE) | Lich Dragon ; Lich Dragon ; Faerie Dragon ; Lich Dragon ; Inquisitor ; Minotaur Lord |
+| Tier | H2                        | H3                          | HOMMOE unit| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|--------------------------------------------------------------------------------------|----------------------|
+| T1   | Rogue                     | Rogue ; Halfling ; Peasant  | Guile Infiltrator ; Halfling ; Peasant| own H4 id space (see h4m_description.english.txt) |
+| T2   | Nomad                     | Nomad ; Boar ; Mummy        | Temple Griffin ; Overgrown Locust ; Animated Armor| own H4 id space (see h4m_description.english.txt) |
+| T3   | Medusa                    | Troll                       | Sporemancer| own H4 id space (see h4m_description.english.txt) |
+| T3   | Ghost                     | UNDEFINE                    | UNDEFINE| own H4 id space (see h4m_description.english.txt) |
+| T4   | Genie                     | UNDEFINE                    | UNDEFINE| own H4 id space (see h4m_description.english.txt) |
+| T5   |                           | UNDEFINE                   | UNDEFINE| own H4 id space (see h4m_description.english.txt) |
+| T6   |                           | UNDEFINE                   | UNDEFINE| own H4 id space (see h4m_description.english.txt) |
+| T7   |                           | Azure Dragon ; Crystal Dragon ; Fairie Dragon ; Rust Dragon ; Enchanter ; Sharpshooter (UNDEFINE) | Lich Dragon ; Lich Dragon ; Faerie Dragon ; Lich Dragon ; Inquisitor ; Minotaur Lord| own H4 id space (see h4m_description.english.txt) |
 
    Random monsters (h3m object class -> fh2m id):
 
-| H3M class | H3M meaning          | FH2M id | FH2M name          | HOMMOE (.map)                                                                    |
-|-----------|----------------------|---------|---------------------|----------------------------------------------------------------------------------|
-| 71        | any level            | 67      | Random Monster     | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 72        | level 1              | 68      | Random Monster 1   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 73        | level 2              | 69      | Random Monster 2   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 74        | level 3              | 70      | Random Monster 3   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 75        | level 4              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 162       | level 5              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 163       | level 6              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
-| 164       | level 7              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] } |
+| H3M class | H3M meaning          | FH2M id | FH2M name          | HOMMOE (.map)| own H4 id space (see h4m_description.english.txt) |
+|-----------|----------------------|---------|---------------------|----------------------------------------------------------------------------------|----------------------|
+| 71        | any level            | 67      | Random Monster     | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 72        | level 1              | 68      | Random Monster 1   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 73        | level 2              | 69      | Random Monster 2   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 74        | level 3              | 70      | Random Monster 3   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 75        | level 4              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 162       | level 5              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 163       | level 6              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
+| 164       | level 7              | 71      | Random Monster 4   | "random-squad" object + propRandomSquads row { type, id, sids: [creature sids] }| own H4 id space (see h4m_description.english.txt) |
 
    Heroes II random monsters stop at level 4: the h3m levels 5 to 7
    are converted to the highest Heroes II random level (Random
@@ -1081,110 +1072,110 @@ quest messages, garrison canTake, event players flags).
 
    Knight heroes (H2) <-> Castle heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Lord Kilburn              | Orrin ; Adela               |             |
-|      | Sir Gallant               | Valeska ; Cuthbert          |             |
-|      | Ector                     | Edric ; Adelaide            |             |
-|      | Gwenneth                  | Sylvia ; Ingham             |             |
-|      | Tyro                      | Lord Haart ; Sanya          |             |
-|      | Ambrose                   | Sorsha ; Loynis             |             |
-|      | Ruby                      | Christian ; Caitlin         |             |
-|      | Maximus                   | Tyris                       |             |
-|      | Dimitry                   | Rion                        |             |
-|        |                             |                               | OE heroes: "<faction>_hero_<1..18>" sids (108 total, own names - see the Heroes section below); placed heroes = hero-spawner objects, spawns[].heroSid / propHeroes.heroSid |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Lord Kilburn              | Orrin ; Adela               || own H4 id space (see h4m_description.english.txt) |
+|      | Sir Gallant               | Valeska ; Cuthbert          || own H4 id space (see h4m_description.english.txt) |
+|      | Ector                     | Edric ; Adelaide            || own H4 id space (see h4m_description.english.txt) |
+|      | Gwenneth                  | Sylvia ; Ingham             || own H4 id space (see h4m_description.english.txt) |
+|      | Tyro                      | Lord Haart ; Sanya          || own H4 id space (see h4m_description.english.txt) |
+|      | Ambrose                   | Sorsha ; Loynis             || own H4 id space (see h4m_description.english.txt) |
+|      | Ruby                      | Christian ; Caitlin         || own H4 id space (see h4m_description.english.txt) |
+|      | Maximus                   | Tyris                       || own H4 id space (see h4m_description.english.txt) |
+|      | Dimitry                   | Rion                        || own H4 id space (see h4m_description.english.txt) |
+|        |                             |                               | OE heroes: "<faction>_hero_<1..18>" sids (108 total, own names - see the Heroes section below); placed heroes = hero-spawner objects, spawns[].heroSid / propHeroes.heroSid| own H4 id space (see h4m_description.english.txt) |
 
    Barbarian heroes (H2) <-> Stronghold/Fortress heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Thundax                   | Yog ; Vey ; Drakon ; Rosic  |             |
-|      | Fineous                   | Gurnisson ; Dessa ; Wystan ; Voy |             |
-|      | Jojosh                    | Jabarkas ; Terek ; Tazar ; Verdish |             |
-|      | Crag Hack                 | Crag Hack                   |             |
-|      | Jezebel                   | Shiva ; Zubin ; Alkin ; Merist |             |
-|      | Jaclyn                    | Gretchin ; Gundula ; Korbac ; Styg |             |
-|      | Ergon                     | Krellion ; Oris ; Gerwulf ; Andra |             |
-|      | Tsabu                     | Tyraxor ; Saurug ; Broghild ; Tiva |             |
-|      | Atlas                     | Gird ; Bron ; Mirlanda      |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Thundax                   | Yog ; Vey ; Drakon ; Rosic  || own H4 id space (see h4m_description.english.txt) |
+|      | Fineous                   | Gurnisson ; Dessa ; Wystan ; Voy || own H4 id space (see h4m_description.english.txt) |
+|      | Jojosh                    | Jabarkas ; Terek ; Tazar ; Verdish || own H4 id space (see h4m_description.english.txt) |
+|      | Crag Hack                 | Crag Hack                   || own H4 id space (see h4m_description.english.txt) |
+|      | Jezebel                   | Shiva ; Zubin ; Alkin ; Merist || own H4 id space (see h4m_description.english.txt) |
+|      | Jaclyn                    | Gretchin ; Gundula ; Korbac ; Styg || own H4 id space (see h4m_description.english.txt) |
+|      | Ergon                     | Krellion ; Oris ; Gerwulf ; Andra || own H4 id space (see h4m_description.english.txt) |
+|      | Tsabu                     | Tyraxor ; Saurug ; Broghild ; Tiva || own H4 id space (see h4m_description.english.txt) |
+|      | Atlas                     | Gird ; Bron ; Mirlanda      || own H4 id space (see h4m_description.english.txt) |
 
    Sorceress heroes (H2) <-> Rampart/Conflux heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Astra                     | Mephala ; Kyrre ; Aeris ; Fiur ; Gelare |             |
-|      | Natasha                   | Ufretin ; Coronius ; Pasis ; Kalt ; Grindan |             |
-|      | Troyan                    | Jenova ; Uland ; Thunar ; Brissa |             |
-|      | Vatawna                   | Ryland ; Elleshar ; Ignissa ; Ciele |             |
-|      | Rebecca                   | Thorgrim ; Malcom ; Lacus ; Labetha |             |
-|      | Gem                       | Gem                         |             |
-|      | Ariel                     | Ivor ; Melodia ; Monere ; Inteus |             |
-|      | Carlawn                   | Clancy ; Alagar ; Erdamon ; Aenain |             |
-|      | Luna                      | Luna                        |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Astra                     | Mephala ; Kyrre ; Aeris ; Fiur ; Gelare || own H4 id space (see h4m_description.english.txt) |
+|      | Natasha                   | Ufretin ; Coronius ; Pasis ; Kalt ; Grindan || own H4 id space (see h4m_description.english.txt) |
+|      | Troyan                    | Jenova ; Uland ; Thunar ; Brissa || own H4 id space (see h4m_description.english.txt) |
+|      | Vatawna                   | Ryland ; Elleshar ; Ignissa ; Ciele || own H4 id space (see h4m_description.english.txt) |
+|      | Rebecca                   | Thorgrim ; Malcom ; Lacus ; Labetha || own H4 id space (see h4m_description.english.txt) |
+|      | Gem                       | Gem                         || own H4 id space (see h4m_description.english.txt) |
+|      | Ariel                     | Ivor ; Melodia ; Monere ; Inteus || own H4 id space (see h4m_description.english.txt) |
+|      | Carlawn                   | Clancy ; Alagar ; Erdamon ; Aenain || own H4 id space (see h4m_description.english.txt) |
+|      | Luna                      | Luna                        || own H4 id space (see h4m_description.english.txt) |
 
    Warlock heroes (H2) <-> Dungeon/Inferno heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Arie                      | Fiona ; Ayden ; Lorelei ; Jaegar |             |
-|      | Alamar                    | Alamar                      |             |
-|      | Vesper                    | Rashka ; Xyron ; Arlach ; Malekith |             |
-|      | Crodo                     | Marius ; Axsis ; Dace ; Jeddite |             |
-|      | Barok                     | Ignatius ; Olema ; Ajit ; Geon |             |
-|      | Kastore                   | Octavia ; Calid ; Damacon ; Deemer |             |
-|      | Agar                      | Calh ; Ash ; Gunnar ; Sephinroth |             |
-|      | Falagar                   | Pyre ; Zydar ; Synca ; Darkstorn |             |
-|      | Wrathmont                 | Nymus ; Xarfax ; Shakti     |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Arie                      | Fiona ; Ayden ; Lorelei ; Jaegar || own H4 id space (see h4m_description.english.txt) |
+|      | Alamar                    | Alamar                      || own H4 id space (see h4m_description.english.txt) |
+|      | Vesper                    | Rashka ; Xyron ; Arlach ; Malekith || own H4 id space (see h4m_description.english.txt) |
+|      | Crodo                     | Marius ; Axsis ; Dace ; Jeddite || own H4 id space (see h4m_description.english.txt) |
+|      | Barok                     | Ignatius ; Olema ; Ajit ; Geon || own H4 id space (see h4m_description.english.txt) |
+|      | Kastore                   | Octavia ; Calid ; Damacon ; Deemer || own H4 id space (see h4m_description.english.txt) |
+|      | Agar                      | Calh ; Ash ; Gunnar ; Sephinroth || own H4 id space (see h4m_description.english.txt) |
+|      | Falagar                   | Pyre ; Zydar ; Synca ; Darkstorn || own H4 id space (see h4m_description.english.txt) |
+|      | Wrathmont                 | Nymus ; Xarfax ; Shakti     || own H4 id space (see h4m_description.english.txt) |
 
    Wizard heroes (H2) <-> Tower heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Myra                      | Piquedram ; Astral          |             |
-|      | Flint                     | Thane ; Serena              |             |
-|      | Dawn                      | Josephine ; Daremyth        |             |
-|      | Halon                     | Halon                       |             |
-|      | Myrini                    | Neela ; Theodorus           |             |
-|      | Wilfrey                   | Torosar ; Cyra              |             |
-|      | Sarakin                   | Fafner ; Aine               |             |
-|      | Kalindra                  | Rissa                       |             |
-|      | Mandigal                  | Iona                        |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Myra                      | Piquedram ; Astral          || own H4 id space (see h4m_description.english.txt) |
+|      | Flint                     | Thane ; Serena              || own H4 id space (see h4m_description.english.txt) |
+|      | Dawn                      | Josephine ; Daremyth        || own H4 id space (see h4m_description.english.txt) |
+|      | Halon                     | Halon                       || own H4 id space (see h4m_description.english.txt) |
+|      | Myrini                    | Neela ; Theodorus           || own H4 id space (see h4m_description.english.txt) |
+|      | Wilfrey                   | Torosar ; Cyra              || own H4 id space (see h4m_description.english.txt) |
+|      | Sarakin                   | Fafner ; Aine               || own H4 id space (see h4m_description.english.txt) |
+|      | Kalindra                  | Rissa                       || own H4 id space (see h4m_description.english.txt) |
+|      | Mandigal                  | Iona                        || own H4 id space (see h4m_description.english.txt) |
 
    Necromancer heroes (H2) <-> Necropolis heroes (H3):
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Zom                       | Straker ; Septienna         |             |
-|      | Darlana                   | Vokial ; Aislinn            |             |
-|      | Zam                       | Moandor ; Nimbus            |             |
-|      | Ranloo                    | Charna ; Thant              |             |
-|      | Charity                   | Tamika ; Xsi                |             |
-|      | Rialdo                    | Isra ; Vidomina             |             |
-|      | Roxana                    | Clavius ; Nagash            |             |
-|      | Sandro                    | Sandro                      |             |
-|      | Celia                     | Galthran                    |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Zom                       | Straker ; Septienna         || own H4 id space (see h4m_description.english.txt) |
+|      | Darlana                   | Vokial ; Aislinn            || own H4 id space (see h4m_description.english.txt) |
+|      | Zam                       | Moandor ; Nimbus            || own H4 id space (see h4m_description.english.txt) |
+|      | Ranloo                    | Charna ; Thant              || own H4 id space (see h4m_description.english.txt) |
+|      | Charity                   | Tamika ; Xsi                || own H4 id space (see h4m_description.english.txt) |
+|      | Rialdo                    | Isra ; Vidomina             || own H4 id space (see h4m_description.english.txt) |
+|      | Roxana                    | Clavius ; Nagash            || own H4 id space (see h4m_description.english.txt) |
+|      | Sandro                    | Sandro                      || own H4 id space (see h4m_description.english.txt) |
+|      | Celia                     | Galthran                    || own H4 id space (see h4m_description.english.txt) |
 
    Campaign and expansion heroes (H2) <-> Heroes III counterparts:
 
-| Tier | H2                        | H3                          | HOMMOE hero |
-|------|---------------------------|-----------------------------|-------------|
-|      | Roland                    | Roland                      |             |
-|      | Lord Corlagon             | UNDEFINE                    |             |
-|      | Sister Eliza              | UNDEFINE                    |             |
-|      | Archibald                 | UNDEFINE                    |             |
-|      | Lord Halton               | UNDEFINE                    |             |
-|      | Brother Brax              | UNDEFINE                    |             |
-|      | Solmyr                    | Solmyr                      |             |
-|      | Dainwin                   | UNDEFINE                    |             |
-|      | Mog                       | UNDEFINE                    |             |
-|      | Uncle Ivan                | UNDEFINE                    |             |
-|      | Joseph                    | UNDEFINE                    |             |
-|      | Gallavant                 | UNDEFINE                    |             |
-|      | Elderian                  | UNDEFINE                    |             |
-|      | Ceallach                  | UNDEFINE                    |             |
-|      | Drakonia                  | UNDEFINE                    |             |
-|      | Martine                   | UNDEFINE                    |             |
-|      | Jarkonas                  | UNDEFINE                    |             |
+| Tier | H2                        | H3                          | HOMMOE hero| own H4 id space (see h4m_description.english.txt) |
+|------|---------------------------|-----------------------------|-------------|----------------------|
+|      | Roland                    | Roland                      || own H4 id space (see h4m_description.english.txt) |
+|      | Lord Corlagon             | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Sister Eliza              | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Archibald                 | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Lord Halton               | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Brother Brax              | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Solmyr                    | Solmyr                      || own H4 id space (see h4m_description.english.txt) |
+|      | Dainwin                   | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Mog                       | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Uncle Ivan                | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Joseph                    | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Gallavant                 | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Elderian                  | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Ceallach                  | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Drakonia                  | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Martine                   | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
+|      | Jarkonas                  | UNDEFINE                    || own H4 id space (see h4m_description.english.txt) |
 
 ████████████████████████████████████████████████████████████████████████
 ██                            Artifacts                             ██
@@ -1196,46 +1187,46 @@ quest messages, garrison canTake, event players flags).
    the ADVENTURE_ARTIFACTS object group starts at Arcane Necklace,
    id 9).
 
-|  H3M id      |  H3M artifact                        |  FH2M id      |  FH2M artifact              |  HOMMOE (.map)                                                                                                                                                                                                                                                |
-|--------------|--------------------------------------|---------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|  0           |  Spell Book                          |  82           |  Magic Book                 |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  1           |  Spell Scroll                        |  87           |  Spell Scroll               |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  4           |  Ballista                            |  22           |  Ballista                   |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  5           |  Ammo Cart                           |  69           |  Ammo Cart                  |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  91          |  Golden Bow                          |  64           |  Golden Bow                 |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  97          |  Necklace of Swiftness               |  35           |  Traveler's Boots           |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  98          |  Boots of Speed                      |  40           |  True Compass               |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  105         |  Pendant of Free Will                |  57           |  Pendant of Free Will       |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  109         |  Everflowing Crystal Cloak           |  77           |  Endless Pouch of Crystal   |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  110         |  Ring of Infinite Gems               |  74           |  Endless Pouch of Gems      |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  111         |  Everpouring Vial of Mercury         |  73           |  Endless Vial of Mercury    |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  112         |  Inexhaustible Cart of Ore           |  76           |  Endless Cart of Ore        |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  113         |  Eversmoking Ring of Sulfur          |  72           |  Endless Pouch of Sulfur    |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  114         |  Inexhaustible Cart of Lumber        |  75           |  Endless Cord of Wood       |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  115         |  Endless Sack of Gold                |  31           |  Endless Sack of Gold       |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  116         |  Endless Bag of Gold                 |  32           |  Endless Bag of Gold        |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  117         |  Endless Purse of Gold               |  33           |  Endless Purse of Gold      |  random-item (no exact OE match)                                                                                                                                                                                                                              |
-|  10          |  Ogre's Club of Havoc                |               |                             |                               Ogre’s Club of Havoc                                                                                                                                                                                                            |
-|  22          |  Crown of the Supreme Magi           |               |                             |                               Crown of the Supreme Magi                                                                                                                                                                                                       |
-|  28          |  Tunic of the Cyclops King           |               |                             |                               Tunic of the Cyclops King                                                                                                                                                                                                       |
-|  31          |  Armor of Wonder                     |               |                             |                               Armor of Wonder                                                                                                                                                                                                                 |
-|  32          |  Sandals of the Saint                |               |                             |                               Sandals of the Saint                                                                                                                                                                                                            |
-|  34          |  Lion's Shield of Courage            |               |                             |                               Lion’s Shield of Courage                                                                                                                                                                                                        |
-|  35          |  Sword of Judgement                  |               |                             |                               Sword of Judgement                                                                                                                                                                                                              |
-|  36          |  Helm of Heavenly Enlightenment      |               |                             |                               Helm of Heavenly Enlightenment                                                                                                                                                                                                  |
-|  38          |  Red Dragon Flame Tongue             |               |                             |                               Red Dragon Flame Tongue                                                                                                                                                                                                         |
-|  39          |  Dragon Scale Shield                 |               |                             |                               Dragon Scale Shield                                                                                                                                                                                                             |
-|  40          |  Dragon Scale Armor                  |               |                             |                               Dragon Scale Armor                                                                                                                                                                                                              |
-|  41          |  Dragonbone Greaves                  |               |                             |                               Dragonbone Greaves                                                                                                                                                                                                              |
-|  42          |  Dragon Wing Tabard                  |               |                             |                               Dragon Wing Tabard                                                                                                                                                                                                              |
-|  44          |  Crown of Dragontooth                |               |                             |                               Crown of Dragontooth                                                                                                                                                                                                            |
-|  53          |  Spyglass                            |               |                             |                               Spyglass                                                                                                                                                                                                                        |
-|  68          |  Ambassador's Sash                   |               |                             |                               Ambassador’s Sash                                                                                                                                                                                                               |
-|  95          |  Ring of Life                        |               |                             |                               Ring of Life                                                                                                                                                                                                                    |
-|  124         |  Spellbinder's Hat                   |               |                             |                               Spellbinder’s Hat                                                                                                                                                                                                               |
-|  125         |  Shackles of War                     |               |                             |                               Shackles of War                                                                                                                                                                                                                 |
-|  126         |  Orb of Inhibition                   |               |                             |                               Orb of Inhibition                                                                                                                                                                                                               |
-|              |                                      |               |                             | OE column: exact Core.zip name match (sid in oe_object_correspondence.json artifact_equivalents); other H3 artifacts fall back to "random-item" + a propRandomItems rarity row (see the paragraph below) - list in core_zip_not_converted.english.txt           |
+|  H3M id      |  H3M artifact                        |  FH2M id      |  FH2M artifact              |  HOMMOE (.map)| own H4 id space (see h4m_description.english.txt) |
+|--------------|--------------------------------------|---------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+|  0           |  Spell Book                          |  82           |  Magic Book                 |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  1           |  Spell Scroll                        |  87           |  Spell Scroll               |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  4           |  Ballista                            |  22           |  Ballista                   |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  5           |  Ammo Cart                           |  69           |  Ammo Cart                  |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  91          |  Golden Bow                          |  64           |  Golden Bow                 |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  97          |  Necklace of Swiftness               |  35           |  Traveler's Boots           |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  98          |  Boots of Speed                      |  40           |  True Compass               |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  105         |  Pendant of Free Will                |  57           |  Pendant of Free Will       |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  109         |  Everflowing Crystal Cloak           |  77           |  Endless Pouch of Crystal   |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  110         |  Ring of Infinite Gems               |  74           |  Endless Pouch of Gems      |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  111         |  Everpouring Vial of Mercury         |  73           |  Endless Vial of Mercury    |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  112         |  Inexhaustible Cart of Ore           |  76           |  Endless Cart of Ore        |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  113         |  Eversmoking Ring of Sulfur          |  72           |  Endless Pouch of Sulfur    |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  114         |  Inexhaustible Cart of Lumber        |  75           |  Endless Cord of Wood       |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  115         |  Endless Sack of Gold                |  31           |  Endless Sack of Gold       |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  116         |  Endless Bag of Gold                 |  32           |  Endless Bag of Gold        |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  117         |  Endless Purse of Gold               |  33           |  Endless Purse of Gold      |  random-item (no exact OE match)| own H4 id space (see h4m_description.english.txt) |
+|  10          |  Ogre's Club of Havoc                |               |                             |                               Ogre’s Club of Havoc| own H4 id space (see h4m_description.english.txt) |
+|  22          |  Crown of the Supreme Magi           |               |                             |                               Crown of the Supreme Magi| own H4 id space (see h4m_description.english.txt) |
+|  28          |  Tunic of the Cyclops King           |               |                             |                               Tunic of the Cyclops King| own H4 id space (see h4m_description.english.txt) |
+|  31          |  Armor of Wonder                     |               |                             |                               Armor of Wonder| own H4 id space (see h4m_description.english.txt) |
+|  32          |  Sandals of the Saint                |               |                             |                               Sandals of the Saint| own H4 id space (see h4m_description.english.txt) |
+|  34          |  Lion's Shield of Courage            |               |                             |                               Lion’s Shield of Courage| own H4 id space (see h4m_description.english.txt) |
+|  35          |  Sword of Judgement                  |               |                             |                               Sword of Judgement| own H4 id space (see h4m_description.english.txt) |
+|  36          |  Helm of Heavenly Enlightenment      |               |                             |                               Helm of Heavenly Enlightenment| own H4 id space (see h4m_description.english.txt) |
+|  38          |  Red Dragon Flame Tongue             |               |                             |                               Red Dragon Flame Tongue| own H4 id space (see h4m_description.english.txt) |
+|  39          |  Dragon Scale Shield                 |               |                             |                               Dragon Scale Shield| own H4 id space (see h4m_description.english.txt) |
+|  40          |  Dragon Scale Armor                  |               |                             |                               Dragon Scale Armor| own H4 id space (see h4m_description.english.txt) |
+|  41          |  Dragonbone Greaves                  |               |                             |                               Dragonbone Greaves| own H4 id space (see h4m_description.english.txt) |
+|  42          |  Dragon Wing Tabard                  |               |                             |                               Dragon Wing Tabard| own H4 id space (see h4m_description.english.txt) |
+|  44          |  Crown of Dragontooth                |               |                             |                               Crown of Dragontooth| own H4 id space (see h4m_description.english.txt) |
+|  53          |  Spyglass                            |               |                             |                               Spyglass| own H4 id space (see h4m_description.english.txt) |
+|  68          |  Ambassador's Sash                   |               |                             |                               Ambassador’s Sash| own H4 id space (see h4m_description.english.txt) |
+|  95          |  Ring of Life                        |               |                             |                               Ring of Life| own H4 id space (see h4m_description.english.txt) |
+|  124         |  Spellbinder's Hat                   |               |                             |                               Spellbinder’s Hat| own H4 id space (see h4m_description.english.txt) |
+|  125         |  Shackles of War                     |               |                             |                               Shackles of War| own H4 id space (see h4m_description.english.txt) |
+|  126         |  Orb of Inhibition                   |               |                             |                               Orb of Inhibition| own H4 id space (see h4m_description.english.txt) |
+|              |                                      |               |                             | OE column: exact Core.zip name match (sid in oe_object_correspondence.json artifact_equivalents); other H3 artifacts fall back to "random-item" + a propRandomItems rarity row (see the paragraph below) - list in core_zip_not_converted.english.txt| own H4 id space (see h4m_description.english.txt) |
 
    Rarity mapping (H3 random-artifact classes and the rarity class of
    unmatched specific artifacts -> OE ERarity bin in propRandomItems):
@@ -1287,38 +1278,38 @@ quest messages, garrison canTake, event players flags).
    starting at 0 with Summon Boat) and from the fh2m files (fheroes2
    Spell enumeration, starting at 1 with Fireball).
 
-| H3M id | H3M spell           | FH2M id | FH2M spell           | HOMMOE (.map)                                                                                                    |
-|--------|----------------------|---------|------------------------|------------------------------------------------------------------------------------------------------------------|
-| 0      | Summon Boat         | 56      | Summon Boat          |                                                                                                                  |
-| 2      | Visions             | 60      | Visions               |                                                                                                                  |
-| 3      | View Earth          | 49      | View Mines           |                                                                                                                  |
-| 5      | View Air            | 53      | View Heroes          |                                                                                                                  |
-| 8      | Dimension Door      | 57      | Dimension Door        |                                                                                                                  |
-| 9      | Town Portal         | 59      | Town Portal           |                                                                                                                  |
-| 14     | Earthquake          | 48      | Earthquake            |                                                                                                                  |
-| 15     | Magic Arrow         | 26      | Magic Arrow           |                                                                                                                  |
-| 17     | Lightning Bolt      | 3       | Lightning Bolt        |                                                                                                                  |
-| 19     | Chain Lightning     | 4       | Chain Lightning       |                                                                                                                  |
-| 21     | Fireball            | 1       | Fireball              |                                                                                                                  |
-| 23     | Meteor Shower       | 30      | Meteor Shower         |                                                                                                                  |
-| 24     | Death Ripple        | 36      | Death Ripple          |                                                                                                                  |
-| 26     | Armageddon          | 28      | Armageddon            |                                                                                                                  |
-| 27     | Shield              | 42      | Shield                |                                                                                                                  |
-| 34     | Anti Magic          | 23      | Anti Magic            |                                                                                                                  |
-| 35     | Dispel              | 24      | Dispel                |                                                                                                                  |
-| 37     | Cure                | 6       | Cure                  |                                                                                                                  |
-| 39     | Animate Dead        | 40      | Animate Dead          |                                                                                                                  |
-| 41     | Bless               | 15      | Bless                 |                                                                                                                  |
-| 42     | Curse               | 19      | Curse                 |                                                                                                                  |
-| 43     | Bloodlust           | 39      | Bloodlust              |                                                                                                                  |
-| 46     | Stone Skin          | 17      | Stoneskin             |                                                                                                                  |
-| 47     | Disrupting Ray      | 35      | Disrupting Ray         |                                                                                                                  |
-| 53     | Haste               | 10      | Haste                 |                                                                                                                  |
-| 54     | Slow                | 12      | Slow                  |                                                                                                                  |
-| 60     | Hypnotize           | 32      | Hypnotize             |                                                                                                                  |
-| 62     | Blind               | 14      | Blind                 |                                                                                                                  |
-| 63     | Teleport            | 5       | Teleport              |                                                                                                                  |
-|          |                        |           |                          | OE spell sids (reference src/data/spells.json, e.g. "space_1_magic_early_start"); no H2/H3 id correspondence yet |
+| H3M id | H3M spell           | FH2M id | FH2M spell           | HOMMOE (.map)| own H4 id space (see h4m_description.english.txt) |
+|--------|----------------------|---------|------------------------|------------------------------------------------------------------------------------------------------------------|----------------------|
+| 0      | Summon Boat         | 56      | Summon Boat          || own H4 id space (see h4m_description.english.txt) |
+| 2      | Visions             | 60      | Visions               || own H4 id space (see h4m_description.english.txt) |
+| 3      | View Earth          | 49      | View Mines           || own H4 id space (see h4m_description.english.txt) |
+| 5      | View Air            | 53      | View Heroes          || own H4 id space (see h4m_description.english.txt) |
+| 8      | Dimension Door      | 57      | Dimension Door        || own H4 id space (see h4m_description.english.txt) |
+| 9      | Town Portal         | 59      | Town Portal           || own H4 id space (see h4m_description.english.txt) |
+| 14     | Earthquake          | 48      | Earthquake            || own H4 id space (see h4m_description.english.txt) |
+| 15     | Magic Arrow         | 26      | Magic Arrow           || own H4 id space (see h4m_description.english.txt) |
+| 17     | Lightning Bolt      | 3       | Lightning Bolt        || own H4 id space (see h4m_description.english.txt) |
+| 19     | Chain Lightning     | 4       | Chain Lightning       || own H4 id space (see h4m_description.english.txt) |
+| 21     | Fireball            | 1       | Fireball              || own H4 id space (see h4m_description.english.txt) |
+| 23     | Meteor Shower       | 30      | Meteor Shower         || own H4 id space (see h4m_description.english.txt) |
+| 24     | Death Ripple        | 36      | Death Ripple          || own H4 id space (see h4m_description.english.txt) |
+| 26     | Armageddon          | 28      | Armageddon            || own H4 id space (see h4m_description.english.txt) |
+| 27     | Shield              | 42      | Shield                || own H4 id space (see h4m_description.english.txt) |
+| 34     | Anti Magic          | 23      | Anti Magic            || own H4 id space (see h4m_description.english.txt) |
+| 35     | Dispel              | 24      | Dispel                || own H4 id space (see h4m_description.english.txt) |
+| 37     | Cure                | 6       | Cure                  || own H4 id space (see h4m_description.english.txt) |
+| 39     | Animate Dead        | 40      | Animate Dead          || own H4 id space (see h4m_description.english.txt) |
+| 41     | Bless               | 15      | Bless                 || own H4 id space (see h4m_description.english.txt) |
+| 42     | Curse               | 19      | Curse                 || own H4 id space (see h4m_description.english.txt) |
+| 43     | Bloodlust           | 39      | Bloodlust              || own H4 id space (see h4m_description.english.txt) |
+| 46     | Stone Skin          | 17      | Stoneskin             || own H4 id space (see h4m_description.english.txt) |
+| 47     | Disrupting Ray      | 35      | Disrupting Ray         || own H4 id space (see h4m_description.english.txt) |
+| 53     | Haste               | 10      | Haste                 || own H4 id space (see h4m_description.english.txt) |
+| 54     | Slow                | 12      | Slow                  || own H4 id space (see h4m_description.english.txt) |
+| 60     | Hypnotize           | 32      | Hypnotize             || own H4 id space (see h4m_description.english.txt) |
+| 62     | Blind               | 14      | Blind                 || own H4 id space (see h4m_description.english.txt) |
+| 63     | Teleport            | 5       | Teleport              || own H4 id space (see h4m_description.english.txt) |
+|          |                        |           |                          | OE spell sids (reference src/data/spells.json, e.g. "space_1_magic_early_start"); no H2/H3 id correspondence yet| own H4 id space (see h4m_description.english.txt) |
 
    H3M spells with no Heroes II equivalent (UNDEFINE): Scuttle
    Boat, Disguise, Fly, Water Walk, Quicksand, Land Mine, Force
@@ -1352,22 +1343,22 @@ quest messages, garrison canTake, event players flags).
    with Pathfinding). Levels are identical in both games (1 Basic,
    2 Advanced, 3 Expert).
 
-| H3M id | H3M skill     | FH2M id | FH2M skill   | HOMMOE (.map)                                                                                                                                                                   |
-|--------|---------------|---------|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 0      | Pathfinding   | 1       | Pathfinding   |                                                                                                                                                                                 |
-| 1      | Archery       | 2       | Archery       |                                                                                                                                                                                 |
-| 2      | Logistics     | 3       | Logistics     | Logistics                                                                                                                                                                       |
-| 3      | Scouting      | 4       | Scouting      | Scouting                                                                                                                                                                        |
-| 4      | Diplomacy     | 5       | Diplomacy     | Diplomacy                                                                                                                                                                       |
-| 6      | Leadership    | 7       | Leadership    | Leadership                                                                                                                                                                      |
-| 7      | Wisdom        | 8       | Wisdom        | Wisdom                                                                                                                                                                          |
-| 8      | Mysticism     | 9       | Mysticism     |                                                                                                                                                                                 |
-| 9      | Luck          | 10      | Luck          | Luck                                                                                                                                                                            |
-| 10     | Ballistics    | 11      | Ballistics    |                                                                                                                                                                                 |
-| 11     | Eagle Eye     | 12      | Eagle Eye     |                                                                                                                                                                                 |
-| 12     | Necromancy    | 13      | Necromancy    | Necromancy                                                                                                                                                                      |
-| 13     | Estates       | 14      | Estates      | Economy                                                                                                                                                                         |
-|          |                 |           |                 | OE column: exact Core.zip name match (skill_equivalents in oe_object_correspondence.json); H3 skills without an OE counterpart are listed in core_zip_not_converted.english.txt |
+| H3M id | H3M skill     | FH2M id | FH2M skill   | HOMMOE (.map)| own H4 id space (see h4m_description.english.txt) |
+|--------|---------------|---------|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| 0      | Pathfinding   | 1       | Pathfinding   || own H4 id space (see h4m_description.english.txt) |
+| 1      | Archery       | 2       | Archery       || own H4 id space (see h4m_description.english.txt) |
+| 2      | Logistics     | 3       | Logistics     | Logistics| own H4 id space (see h4m_description.english.txt) |
+| 3      | Scouting      | 4       | Scouting      | Scouting| own H4 id space (see h4m_description.english.txt) |
+| 4      | Diplomacy     | 5       | Diplomacy     | Diplomacy| own H4 id space (see h4m_description.english.txt) |
+| 6      | Leadership    | 7       | Leadership    | Leadership| own H4 id space (see h4m_description.english.txt) |
+| 7      | Wisdom        | 8       | Wisdom        | Wisdom| own H4 id space (see h4m_description.english.txt) |
+| 8      | Mysticism     | 9       | Mysticism     || own H4 id space (see h4m_description.english.txt) |
+| 9      | Luck          | 10      | Luck          | Luck| own H4 id space (see h4m_description.english.txt) |
+| 10     | Ballistics    | 11      | Ballistics    || own H4 id space (see h4m_description.english.txt) |
+| 11     | Eagle Eye     | 12      | Eagle Eye     || own H4 id space (see h4m_description.english.txt) |
+| 12     | Necromancy    | 13      | Necromancy    | Necromancy| own H4 id space (see h4m_description.english.txt) |
+| 13     | Estates       | 14      | Estates      | Economy| own H4 id space (see h4m_description.english.txt) |
+|          |                 |           |                 | OE column: exact Core.zip name match (skill_equivalents in oe_object_correspondence.json); H3 skills without an OE counterpart are listed in core_zip_not_converted.english.txt| own H4 id space (see h4m_description.english.txt) |
 
    H3M secondary skills with no Heroes II equivalent (Navigation,
    Fire/Air/Water/Earth Magic, Scholar, Tactics, Artillery,
@@ -1456,15 +1447,15 @@ Per-tile layers
 Resources
 ----------------------------------------------------------------
 
-| JSON unified (FH2M order) | H3M resource subtype | HOMMOE resource sid (resource_* objects, GiveRes) |
-|---------------------------|----------------------|---------------------------------------------------|
-| "wood"                    | 0                    | "wood"                                            |
-| "mercury"                 | 1                    | "mercury"                                         |
-| "ore"                     | 2                    | "ore"                                             |
-| "sulfur"                  | 3                    | "dust"                                            |
-| "crystal"                 | 4                    | "crystals"                                        |
-| "gems"                    | 5                    | "gemstones"                                      |
-| "gold"                    | 6                    | "gold"                                            |
+| JSON unified (FH2M order) | H3M resource subtype | HOMMOE resource sid (resource_* objects, GiveRes)| H4C (.h4c) |
+|---------------------------|----------------------|---------------------------------------------------|----------------------|
+| "wood"                    | 0                    | "wood"| own H4 id space (see h4m_description.english.txt) |
+| "mercury"                 | 1                    | "mercury"| own H4 id space (see h4m_description.english.txt) |
+| "ore"                     | 2                    | "ore"| own H4 id space (see h4m_description.english.txt) |
+| "sulfur"                  | 3                    | "dust"| own H4 id space (see h4m_description.english.txt) |
+| "crystal"                 | 4                    | "crystals"| own H4 id space (see h4m_description.english.txt) |
+| "gems"                    | 5                    | "gemstones"| own H4 id space (see h4m_description.english.txt) |
+| "gold"                    | 6                    | "gold"| own H4 id space (see h4m_description.english.txt) |
 
    (BASIC_RESOURCE_IDS in the reference's src/lib/resources.ts.)
 
@@ -1493,61 +1484,17 @@ Objects
    propPortals, propCities, propSpawns, propHeroes, propEntities, ...).
    Grid: node is flat row-major, x = node % sizeX, z = node // sizeX.
 
-Heroes IV (.h4c) specifics
-================================================================
+Heroes IV (.h4c) notes
+----------------------------------------------------------------
 
-   H4 support lives on the vibe-H4-conversion branch. Sources:
-   docs/specs/h4m_description.english.txt (binary layout, reverse-
-   engineered from evilHazzarD/ReHoMM4 h4/src/random_map/, tishonator's
-   homm4-random-map-generator and demen1n/h4r), src/h4decoder.py, and
-   the real maps in input/*.h4c.
-
-   Container layout: 10-byte magic "H4CAMPAIGN", u32 LE container
-   version (22 observed), 1 reserved byte, then a single gzip stream
-   of the map body. The body is, in order: the scenario rules header,
-   the object list, the tile records and the heightmap.
-
-   Unified fields filled from the H4 rules header: name/description
-   from title/description, creatorNotes from the editor notes (format
-   >= 27), difficulty from the difficulty byte (0-4 -> Easy..
-   Impossible), mapSize from the size (square: 76/152/228/304),
-   hasUnderground from levels > 1, players/playerDetails/teams as
-   described in the Player colors section above. victoryCondition /
-   lossCondition default to defeatEveryone / loseEverything (the H4
-   texts are kept in sourceText); rumors and dailyEvents are empty (H4
-   global events live in the rules middle, kept raw as
-   rules.middle_raw).
-
-   Terrain: the H4 map is a diamond of size x size rows (row r has
-   width 2*(1+min(r, size-1-r))), stored level-major. H4 terrain names
-   (h4decoder.TERRAINS, index -> unified terrain via
-   H4_TO_UNIFIED_TERRAINS in unified.py):
-
-| H4 index | H4 terrain      | JSON unified  | H4 index | H4 terrain      | JSON unified  |
-|----------|-----------------|---------------|----------|-----------------|---------------|
-| 0        | water           | "Water"       | 10       | lava_river      | "Water"       |
-| 1        | grass           | "Grass"       | 11       | ice_river       | "Water"       |
-| 2        | rough           | "Desert"      | 12       | magic_all       | "Grass"       |
-| 3        | swamp           | "Swamp"       | 13       | magic_life      | "Grass"       |
-| 4        | volcanic        | "Lava"        | 14       | magic_order     | "Grass"       |
-| 5        | snow            | "Snow"        | 15       | magic_death     | "Grass"       |
-| 6        | sand            | "Beach"       | 16       | magic_chaos     | "Grass"       |
-| 7        | dirt            | "Dirt"        | 17       | magic_nature    | "Grass"       |
-| 8        | subterranean    | "Subterranean"| 18       | special_combat  | "Rock"        |
-| 9        | river           | "Water"       |          |                 |               |
-
-   Roads: H4 road byte 0-3 (none/gravel/dirt/cobblestone, h4decoder.ROADS)
-   is kept as sourceRoad; the unified terrain names come from the tile
-   above, rivers included as "Water".
-
-   Objects: each .h4c object carries a model string, three kind records
-   (id + name; kind[0] is the object type) and a type-specific body.
-   The unified group is data-driven from data/h4_object_correspondence.json
-   (H4 kind -> unified group, e.g. town -> KINGDOM_TOWNS, mine ->
-   ADVENTURE_MINES, army -> MONSTERS; unknown kinds fall back to
-   UNDEFINED_<kind>). Unified object entries from H4 sources carry the
-   extra fields sourceKind, sourceModel, sourceRaw (raw body hex, the
-   round-trip source of truth) and, when the body decodes
-   (h4decoder.decode_object_body), ownerName (H4 color name or
-   "Neutral" for owner 6), creatures, hero, garrison, town, artifact
-   and strength.
+   The tables above carry an "H4C (.h4c)" column with the Heroes IV
+   equivalent of each unified value (UNDEFINE = no direct equivalent;
+   an empty cell = not known yet). Structures without a table row:
+   the .h4c container is "H4CAMPAIGN" + u32 LE version + reserved
+   byte + one gzip stream of the body (rules header, object list,
+   tiles, heightmap - full layout in h4m_description.english.txt).
+   H4 global events/quests live in the rules middle and are kept raw
+   (rules.middle_raw); per-object bodies are decoded by
+   h4decoder.decode_object_body and the raw hex is kept as sourceRaw.
+   H4 uses its own id spaces for creatures, heroes, artifacts, spells,
+   secondary skills and resources (see the h4m spec).
