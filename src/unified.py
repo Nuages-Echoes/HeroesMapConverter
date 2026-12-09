@@ -12,6 +12,7 @@ normalized terrain grid. Game-specific structures without a common
 representation are dropped (see the description document).
 """
 
+import os
 import random as _random
 import struct
 import uuid as _uuid
@@ -3711,24 +3712,60 @@ def convert_h4_to_unified(map_data):
         levels.append(OrderedDict([("grid", grid)]))
     unified["terrain"] = OrderedDict([("levels", levels)])
 
-    # Objects: kept per tile (fh2m-style) with the h4 model/type names;
-    # the raw body hex is carried along until the per-type body parsers
-    # land (integration plan step 4).
+    # Objects: kept per tile (fh2m-style). The group comes from
+    # data/h4_object_correspondence.json; gameplay fields (owner, garrison,
+    # hero, strength, ...) come from the structured body decoding in
+    # h4decoder.decode_object_body; the raw body hex is carried along for
+    # byte-faithful round-trips.
+    from h4decoder import decode_object_body
+    h4_corr = _h4_object_correspondence()
     tiles_out = OrderedDict()
     for obj_index, obj in enumerate(map_data.get("objects", [])):
         key = "{}_{}_{}".format(obj.get("column", 0), obj.get("row", 0), obj.get("level", 0))
         kind_name = obj["kinds"][0]["name"] if obj.get("kinds") else ("army" if obj.get("army") else "")
+        group = h4_corr.get(kind_name, "UNDEFINED_" + (kind_name or "unknown"))
         entry = OrderedDict([
             ("id", obj_index),
-            ("group", kind_name or "unknown"),
+            ("group", group),
             ("index", 0),
+            ("sourceKind", kind_name),
             ("sourceModel", obj.get("model", "")),
             ("sourceRaw", obj.get("raw", "")),
         ])
+        try:
+            body = decode_object_body(obj)
+        except Exception:
+            body = {}
+        if body.get("owner") is not None and body["owner"] < len(H4_PLAYER_COLORS):
+            entry["ownerName"] = H4_PLAYER_COLORS[body["owner"]]
+        elif body.get("owner") == 6:
+            entry["ownerName"] = "Neutral"
+        for field in ("creatures", "hero", "garrison", "town", "artifact", "strength"):
+            if body.get(field) is not None:
+                entry[field] = body[field]
         tiles_out.setdefault(key, []).append(entry)
     unified["objects"] = OrderedDict([("tiles", tiles_out)])
 
     return unified
+
+
+_H4_OBJECT_CORRESPONDENCE = None
+
+
+def _h4_object_correspondence():
+    """Load data/h4_object_correspondence.json once (h4 kind -> unified group)."""
+    global _H4_OBJECT_CORRESPONDENCE
+    if _H4_OBJECT_CORRESPONDENCE is None:
+        import json as _json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "..", "data", "h4_object_correspondence.json")
+        with open(path, "r", encoding="utf-8") as f:
+            table = _json.load(f)
+        merged = dict(table.get("kinds", {}))
+        if table.get("army"):
+            merged["army"] = table["army"]
+        _H4_OBJECT_CORRESPONDENCE = merged
+    return _H4_OBJECT_CORRESPONDENCE
 
 
 def convert_to_unified(map_data, source_game):

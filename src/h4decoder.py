@@ -880,3 +880,216 @@ def write_h4m(data, path):
     packed += gzip.compress(bytes(w), compresslevel=9, mtime=0)
     with open(path, "wb") as f:
         f.write(packed)
+
+
+# ---------------------------------------------------------------- structured bodies
+# Structured decoding of the object bodies that carry gameplay data
+# (owners, garrisons, heroes, monsters, artifacts). Types not listed here
+# keep only their raw hex. Layouts follow tishonator's h4objects.py.
+
+def _read_army_structured(r):
+    r.zero("army")
+    creatures = []
+    hero = None
+    for _ in range(7):
+        slot = r.u8()
+        if slot == 0xFF:
+            continue
+        if slot == 0:
+            v = r.u16()
+            if v > 1:
+                raise ValueError(f"creature stack version {v}")
+            creature_type, count = struct.unpack("<hh", r.take(4))
+            if v >= 1:
+                _artifact_list(r)
+            creatures.append({"creature": creature_type, "count": count})
+        elif slot == 1:
+            hero = _read_hero_structured(r)
+        else:
+            raise ValueError(f"army slot {slot}")
+    return {"creatures": creatures, "hero": hero}
+
+
+def _read_hero_structured(r):
+    v = r.u16()
+    if not 8 <= v <= 10:
+        raise ValueError(f"hero version {v}")
+    portrait, cls, gender, _extra, _b5 = r.take(5)
+    r.take(4 if v < 10 else 2)
+    r.take(2)
+    name = r.string()
+    biography = r.string()
+    skills = None
+    if r.u8():
+        skills = list(r.take(36))
+    _spell_set(r)
+    artifacts = []
+    for _ in range(14):
+        if r.u8():
+            artifacts.append(_artifact(r))
+    _artifact_list(r)
+    _owned_events(r, 3)
+    if v >= 9:
+        r.u8()
+    return {"version": v, "portrait": portrait, "class": cls, "gender": gender,
+            "name": name, "biography": biography, "skillsRaw": skills,
+            "artifacts": artifacts}
+
+
+def _read_map_army_structured(r):
+    v = r.u16()
+    if not 3 <= v <= 9:
+        raise ValueError(f"map army version {v}")
+    owner = r.u8()
+    army = _read_army_structured(r)
+    if v == 4 or (v >= 5 and r.u8()):
+        r.take(2)
+    if v >= 6:
+        _owned_events(r, 3)
+    for k in (7, 8, 9):
+        if v >= k:
+            r.u8()
+    army["owner"] = owner
+    return army
+
+
+def _read_town_data_structured(r):
+    v = r.u16()
+    if not 6 <= v <= 8:
+        raise ValueError(f"town data version {v}")
+    town = {"owner": r.u8()}
+    town["name"] = r.string()
+    if r.u8():
+        town["garrison"] = _read_army_structured(r)
+    if r.u8():
+        town["buildingSets"] = list(r.take(12))
+    else:
+        r.u8()
+    for _ in range(4):
+        _built_in(r)
+    _owned_timed(r)
+    _owned_triggerable(r)
+    _owned_continuous(r)
+    if v >= 7 and r.u8():
+        _skill_set(r)
+        _skill_set(r)
+    if v >= 8:
+        r.u8()
+    return town
+
+
+def decode_object_body(obj):
+    """Decode the structured fields of one parsed object's body.
+
+    Returns a dict of gameplay fields (owner, name, creatures, ...) for the
+    types that carry them; empty dict for plain/decorative types. The raw
+    hex in obj["raw"] remains the source of truth for round-tripping.
+    """
+    raw = bytes.fromhex(obj.get("raw", ""))
+    r = _Reader(raw)
+    if obj.get("army"):
+        return _read_map_army_structured(r)
+    model = r.string()
+    r.zero("object type")
+    kinds = [(r.u16(), r.string()) for _ in range(3)]
+    t = kinds[0][1]
+    out = {"model": model, "kinds": [{"id": i, "name": n} for i, n in kinds]}
+    if t in ("mine", "garrison"):
+        v = r.u16()
+        owner = r.u8() if v >= 1 else 6
+        if v >= 2 and owner != 6:
+            r.u8()
+        if v >= 2:
+            for _ in range(4):
+                _built_in(r)
+        _owned_continuous(r)
+        _owned_timed(r)
+        _owned_triggerable(r)
+        garrison = None
+        if v >= 2 and r.u8():
+            garrison = _read_army_structured(r)
+        out["owner"] = owner
+        if garrison:
+            out["garrison"] = garrison
+    elif t == "abandoned_mine":
+        v = r.u16()
+        if v >= 1:
+            for _ in range(4):
+                _built_in(r)
+        _owned_continuous(r)
+        _owned_timed(r)
+        _owned_triggerable(r)
+        if v >= 1 and r.u8():
+            out["garrison"] = _read_army_structured(r)
+    elif t == "prison":
+        if r.u16() >= 1:
+            out["hero"] = _read_hero_structured(r)
+    elif t == "carryover_hero":
+        v = r.u16()
+        if v >= 1:
+            out["owner"] = r.u8()
+            out["name"] = r.string()
+            if v >= 2 and r.u8():
+                r.take(2)
+            _owned_events(r, 3)
+    elif t in ("random_monster", "random_random_monster"):
+        v = r.u16()
+        if v >= 3 and r.u8():
+            r.take(2)
+        if v >= 2:
+            _owned_events(r, 3)
+        if v >= 1:
+            _random_kind(r)
+        if v >= 4:
+            strength = _i32(r)
+            if strength >= 0:
+                out["strength"] = strength
+                r.take(4)
+    elif t == "artifact":
+        if r.u16() >= 1:
+            out["artifact"] = r.u32()
+    elif t == "random_creature_dwelling":
+        v = r.u16()
+        if v >= 1:
+            out["owner"] = r.u8()
+        if v >= 2:
+            _owned_triggerable(r)
+            _random_kind(r)
+    elif t in SCRIPTABLE_TYPES:
+        v = r.u16()
+        if v >= 1:
+            out["owner"] = r.u8()
+        if v >= 2:
+            _owned_triggerable(r)
+    elif t in ("quest_gate", "quest_guard", "seers_hut"):
+        v = r.u16()
+        if v:
+            for _ in range(4):
+                r.string()
+            _script(r)
+            _versioned_boolean(r)
+            if t == "quest_guard":
+                r.string()
+                if v >= 2:
+                    _script(r)
+            elif t == "seers_hut":
+                r.string()
+                if v >= 2:
+                    _script(r)
+                r.string()
+                if v < 2:
+                    _script(r)
+    elif t == "random_town":
+        if r.u16() != 7:
+            raise ValueError("random town version")
+        _random_kind(r)
+        out["town"] = _read_town_data_structured(r)
+    elif t == "town":
+        if r.u16() != 4:
+            raise ValueError("town version")
+        _spell_set(r)
+        _spell_set(r)
+        out["town"] = _read_town_data_structured(r)
+    else:
+        _object_body(r, t)
+    return out
