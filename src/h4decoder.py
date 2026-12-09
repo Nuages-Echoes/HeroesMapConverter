@@ -824,7 +824,10 @@ def write_h4m(data, path):
     rules = data["rules"]
     w = bytearray()
     version = rules["format"]
-    w += struct.pack("<HHH", version, rules["expansion"] if version >= 28 else 0, rules["size"])
+    w += struct.pack("<H", version)
+    if version >= 28:
+        w += struct.pack("<H", rules["expansion"])
+    w += struct.pack("<H", rules["size"])
     w.append(rules["levels"])
     w += struct.pack("<I", rules["terrain_seed"])
     w.append(len(rules["players"]))
