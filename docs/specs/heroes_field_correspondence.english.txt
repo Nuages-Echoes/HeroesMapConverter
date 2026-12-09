@@ -1,4 +1,4 @@
-Values used in the unified JSON format and their equivalents in .fh2m, .h3m and .map (Olden Era)
+Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .map (Olden Era) and .h4c (Heroes IV)
    ╔╦╦╦════════════════════════════════════════════════════════════════════╦╦╦╗
    ║║║║  Unified JSON / FH2M / H3M / .map value correspondences            ║║║║
    ╚╩╩╩════════════════════════════════════════════════════════════════════╩╩╩╝
@@ -31,6 +31,7 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
 |              | "h2map\\0")                                | identifier   |                                                  |
 | "fh2m"       | file magic "h2map\\0"                      | UNDEFINE     |                                                  |
 | "hommoe"       | UNDEFINE                                     | UNDEFINE       | gzip stream (magic 1F 8B), no inner magic string |
+| "h4c"         | UNDEFINE                                     | UNDEFINE       | UNDEFINE                                         | container magic "H4CAMPAIGN" + u32 LE version (22 observed) + gzip stream |
 
 ████████████████████████████████══════════════════════════████████████████
 ██ sourceVersion                                                          ██
@@ -43,6 +44,7 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
 | "AB"         | UNDEFINE                                   | 15 00 00 00  |                                                                                                                                                                                                |
 | "SoD"        | UNDEFINE                                   | 1C 00 00 00  |                                                                                                                                                                                                |
 | "0.72.30" etc. (observed) | UNDEFINE                                     | UNDEFINE       | varint-framed version string in the container header after the 32-hex hash; observed "0.72.30", "0.80.47", "0.82.08"; the 2-byte separator tells the block count (05 00 = 3 blocks, 0D 00 = 4) |
+| "H4 format 27" / "H4 format 29" | UNDEFINE                              | UNDEFINE       | UNDEFINE                                         | body u16 format version (27 and 29 observed; expansion u16 only present for version >= 28) |
 
 ████████████████████████████████══════════════════════════████████████
 ██ difficulty                                                             ██
@@ -55,6 +57,7 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
 | "Hard"       | 2                                           | 2            |                                                                                                                                                                                         |
 | "Expert"     | 3                                           | 3            |                                                                                                                                                                                         |
 | "Impossible" | 4                                           | 4            |                                                                                                                                                                                         |
+| (all five)   | UNDEFINE                                     | UNDEFINE       | UNDEFINE                                                                                                                 | H4 difficulty byte 0-4 maps 1:1 to the same names (1 = Normal observed as the generated-map default) |
 
 ████████████████████████████══════════════════════════████████████████
 ██ Player colors                                                          ██
@@ -76,6 +79,14 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
    computerPlayerColors, alliances[]) are stored as bit masks combining
    the values above. In H3M, each of the 8 players carries its color
    name and two booleans (Human Playable / AI Playable).
+
+   H4 (.h4c) has only 6 player colors, in this order (H4_PLAYER_COLORS
+   in unified.py): "Red", "Blue", "Green", "Orange", "Purple", "Teal".
+   The H4 player slot stores a color index (0..5), a playable-by-human
+   flag, and a 6-bit allowed-town mask (town_mask, 0x3F = any); there is
+   no separate AI flag, so a playable slot lands in humanColors and a
+   non-playable one in computerColors. H4 has no "Tan"/"Pink" (H4
+   "Green" is unified "Green", not H2 "Yellow"/H3 "Tan").
 
 ████████████████████████████════════════════════════████████████████
 ██ Races (playerDetails[].race / sourceRace)                              ██
@@ -1481,3 +1492,62 @@ Objects
    propRandomSquads, propResParams, propRewardParams, propOwners,
    propPortals, propCities, propSpawns, propHeroes, propEntities, ...).
    Grid: node is flat row-major, x = node % sizeX, z = node // sizeX.
+
+Heroes IV (.h4c) specifics
+================================================================
+
+   H4 support lives on the vibe-H4-conversion branch. Sources:
+   docs/specs/h4m_description.english.txt (binary layout, reverse-
+   engineered from evilHazzarD/ReHoMM4 h4/src/random_map/, tishonator's
+   homm4-random-map-generator and demen1n/h4r), src/h4decoder.py, and
+   the real maps in input/*.h4c.
+
+   Container layout: 10-byte magic "H4CAMPAIGN", u32 LE container
+   version (22 observed), 1 reserved byte, then a single gzip stream
+   of the map body. The body is, in order: the scenario rules header,
+   the object list, the tile records and the heightmap.
+
+   Unified fields filled from the H4 rules header: name/description
+   from title/description, creatorNotes from the editor notes (format
+   >= 27), difficulty from the difficulty byte (0-4 -> Easy..
+   Impossible), mapSize from the size (square: 76/152/228/304),
+   hasUnderground from levels > 1, players/playerDetails/teams as
+   described in the Player colors section above. victoryCondition /
+   lossCondition default to defeatEveryone / loseEverything (the H4
+   texts are kept in sourceText); rumors and dailyEvents are empty (H4
+   global events live in the rules middle, kept raw as
+   rules.middle_raw).
+
+   Terrain: the H4 map is a diamond of size x size rows (row r has
+   width 2*(1+min(r, size-1-r))), stored level-major. H4 terrain names
+   (h4decoder.TERRAINS, index -> unified terrain via
+   H4_TO_UNIFIED_TERRAINS in unified.py):
+
+| H4 index | H4 terrain      | JSON unified  | H4 index | H4 terrain      | JSON unified  |
+|----------|-----------------|---------------|----------|-----------------|---------------|
+| 0        | water           | "Water"       | 10       | lava_river      | "Water"       |
+| 1        | grass           | "Grass"       | 11       | ice_river       | "Water"       |
+| 2        | rough           | "Desert"      | 12       | magic_all       | "Grass"       |
+| 3        | swamp           | "Swamp"       | 13       | magic_life      | "Grass"       |
+| 4        | volcanic        | "Lava"        | 14       | magic_order     | "Grass"       |
+| 5        | snow            | "Snow"        | 15       | magic_death     | "Grass"       |
+| 6        | sand            | "Beach"       | 16       | magic_chaos     | "Grass"       |
+| 7        | dirt            | "Dirt"        | 17       | magic_nature    | "Grass"       |
+| 8        | subterranean    | "Subterranean"| 18       | special_combat  | "Rock"        |
+| 9        | river           | "Water"       |          |                 |               |
+
+   Roads: H4 road byte 0-3 (none/gravel/dirt/cobblestone, h4decoder.ROADS)
+   is kept as sourceRoad; the unified terrain names come from the tile
+   above, rivers included as "Water".
+
+   Objects: each .h4c object carries a model string, three kind records
+   (id + name; kind[0] is the object type) and a type-specific body.
+   The unified group is data-driven from data/h4_object_correspondence.json
+   (H4 kind -> unified group, e.g. town -> KINGDOM_TOWNS, mine ->
+   ADVENTURE_MINES, army -> MONSTERS; unknown kinds fall back to
+   UNDEFINED_<kind>). Unified object entries from H4 sources carry the
+   extra fields sourceKind, sourceModel, sourceRaw (raw body hex, the
+   round-trip source of truth) and, when the body decodes
+   (h4decoder.decode_object_body), ownerName (H4 color name or
+   "Neutral" for owner 6), creatures, hero, garrison, town, artifact
+   and strength.
