@@ -1297,6 +1297,10 @@
    "kind": "interactable",
    "sid": "fairy_ring"
   },
+  "29": {
+   "kind": "scenery",
+   "sid": "log_1"
+  },
   "30": {
    "kind": "interactable",
    "sid": "fountain"
@@ -3349,11 +3353,6 @@
    "h3Id": 27,
    "h3Name": "Eye of the Magi",
    "reason": "unmapped_template_object_id_27"
-  },
-  {
-   "h3Id": 29,
-   "h3Name": "Flotsam",
-   "reason": "flotsam_water_travel_omit"
   },
   {
    "h3Id": 32,

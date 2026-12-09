@@ -10,7 +10,7 @@ OE object mapping source: oe_object_correspondence.json
 (reference mapping + evidence-cited supplements).
 
 ------------------------------------------------------------
-1. H3 object classes with no known OE equivalent (87 remaining of 143 omitted;
+1. H3 object classes with no known OE equivalent (86 remaining of 142 omitted;
    93 Spell Scroll was since converted to a random OE scroll box)
 ------------------------------------------------------------
 
@@ -26,7 +26,6 @@ OE object mapping source: oe_object_correspondence.json
   21     Cursed Ground                      unmapped_template_object_id_21
   24     Derelict Ship                      unmapped_template_object_id_24
   26     Event                              unmapped_template_object_id_26
-  29     Flotsam                            flotsam_water_travel_omit
   36     Grail                              grail_deferred
   40     Unidentified                       unmapped_template_object_id_40
   46     Magic Plains                       unmapped_template_object_id_46
@@ -171,10 +170,6 @@ OE object mapping source: oe_object_correspondence.json
 ------------------------------------------------------------
 
   map                      dropped object type
-  4_dimensions.fh2m         h3 class 29 (Flotsam), sub 0 | fh2m ADVENTURE_WATER index 2  x21
-  4_dimensions.fh2m         h3 class 29 (Flotsam), sub 0 | fh2m LANDSCAPE_MISCELLANEOUS index 26  x7
-  4_dimensions.fh2m         h3 class 29 (Flotsam), sub 0 | fh2m LANDSCAPE_MISCELLANEOUS index 27  x1
-  4_dimensions.fh2m         h3 class 29 (Flotsam), sub 0 | fh2m LANDSCAPE_MISCELLANEOUS index 28  x3
   4_dimensions.fh2m         h3 class 52 (Mermaids), sub 0 | fh2m ADVENTURE_WATER index 10  x1
   4_dimensions.fh2m         h3 class 8 (Boat), sub 1 | fh2m ADVENTURE_WATER index 4  x12
   4_dimensions.fh2m         h3 class 82 (Sea Chest), sub 0 | fh2m ADVENTURE_WATER index 1  x56
@@ -206,7 +201,6 @@ OE object mapping source: oe_object_correspondence.json
   4_dimensions.fh2m         no h3 reference | fh2m LANDSCAPE_TOWN_BASEMENTS index 5  x9
   4_dimensions.fh2m         no h3 reference | fh2m LANDSCAPE_TOWN_BASEMENTS index 6  x4
   4_dimensions.fh2m         no h3 reference | fh2m LANDSCAPE_TOWN_BASEMENTS index 7  x5
-  5Kings1Ring.fh2m          h3 class 29 (Flotsam), sub 0 | fh2m ADVENTURE_WATER index 2  x2
   5Kings1Ring.fh2m          h3 class 59 (Ocean Bottle), sub 0 | fh2m ADVENTURE_WATER index 0  x1
   5Kings1Ring.fh2m          h3 class 86 (Shipwreck Survivor), sub 0 | fh2m ADVENTURE_WATER index 5  x2
   5Kings1Ring.fh2m          no h3 reference | fh2m ADVENTURE_ARTIFACTS index 46  x1
@@ -253,7 +247,6 @@ OE object mapping source: oe_object_correspondence.json
   Mymaptest.fh2m            no h3 reference | fh2m LANDSCAPE_FLAGS index 5  x1
   Mymaptest.fh2m            no h3 reference | fh2m LANDSCAPE_TOWN_BASEMENTS index 1  x1
   Mymaptest.fh2m            no h3 reference | fh2m LANDSCAPE_TOWN_BASEMENTS index 4  x1
-  Tetra_conflict.fh2m       h3 class 29 (Flotsam), sub 0 | fh2m ADVENTURE_WATER index 2  x56
   Tetra_conflict.fh2m       h3 class 59 (Ocean Bottle), sub 0 | fh2m ADVENTURE_WATER index 0  x1
   Tetra_conflict.fh2m       h3 class 82 (Sea Chest), sub 0 | fh2m ADVENTURE_WATER index 1  x20
   Tetra_conflict.fh2m       h3 class 86 (Shipwreck Survivor), sub 0 | fh2m ADVENTURE_WATER index 5  x5
@@ -284,7 +277,6 @@ OE object mapping source: oe_object_correspondence.json
   all for one.h3m           h3 class 10 (Keymaster Tent), sub 2 | h3m sprite AVXkey20.def  x1
   all for one.h3m           h3 class 14 (Swan Pond), sub 0 | h3m sprite AVSclvg0.def  x1
   all for one.h3m           h3 class 21 (Cursed Ground), sub 0 | h3m sprite AVXcrsd0.def  x19
-  all for one.h3m           h3 class 29 (Flotsam), sub 0 | h3m sprite AVAflot0.def  x20
   all for one.h3m           h3 class 46 (Magic Plains), sub 0 | h3m sprite AVXplns0.def  x7
   all for one.h3m           h3 class 52 (Mermaids), sub 0 | h3m sprite AVXmerm0.def  x1
   all for one.h3m           h3 class 57 (Obelisk), sub 0 | h3m sprite AvXOblB.def  x1
