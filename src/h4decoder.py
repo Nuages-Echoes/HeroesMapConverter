@@ -454,7 +454,7 @@ def _bitset(r):
 def _skip_middle(r, rules):
     """Skip the rules middle section; r.pos ends at the u32 object count."""
     version = rules["format"]
-    _global_events(r)
+    rules["global_events"] = _s_global_events(r)
     for _ in range(12):  # obelisk rewards
         r.zero("obelisk")
         has = r.u8()
@@ -1064,21 +1064,20 @@ def decode_object_body(obj):
     elif t in ("quest_gate", "quest_guard", "seers_hut"):
         v = r.u16()
         if v:
-            for _ in range(4):
-                r.string()
-            _script(r)
-            _versioned_boolean(r)
+            out["questTexts"] = [r.string() for _ in range(4)]
+            out["questScript"] = _s_script(r)
+            out["questCondition"] = _s_versioned_boolean(r)
             if t == "quest_guard":
-                r.string()
+                out["rewardText"] = r.string()
                 if v >= 2:
-                    _script(r)
+                    out["rewardScript"] = _s_script(r)
             elif t == "seers_hut":
-                r.string()
+                out["rewardText"] = r.string()
                 if v >= 2:
-                    _script(r)
-                r.string()
+                    out["rewardScript"] = _s_script(r)
+                out["questText2"] = r.string()
                 if v < 2:
-                    _script(r)
+                    out["questScript"] = _s_script(r)
     elif t == "random_town":
         if r.u16() != 7:
             raise ValueError("random town version")
@@ -1092,4 +1091,220 @@ def decode_object_body(obj):
         out["town"] = _read_town_data_structured(r)
     else:
         _object_body(r, t)
+    return out
+
+
+# ---------------------------------------------------------------- structured events/scripts
+# Same grammar as the skip parsers above, but building dicts. Used for
+# the global event lists (rules middle) and quest objects; the raw bytes
+# stay in middle_raw / sourceRaw for the round-trip.
+
+def _s_artifact(r):
+    t = r.u16()
+    if t in ARTIFACTS_WITH_SPELL:
+        return {"artifact": t, "spell": r.u16()}
+    return {"artifact": t}
+
+
+def _s_artifact_list(r):
+    return [_s_artifact(r) for _ in range(r.u16())]
+
+
+def _s_action(r, version):
+    kind = r.string()
+    a = {"action": kind}
+    if kind in ("build", "change_owner", "clear_lc_text", "clear_l_msg", "clear_vc_text",
+                "clear_v_msg", "disable_vc", "enable_vc", "lose", "win"):
+        a["player"] = r.u8()
+    elif kind == "combat":
+        a["player"] = r.u8()
+        a["army"] = _s_army(r)
+        a["win"] = _s_action(r, version)
+        a["lose"] = _s_action(r, version)
+    elif kind == "if":
+        a["condition"] = _s_boolean(r)
+        a["then"] = _s_action(r, version)
+        a["else"] = _s_action(r, version)
+    elif kind in ("dec_mana", "inc_mana", "dec_pop", "inc_pop", "give_spell"):
+        a["player"] = r.u8()
+        a["value"] = r.u16()
+    elif kind in ("dec_damage", "dec_max_hp", "dec_max_mana", "dec_speed", "inc_damage",
+                  "inc_max_hp", "inc_max_mana", "inc_speed"):
+        a["target"] = r.u8()
+        a["value"] = r.u16()
+        a["player"] = r.u8()
+    elif kind in ("dec_luck", "dec_morale", "inc_luck", "inc_morale", "inc_move", "inc_level"):
+        a["target"] = r.u8()
+        a["value"] = r.u8()
+    elif kind in ("detonate", "gosub"):
+        a["label"] = r.string()
+    elif kind == "text":
+        a["text"] = r.string()
+        if version >= 1:
+            a["then"] = _s_sequence(r, version)
+    elif kind in ("give_artifact", "rem_artifact"):
+        a["player"] = r.u8()
+        a["artifacts"] = _s_artifact_list(r)
+    elif kind in ("give_creature", "take_creature"):
+        a["player"] = r.u8()
+        a["creature"] = r.u16()
+        a["count"] = r.u16()
+    elif kind in ("give_material", "take_material"):
+        a["player"] = r.u8()
+        a["materials"] = list(r.take(28))
+    elif kind in ("give_skill", "inc_skill"):
+        a["skill"] = list(r.take(3))
+    elif kind == "inc_exp":
+        a["target"] = r.u8()
+        a["value"] = r.u32()
+    elif kind in ("no_op", "rem_event", "rem_this"):
+        pass
+    elif kind == "ask":
+        a["text"] = r.string()
+        a["yes"] = _s_action(r, version)
+        a["no"] = _s_action(r, version)
+    elif kind == "seq":
+        a["actions"] = _s_sequence(r, version)
+    elif kind == "set_bool":
+        a["name"] = r.string()
+        a["value"] = _s_boolean(r)
+    elif kind == "set_num":
+        a["name"] = r.string()
+        a["value"] = _s_numeric(r)
+    elif kind in ("set_lc_text", "set_l_msg", "set_vc_text", "set_v_msg"):
+        a["player"] = r.u8()
+        a["text"] = r.string()
+    else:
+        raise ValueError(f"unknown script action {kind!r} at {r.pos:#x}")
+    return a
+
+
+def _s_numeric(r):
+    kind = r.string()
+    n = {"numeric": kind}
+    if kind in ("/", "-", "+", "%", "*"):
+        n["left"] = _s_numeric(r)
+        n["right"] = _s_numeric(r)
+    elif kind == "neg":
+        n["value"] = _s_numeric(r)
+    elif kind == "creatures":
+        n["player"] = r.u8()
+        n["creature"] = r.u16()
+    elif kind in ("exp_level", "player", "total_creatures", "total_heroes"):
+        n["player"] = r.u8()
+    elif kind in ("mastery", "materials"):
+        n["value"] = list(r.take(2))
+    elif kind == "lit":
+        n["value"] = r.take(4).hex()
+    elif kind == "rand":
+        n["value"] = r.take(8).hex()
+    elif kind == "var":
+        n["name"] = r.string()
+    return n
+
+
+def _s_boolean(r):
+    kind = r.string()
+    b = {"boolean": kind}
+    if kind in ("and", "or"):
+        b["left"] = _s_boolean(r)
+        b["right"] = _s_boolean(r)
+    elif kind == "not":
+        b["value"] = _s_boolean(r)
+    elif kind in ("==", ">", ">=", "<", "<="):
+        b["left"] = _s_numeric(r)
+        b["right"] = _s_numeric(r)
+    elif kind in ("has_alignment", "is_alignment", "is_color"):
+        b["value"] = list(r.take(2))
+    elif kind in ("has_hero", "owns_hero", "owns_town"):
+        b["player"] = r.u8()
+        b["name"] = r.string()
+    elif kind == "give_skill?":
+        b["value"] = list(r.take(3))
+    elif kind == "has_artifact":
+        b["value"] = list(r.take(2))
+        b["artifact"] = _s_artifact(r)
+    elif kind in ("is_dead", "is_imprisoned", "var"):
+        b["name"] = r.string()
+    elif kind in ("is_computer", "is_eliminated", "is_human"):
+        b["player"] = r.u8()
+    return b
+
+
+def _s_versioned_boolean(r):
+    v = r.u16()
+    return {"version": v, "value": _s_boolean(r)}
+
+
+def _s_sequence(r, version):
+    return [_s_action(r, version) for _ in range(r.u16())]
+
+
+def _s_script(r):
+    return _s_action(r, r.u16())
+
+
+def _s_army(r):
+    r.zero("army")
+    army = {"slots": []}
+    for _ in range(7):
+        slot = r.u8()
+        if slot == 0xFF:
+            army["slots"].append(None)
+        elif slot == 0:
+            v = r.u16()
+            creature_type, count = struct.unpack("<hh", r.take(4))
+            entry = {"creature": creature_type, "count": count}
+            if v >= 1:
+                entry["artifacts"] = _s_artifact_list(r)
+            army["slots"].append(entry)
+        elif slot == 1:
+            army["slots"].append({"hero": _read_hero_structured(r)})
+        else:
+            raise ValueError(f"army slot {slot}")
+    return army
+
+
+def _s_discrete(r):
+    return {
+        "script": _s_script(r),
+        "message": r.string(),
+        "resources": list(struct.unpack("<7i", r.take(28))),
+    }
+
+
+def _s_timed_base(r):
+    e = _s_discrete(r)
+    e["name"] = r.string()
+    e["first_day"] = r.u16()
+    e["repeat_days"] = r.u16()
+    return e
+
+
+def _s_global_events(r):
+    """Parse the four global event lists into a structured dict."""
+    out = {"timed": [], "triggerable": [], "continuous": [], "placed": []}
+    for _ in range(r.u16()):
+        r.zero("timed event")
+        e = _s_timed_base(r)
+        r.take(2)
+        out["timed"].append(e)
+    for _ in range(r.u16()):
+        r.zero("triggerable event")
+        e = _s_discrete(r)
+        e["name"] = r.string()
+        out["triggerable"].append(e)
+    for _ in range(r.u16()):
+        r.zero("continuous event")
+        e = {"script": _s_script(r), "message": r.string()}
+        out["continuous"].append(e)
+    for _ in range(r.u16()):
+        v = r.u16()
+        if v > 1:
+            raise ValueError("placed event version")
+        e = _s_discrete(r)
+        if v >= 1:
+            r.take(2)
+        e["name"] = r.string()
+        out["placed"].append(e)
     return out

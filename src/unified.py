@@ -3683,7 +3683,33 @@ def convert_h4_to_unified(map_data):
     unified["lossCondition"] = loss
 
     unified["rumors"] = []
-    unified["dailyEvents"] = []
+
+    # H4 global events (parsed structurally from the rules middle):
+    # timed events map to dailyEvents like the H3 timed events; the
+    # triggerable/continuous/placed lists go to the scripts section.
+    h4_ids = _h4_id_correspondence()
+    materials = h4_ids["materials"]
+    daily_events = []
+    for event in rules.get("global_events", {}).get("timed", []):
+        daily_events.append(OrderedDict([
+            ("name", event.get("name", "")),
+            ("message", event.get("message", "")),
+            ("humanColors", []),
+            ("computerColors", []),
+            ("firstOccurrenceDay", event.get("first_day", 0)),
+            ("repeatPeriodInDays", event.get("repeat_days", 0)),
+            ("resources", OrderedDict(
+                (materials[i], v) for i, v in enumerate(event.get("resources", [])))),
+            ("script", event.get("script", {})),
+        ]))
+    unified["dailyEvents"] = daily_events
+    h4_scripts = {}
+    for kind in ("triggerable", "continuous", "placed"):
+        events = rules.get("global_events", {}).get(kind, [])
+        if events:
+            h4_scripts[kind] = events
+    if h4_scripts:
+        unified["scripts"] = OrderedDict([("h4GlobalEvents", h4_scripts)])
 
     # Terrain: h4 tiles are a diamond, stored level-major then row-major;
     # the unified grid is addressed by (x, y, z) like the other games.
@@ -3752,7 +3778,9 @@ def convert_h4_to_unified(map_data):
             entry["ownerName"] = H4_PLAYER_COLORS[body["owner"]]
         elif body.get("owner") == 6:
             entry["ownerName"] = "Neutral"
-        for field in ("creatures", "hero", "garrison", "town", "artifact", "strength"):
+        for field in ("creatures", "hero", "garrison", "town", "artifact", "strength",
+                      "questTexts", "questScript", "questCondition", "rewardText",
+                      "rewardScript", "questText2"):
             if body.get(field) is not None:
                 entry[field] = body[field]
         # resolve H4 ids to readable names via data/h4_id_correspondence.json

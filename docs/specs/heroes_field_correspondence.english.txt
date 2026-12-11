@@ -1493,8 +1493,13 @@ Heroes IV (.h4c) notes
    the .h4c container is "H4CAMPAIGN" + u32 LE version + reserved
    byte + one gzip stream of the body (rules header, object list,
    tiles, heightmap - full layout in h4m_description.english.txt).
-   H4 global events/quests live in the rules middle and are kept raw
-   (rules.middle_raw); per-object bodies are decoded by
-   h4decoder.decode_object_body and the raw hex is kept as sourceRaw.
+   H4 global events are parsed structurally from the rules middle
+   (rules.global_events: timed / triggerable / continuous / placed,
+   full script trees): timed events land in unified dailyEvents (with
+   resources named via the 7 materials), the other lists in
+   scripts.h4GlobalEvents. Quest objects (quest_gate / quest_guard /
+   seers_hut) carry questTexts / questScript / questCondition /
+   rewardText on their unified entry. The raw bytes stay in
+   rules.middle_raw and sourceRaw for the round-trip.
    H4 uses its own id spaces for creatures, heroes, artifacts, spells,
    secondary skills and resources (see the h4m spec).
