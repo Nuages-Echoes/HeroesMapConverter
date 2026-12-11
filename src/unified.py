@@ -8741,6 +8741,14 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
             else:
                 terrain_pos = (raw_x, raw_y)
             entry = None
+            if obj.get("sourceModel") and group and group.startswith("LANDSCAPE"):
+                # H4-sourced landscape object: the fh2m-style index is
+                # meaningless (always 0) and the fh2m def lookups would
+                # emit the reserved class-71 random-monster template def,
+                # which crashes the game when instanced. H4 model names
+                # have no H3 def mapping yet: drop the decoration instead
+                # of emitting a wrong footprint.
+                continue
             if obj.get("class") == 113:
                 # Witch hut (hommoe source, sid wise_owl): the taught skill
                 # comes from witchhutMetadata (AB/SoD 4-byte skill bitmask).
