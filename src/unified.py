@@ -3832,6 +3832,21 @@ def _h4_object_correspondence():
     return _H4_OBJECT_CORRESPONDENCE
 
 
+_H4_OBJECT_CORRESPONDENCE_RAW = None
+
+
+def _h4_object_correspondence_raw():
+    """Load data/h4_object_correspondence.json once, unmodified (all sections)."""
+    global _H4_OBJECT_CORRESPONDENCE_RAW
+    if _H4_OBJECT_CORRESPONDENCE_RAW is None:
+        import json as _json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "..", "data", "h4_object_correspondence.json")
+        with open(path, "r", encoding="utf-8") as f:
+            _H4_OBJECT_CORRESPONDENCE_RAW = _json.load(f)
+    return _H4_OBJECT_CORRESPONDENCE_RAW
+
+
 def convert_to_unified(map_data, source_game):
     """
     Convert a parsed map into the unified format.
@@ -8761,10 +8776,21 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # H4-sourced landscape object: the fh2m-style index is
                 # meaningless (always 0) and the fh2m def lookups would
                 # emit the reserved class-71 random-monster template def,
-                # which crashes the game when instanced. H4 model names
-                # have no H3 def mapping yet: drop the decoration instead
-                # of emitting a wrong footprint.
-                continue
+                # which crashes the game when instanced. Map the H4 model
+                # prefix to a decorative h3m class instead (approximation,
+                # the user corrects the defs later).
+                prefix_map = (_h4_object_correspondence_raw()
+                              .get("h3m_landscape_prefix") or {})
+                model = obj.get("sourceModel") or ""
+                target = None
+                for prefix in sorted(prefix_map, key=len, reverse=True):
+                    if prefix != "default" and model.startswith(prefix):
+                        target = prefix_map[prefix]
+                        break
+                if target is None:
+                    target = prefix_map.get("default") or [118, 0]
+                entry = ("decorative", (x, y, z),
+                         (int(target[0]), int(target[1])), None)
             if obj.get("class") == 113:
                 # Witch hut (hommoe source, sid wise_owl): the taught skill
                 # comes from witchhutMetadata (AB/SoD 4-byte skill bitmask).
@@ -9087,6 +9113,23 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 h3m_class = FH2M_LANDSCAPE_TO_H3M.get((group, index))
                 if h3m_class is not None:
                     entry = ("decorative", (x, y, z), (h3m_class, 0), None)
+            if entry is None and obj.get("sourceKind"):
+                # H4-sourced object the fh2m-style group branches above
+                # could not map: fall back to the per-kind h3m table of
+                # the H4 object correspondence (approximate classes whose
+                # instance layout matches the h3m decoder's payload
+                # rules, so the instance stream stays aligned).
+                h4_h3m = _h4_object_correspondence_raw().get("h3m") or {}
+                tgt = h4_h3m.get(obj.get("sourceKind"))
+                if tgt is not None:
+                    h4_kind = tgt[2] if len(tgt) > 2 else "generic"
+                    payload = None
+                    if h4_kind == "monster":
+                        # Random monster: empty quantity, disposition 2,
+                        # like the real maps' random monster instances.
+                        payload = (0, 2)
+                    entry = (h4_kind, (x, y, z),
+                             (int(tgt[0]), int(tgt[1])), payload)
             if entry:
                 instances.append(entry)
 

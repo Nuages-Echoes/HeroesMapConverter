@@ -1,5 +1,5 @@
 {
-  "note": "H4 object kind (first kind record name of a .h4c object) -> unified object group used by the OE/H3/FH2M writers. Kinds not listed fall back to UNDEFINED_<kind>. Army records map to MONSTERS.",
+  "note": "H4 object kind (first kind record name of a .h4c object) -> unified object group used by the OE/H3/FH2M writers. Kinds not listed fall back to UNDEFINED_<kind>. Army records map to MONSTERS. 'h3m' maps each H4 kind to an approximate h3m (class, subclass, encoder-kind) target used when writing .h3m (approximations, user-correctable). 'h3m_landscape_prefix' maps H4 model prefixes to h3m decorative (class, def).",
   "army": "MONSTERS",
   "kinds": {
     "town": "KINGDOM_TOWNS",
@@ -103,6 +103,439 @@
     "deletion_marker": "ADVENTURE_MISCELLANEOUS",
     "system_object": "LANDSCAPE_MISCELLANEOUS",
     "decorative": "LANDSCAPE_MISCELLANEOUS",
-    "chain": "LANDSCAPE_MISCELLANEOUS"
+    "chain": "LANDSCAPE_MISCELLANEOUS",
+    "sphinx": "ADVENTURE_MISCELLANEOUS"
+  },
+  "h3m": {
+    "magic_gem": [
+      48,
+      0,
+      "generic"
+    ],
+    "mana_recharger": [
+      49,
+      0,
+      "generic"
+    ],
+    "movement_booster": [
+      94,
+      0,
+      "generic"
+    ],
+    "fountain": [
+      30,
+      0,
+      "generic"
+    ],
+    "campfire": [
+      12,
+      0,
+      "generic"
+    ],
+    "arena": [
+      48,
+      0,
+      "generic"
+    ],
+    "tree_of_knowledge": [
+      102,
+      0,
+      "generic"
+    ],
+    "training_grounds": [
+      100,
+      0,
+      "generic"
+    ],
+    "dolphin_school": [
+      52,
+      0,
+      "generic"
+    ],
+    "coliseum": [
+      48,
+      0,
+      "generic"
+    ],
+    "blattner_stone": [
+      102,
+      0,
+      "generic"
+    ],
+    "school": [
+      100,
+      0,
+      "generic"
+    ],
+    "teacher": [
+      100,
+      0,
+      "generic"
+    ],
+    "random_teacher": [
+      100,
+      0,
+      "generic"
+    ],
+    "conservatory": [
+      55,
+      0,
+      "generic"
+    ],
+    "random_conservatory": [
+      55,
+      0,
+      "generic"
+    ],
+    "temple": [
+      89,
+      0,
+      "shrine"
+    ],
+    "random_temple": [
+      89,
+      0,
+      "shrine"
+    ],
+    "idol_of_fortune": [
+      48,
+      0,
+      "generic"
+    ],
+    "rainbow": [
+      48,
+      0,
+      "generic"
+    ],
+    "faerie_ring": [
+      48,
+      0,
+      "generic"
+    ],
+    "sacred_grove": [
+      55,
+      0,
+      "generic"
+    ],
+    "academy": [
+      102,
+      0,
+      "generic"
+    ],
+    "flotsam": [
+      29,
+      0,
+      "generic"
+    ],
+    "buoy": [
+      11,
+      0,
+      "generic"
+    ],
+    "ocean_bottle": [
+      59,
+      0,
+      "generic"
+    ],
+    "oyster": [
+      29,
+      0,
+      "generic"
+    ],
+    "kelp_beds": [
+      125,
+      0,
+      "decorative"
+    ],
+    "ship": [
+      8,
+      1,
+      "generic"
+    ],
+    "ferry": [
+      8,
+      1,
+      "generic"
+    ],
+    "port": [
+      8,
+      1,
+      "generic"
+    ],
+    "shipyard": [
+      87,
+      0,
+      "ownable"
+    ],
+    "bridge": [
+      8,
+      1,
+      "generic"
+    ],
+    "whirlpool": [
+      29,
+      0,
+      "generic"
+    ],
+    "lighthouse": [
+      87,
+      0,
+      "ownable"
+    ],
+    "sphinx": [
+      83,
+      0,
+      "seerHut"
+    ],
+    "event_trigger": [
+      26,
+      0,
+      "event"
+    ],
+    "sign": [
+      91,
+      0,
+      "sign"
+    ],
+    "random_monster": [
+      71,
+      0,
+      "monster"
+    ],
+    "random_random_monster": [
+      71,
+      0,
+      "monster"
+    ],
+    "tavern": [
+      99,
+      0,
+      "generic"
+    ],
+    "trading_post": [
+      99,
+      0,
+      "generic"
+    ],
+    "blacksmith": [
+      7,
+      0,
+      "generic"
+    ],
+    "cartographer": [
+      13,
+      0,
+      "generic"
+    ],
+    "pathfinder": [
+      27,
+      0,
+      "generic"
+    ],
+    "stagecoach": [
+      78,
+      0,
+      "generic"
+    ],
+    "medicine_wagon": [
+      105,
+      0,
+      "generic"
+    ],
+    "keymaster_tent": [
+      10,
+      0,
+      "generic"
+    ],
+    "mercenary_camp": [
+      55,
+      0,
+      "generic"
+    ],
+    "hut_of_the_magi": [
+      27,
+      0,
+      "generic"
+    ],
+    "eye_of_the_magi": [
+      27,
+      0,
+      "generic"
+    ],
+    "selection_ring": [
+      48,
+      0,
+      "generic"
+    ],
+    "sanctuary": [
+      55,
+      0,
+      "generic"
+    ],
+    "tower": [
+      58,
+      0,
+      "generic"
+    ],
+    "obelisk": [
+      57,
+      0,
+      "generic"
+    ],
+    "obelisk_marker": [
+      57,
+      0,
+      "generic"
+    ],
+    "victory_flag": [
+      45,
+      0,
+      "generic"
+    ],
+    "quest_gate": [
+      9,
+      0,
+      "generic"
+    ],
+    "quest_guard": [
+      83,
+      0,
+      "seerHut"
+    ],
+    "seers_hut": [
+      83,
+      0,
+      "seerHut"
+    ],
+    "gateway": [
+      9,
+      0,
+      "generic"
+    ],
+    "subterranean_gate": [
+      9,
+      0,
+      "generic"
+    ],
+    "border_gate": [
+      9,
+      0,
+      "generic"
+    ],
+    "border_guard": [
+      9,
+      0,
+      "generic"
+    ],
+    "teleporter_entrance": [
+      45,
+      0,
+      "generic"
+    ],
+    "teleporter_exit": [
+      45,
+      0,
+      "generic"
+    ],
+    "garrison": [
+      35,
+      0,
+      "generic"
+    ],
+    "shrine": [
+      88,
+      0,
+      "shrine"
+    ],
+    "random_shrine": [
+      88,
+      0,
+      "shrine"
+    ],
+    "windmill": [
+      109,
+      0,
+      "generic"
+    ],
+    "weekly_material_generator": [
+      76,
+      0,
+      "resource"
+    ],
+    "random_weekly_material_generator": [
+      76,
+      0,
+      "resource"
+    ]
+  },
+  "h3m_landscape_prefix": {
+    "mountains.": [
+      134,
+      0
+    ],
+    "trees.": [
+      155,
+      0
+    ],
+    "forest": [
+      155,
+      0
+    ],
+    "rocks.": [
+      147,
+      0
+    ],
+    "water objects.": [
+      147,
+      0
+    ],
+    "water falls": [
+      29,
+      0
+    ],
+    "flowers.": [
+      120,
+      0
+    ],
+    "Gardens.": [
+      120,
+      0
+    ],
+    "shrubs.": [
+      150,
+      0
+    ],
+    "moss.": [
+      150,
+      0
+    ],
+    "stumps.": [
+      155,
+      0
+    ],
+    "Stumps.": [
+      155,
+      0
+    ],
+    "logs.": [
+      155,
+      0
+    ],
+    "Logs.": [
+      155,
+      0
+    ],
+    "animals.": [
+      118,
+      0
+    ],
+    "Animals.": [
+      118,
+      0
+    ],
+    "default": [
+      118,
+      0
+    ]
   }
 }
