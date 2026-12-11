@@ -31,7 +31,11 @@ def write_target(unified_data, target_game, base_name):
     """
     map_data = convert_from_unified(unified_data, target_game)
 
-    if target_game == "fh2m":
+    if target_game == "h4c":
+        output_path = os.path.join(OUTPUT_DIR, f"{base_name}.h4c")
+        write_h4m(map_data, output_path)
+        print(f"H4C file written to {output_path}")
+    elif target_game == "fh2m":
         output_path = os.path.join(OUTPUT_DIR, f"{base_name}.fh2m")
         write_fh2m(map_data, output_path)
         print(f"FH2M file written to {output_path}")
@@ -118,14 +122,6 @@ def main():
                 print(f"HOMMOE file written to {output_path}")
                 continue
 
-            if is_h4_map:
-                # The .h4c binary output is regenerated from the detailed
-                # JSON (like Olden Era maps); the unified JSON and the
-                # other target formats are produced below as usual.
-                h4_output = os.path.join(OUTPUT_DIR, f"{base_name}.h4c")
-                write_h4m(result, h4_output)
-                print(f"H4C file written to {h4_output}")
-
             # Étape 1b : conversion au format unifié dans le dossier outputunified
             source_game = "fh2m" if is_h2_map else "h4c" if is_h4_map else "h3m"
             unified_result = convert_to_unified(result, source_game)
@@ -140,6 +136,8 @@ def main():
 
             if args.target is not None:
                 targets = [{"map": "hommoe"}.get(args.target, args.target)]
+            elif is_h4_map:
+                targets = ["h4c", "h3m", "fh2m", "hommoe"]
             else:
                 targets = ["h3m", "fh2m", "hommoe"]
 

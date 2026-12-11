@@ -3616,12 +3616,14 @@ def convert_h4_to_unified(map_data):
     Returns:
         OrderedDict: The map in the unified format.
     """
-    from h4decoder import TERRAINS, ROADS, _row_ranges
+    from h4decoder import TERRAINS, ROADS, DEFAULT_VISIBILITY, _row_ranges, _vertex_row_ranges
 
     rules = map_data.get("rules", {})
     unified = OrderedDict()
     unified["sourceGame"] = "h4c"
     unified["sourceVersion"] = "H4 format {}".format(rules.get("format", 0))
+    unified["sourceContainerVersion"] = map_data.get("container", {}).get("version", 22)
+    unified["sourceRules"] = rules  # full passthrough for the h4c round-trip
     unified["name"] = rules.get("title", "")
     unified["description"] = rules.get("description", "")
     unified["creatorNotes"] = rules.get("notes") or ""
@@ -3649,6 +3651,7 @@ def convert_h4_to_unified(map_data):
         detail["color"] = color
         detail["race"] = None
         detail["sourceRace"] = "townMask:0x{:02X}".format(player.get("town_mask", 0x3F))
+        detail["sourceUnknown"] = player.get("unknown", 0)
         player_details.append(detail)
     unified["players"] = OrderedDict([
         ("availableColors", available),
@@ -3707,11 +3710,19 @@ def convert_h4_to_unified(map_data):
                     ("sourceTerrain", terrain_name),
                     ("sourceTerrainSubtype", tile.get("subtype", 0)),
                     ("sourceRoad", ROADS[tile["road"]] if tile["road"] < len(ROADS) else "none"),
+                    ("sourceRock", tile.get("rock", 0)),
+                    ("sourceRockTransition", tile.get("rock_transition", 0)),
+                    ("sourceVisibility", tile.get("visibility", DEFAULT_VISIBILITY)),
+                    ("sourceTerrainTransitions", tile.get("terrain_transitions", [])),
+                    ("sourceRoadTransitions", tile.get("road_transitions", [])),
                 ])
                 grid.append(entry)
         levels.append(OrderedDict([("grid", grid)]))
+    heights = map_data.get("heights", [])
+    vper_level = sum(e - s_ for s_, e in _vertex_row_ranges(size)) if size else 0
+    for z, level in enumerate(levels):
+        level["sourceHeights"] = heights[z * vper_level:(z + 1) * vper_level] if vper_level else []
     unified["terrain"] = OrderedDict([("levels", levels)])
-
     # Objects: kept per tile (fh2m-style). The group comes from
     # data/h4_object_correspondence.json; gameplay fields (owner, garrison,
     # hero, strength, ...) come from the structured body decoding in
@@ -3729,6 +3740,7 @@ def convert_h4_to_unified(map_data):
             ("group", group),
             ("index", 0),
             ("sourceKind", kind_name),
+            ("sourceKinds", obj.get("kinds", [])),
             ("sourceModel", obj.get("model", "")),
             ("sourceRaw", obj.get("raw", "")),
         ])
@@ -7958,6 +7970,104 @@ def unified_to_hommoe(unified):
     ])
 
 
+def unified_to_h4c(unified):
+    """
+    Rebuild the parse_h4m detailed structure from the unified format.
+
+    The h4c round-trip is passthrough-based: rules come from
+    sourceRules, object bodies from sourceRaw, tile fields from the
+    source* grid cells, heights from sourceHeights. Editable unified
+    fields (name, description, difficulty, ...) are written back into
+    the rules.
+    """
+    from h4decoder import TERRAINS, ROADS, _row_ranges
+
+    rules = OrderedDict((k, v) for k, v in (unified.get("sourceRules") or {}).items())
+    rules["title"] = unified.get("name", "")
+    rules["description"] = unified.get("description", "")
+    if unified.get("creatorNotes"):
+        rules["notes"] = unified["creatorNotes"]
+    difficulty = unified.get("difficulty", "Normal")
+    rules["difficulty"] = H4_DIFFICULTIES.index(difficulty) if difficulty in H4_DIFFICULTIES else 1
+    size = unified.get("mapSize", {}).get("width", 0)
+    rules["size"] = size
+    rules["levels"] = 2 if unified.get("hasUnderground") else 1
+    human = set(unified.get("players", {}).get("humanColors", []))
+    players = []
+    for detail in unified.get("playerDetails", []):
+        color = detail.get("color", "Red")
+        color_index = H4_PLAYER_COLORS.index(color) if color in H4_PLAYER_COLORS else 0
+        mask = 0x3F
+        source_race = detail.get("sourceRace") or ""
+        if source_race.startswith("townMask:"):
+            try:
+                mask = int(source_race.split(":")[1], 16)
+            except ValueError:
+                pass
+        players.append({"color": color_index, "playable": 1 if color in human else 0,
+                        "unknown": detail.get("sourceUnknown", 0), "town_mask": mask})
+    rules["players"] = players
+    rules["teams"] = []
+    for team in unified.get("teams", []):
+        mask = 0
+        for color in team:
+            if color in H4_PLAYER_COLORS:
+                mask |= 1 << H4_PLAYER_COLORS.index(color)
+        rules["teams"].append(mask)
+    rules.setdefault("middle_raw", "")
+
+    entries = []
+    for key, objs in (unified.get("objects") or {}).get("tiles", {}).items():
+        col, row, level = (int(v) for v in key.split("_"))
+        for o in objs:
+            entries.append((o.get("id", len(entries)), col, row, level, o))
+    entries.sort(key=lambda e: e[0])
+    objects = []
+    for _oid, col, row, level, o in entries:
+        army = o.get("sourceKind") == "army"
+        objects.append(OrderedDict([
+            ("row", row), ("column", col), ("level", level), ("army", army),
+            ("model", "" if army else o.get("sourceModel", "")),
+            ("kinds", o.get("sourceKinds", [])),
+            ("raw", o.get("sourceRaw", "")),
+        ]))
+
+    tiles = []
+    heights = []
+    for level in unified.get("terrain", {}).get("levels", []):
+        grid = {(c.get("x"), c.get("y")): c for c in level.get("grid", [])}
+        for y, (c0, c1) in enumerate(_row_ranges(size)):
+            for x in range(c0, c1):
+                c = grid.get((x, y))
+                if c is None:
+                    continue
+                terrain_name = c.get("sourceTerrain", "grass")
+                road_name = c.get("sourceRoad", "none")
+                tiles.append(OrderedDict([
+                    ("terrain", TERRAINS.index(terrain_name) if terrain_name in TERRAINS else 1),
+                    ("subtype", c.get("sourceTerrainSubtype", 0)),
+                    ("road", ROADS.index(road_name) if road_name in ROADS else 0),
+                    ("rock", c.get("sourceRock", 0)),
+                    ("rock_transition", c.get("sourceRockTransition", 0)),
+                    ("visibility", c.get("sourceVisibility", 0x80000)),
+                    ("terrain_transitions", c.get("sourceTerrainTransitions", [])),
+                    ("road_transitions", c.get("sourceRoadTransitions", [])),
+                ]))
+        heights.extend(level.get("sourceHeights", []))
+
+    return OrderedDict([
+        ("container", OrderedDict([
+            ("magic", "H4CAMPAIGN"),
+            ("version", unified.get("sourceContainerVersion", 22)),
+            ("reserved", 0),
+        ])),
+        ("rules", rules),
+        ("objects", objects),
+        ("tiles", tiles),
+        ("heights", heights),
+    ])
+
+
 def convert_from_unified(unified, source_game):
     """
     Convert a map in the unified format into the JSON structure of the
@@ -7974,6 +8084,8 @@ def convert_from_unified(unified, source_game):
         return unified_to_fh2m(unified)
     if source_game == "hommoe":
         return unified_to_hommoe(unified)
+    if source_game == "h4c":
+        return unified_to_h4c(unified)
     return unified_to_h3m(unified)
 
 
