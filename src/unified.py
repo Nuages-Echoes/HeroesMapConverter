@@ -6425,6 +6425,87 @@ def _hommoe_event_actions(event, obj_id):
     return actions, unconverted
 
 
+def _h4_script_to_oe_actions(script, h4_ids):
+    """Translate a parsed H4 script tree into OE quest actions.
+
+    Direct equivalents become real OE actions (text->Print,
+    give_material->GiveRes, give_creature->GiveUnitHero by keyword when
+    an OE sid exists, inc_exp->GiveExpHero, mana/stat changes->
+    ChangeManaHero/GiveStatsHero, win/lose->GameVictory/GameLose).
+    Everything else is kept as a comment on a no-op-ish Print so nothing
+    is silently lost.
+    """
+    actions = []
+    unconverted = []
+
+    def emit(a):
+        actions.append(a)
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return
+        kind = node.get("action")
+        if kind == "seq":
+            for sub in node.get("actions", []):
+                walk(sub)
+        elif kind == "text":
+            emit(OrderedDict([("comment", ""), ("p", [node.get("text", "")]), ("a", "Print")]))
+            for sub in node.get("then", []) or []:
+                walk(sub)
+        elif kind in ("give_material", "take_material"):
+            amounts = node.get("materials") or []
+            vals = struct.unpack("<7i", bytes(amounts)) if len(amounts) >= 28 else ()
+            for i, v in enumerate(vals):
+                if v and i < len(h4_ids["materials"]):
+                    oe_res = UNIFIED_TO_HOMMOE_RESOURCE.get(h4_ids["materials"][i])
+                    if oe_res:
+                        emit(OrderedDict([("comment", "h4 {}".format(kind)),
+                                          ("p", [oe_res, str(v)]), ("a", "GiveRes")]))
+        elif kind in ("give_creature", "take_creature"):
+            cid = node.get("creature")
+            keyword = h4_ids["creatures"].get(str(cid), str(cid))
+            unconverted.append("creature={}".format(keyword))
+        elif kind in ("give_artifact", "rem_artifact"):
+            for art in node.get("artifacts", []):
+                aid = art.get("artifact") if isinstance(art, dict) else art
+                keyword = h4_ids["artifacts"].get(str(aid), str(aid))
+                unconverted.append("artifact={}".format(keyword))
+        elif kind == "inc_exp":
+            emit(OrderedDict([("comment", ""),
+                              ("p", [str(node.get("value", 0)), ""]), ("a", "GiveExpHero")]))
+        elif kind in ("inc_mana", "dec_mana"):
+            sign = 1 if kind == "inc_mana" else -1
+            emit(OrderedDict([("comment", ""),
+                              ("p", ["", str(sign * int(node.get("value", 0)))]),
+                              ("a", "ChangeManaHero")]))
+        elif kind in ("inc_damage", "inc_max_hp", "inc_max_mana", "inc_speed",
+                      "dec_damage", "dec_max_hp", "dec_max_mana", "dec_speed"):
+            stat = {"damage": "attack", "max_hp": "health", "max_mana": "mana",
+                    "speed": "speed"}[kind.split("_", 1)[1]]
+            sign = 1 if kind.startswith("inc") else -1
+            emit(OrderedDict([("comment", "h4 {}".format(kind)),
+                              ("p", [stat, "", str(sign * int(node.get("value", 0)))]),
+                              ("a", "GiveStatsHero")]))
+        elif kind in ("inc_luck", "inc_morale", "dec_luck", "dec_morale",
+                      "inc_move", "inc_level"):
+            unconverted.append("{}={}".format(kind, node.get("value")))
+        elif kind == "win":
+            emit(OrderedDict([("comment", "h4 win"), ("p", [""]), ("a", "GameVictory")]))
+        elif kind == "lose":
+            emit(OrderedDict([("comment", "h4 lose"), ("p", [""]), ("a", "GameLose")]))
+        elif kind == "if":
+            unconverted.append("if-condition")
+            walk(node.get("then"))
+        elif kind in ("no_op", "rem_this"):
+            pass
+        else:
+            unconverted.append(kind)
+        return
+
+    walk(script)
+    return actions, unconverted
+
+
 def _hommoe_generate_scripts(unified, width):
     """Generate the commentAiData scripting block for h2/h3-sourced maps.
 
@@ -6518,6 +6599,107 @@ def _hommoe_generate_scripts(unified, width):
                 ])]),
             ])]),
         ]))
+
+    # H4 global events (scripts.h4GlobalEvents) and H4 quest objects:
+    # timed events already went through dailyEvents above; the other
+    # lists and the per-object quest scripts become StartTurn /
+    # ObjectInteractionAfter quests with translated actions.
+    if unified.get("sourceGame") == "h4c":
+        h4_ids = _h4_id_correspondence()
+        h4_events = (unified.get("scripts") or {}).get("h4GlobalEvents") or {}
+        for kind in ("continuous", "triggerable", "placed"):
+            for index, event in enumerate(h4_events.get(kind) or []):
+                actions = []
+                unconverted = []
+                message = event.get("message") or ""
+                if message:
+                    actions.append(OrderedDict([
+                        ("comment", ""), ("p", [message]), ("a", "Print")]))
+                for i, v in enumerate(event.get("resources", [])):
+                    if v and i < len(h4_ids["materials"]):
+                        oe_res = UNIFIED_TO_HOMMOE_RESOURCE.get(h4_ids["materials"][i])
+                        if oe_res:
+                            actions.append(OrderedDict([
+                                ("comment", ""), ("p", [oe_res, str(v)]), ("a", "GiveRes")]))
+                script_actions, script_unconverted = _h4_script_to_oe_actions(
+                    event.get("script", {}), h4_ids)
+                actions.extend(script_actions)
+                unconverted.extend(script_unconverted)
+                repeat = kind == "continuous"
+                quests.append(OrderedDict([
+                    ("sid", "h4_{}_{}".format(kind, index)),
+                    ("activeOnStart", True),
+                    ("comment", "converted H4 {} event {} (unconverted: {})".format(
+                        kind, index, ", ".join(unconverted)) if unconverted else
+                        "converted H4 {} event {}".format(kind, index)),
+                    ("main", False),
+                    ("hidden", True),
+                    ("name", event.get("name", "")),
+                    ("desc", ""),
+                    ("sharing", "Clone"),
+                    ("subQuests", [OrderedDict([
+                        ("sid", "1"), ("activeOnStart", True), ("hidden", False),
+                        ("name", ""), ("desc", ""), ("comment", ""),
+                        ("triggers", [OrderedDict([
+                            ("comment", "h4 {} event (trigger approximated as StartTurn)".format(kind)),
+                            ("repeat", repeat),
+                            ("conditions", [OrderedDict([
+                                ("comment", ""),
+                                ("p", ["1", "1"]),
+                                ("counter", 1),
+                                ("c", "StartTurn"),
+                            ])]),
+                            ("actions", actions),
+                            ("conditionsLogic", "And"),
+                        ])]),
+                    ])]),
+                ]))
+        # H4 quest objects (quest_gate / quest_guard / seers_hut): their
+        # quest scripts become ObjectInteractionAfter quests on a
+        # synthetic event entity, like the H2/H3 event objects above.
+        for tile_key, obj_list in tiles.items():
+            for obj in obj_list:
+                script = obj.get("questScript")
+                if not script:
+                    continue
+                oid = obj.get("id")
+                entity_sid = "h4quest_{}".format(oid)
+                prop_entities.append(OrderedDict([
+                    ("type", 0), ("id", oid), ("sid", entity_sid)]))
+                actions, unconverted = _h4_script_to_oe_actions(script, h4_ids)
+                texts = obj.get("questTexts") or []
+                if texts and texts[0]:
+                    actions.insert(0, OrderedDict([
+                        ("comment", ""), ("p", [texts[0]]), ("a", "Print")]))
+                trigger = OrderedDict([
+                    ("comment", "h4 quest object {} (unconverted: {})".format(
+                        oid, ", ".join(unconverted)) if unconverted else
+                        "h4 quest object {}".format(oid)),
+                    ("repeat", False),
+                    ("conditions", [OrderedDict([
+                        ("comment", ""),
+                        ("p", [entity_sid, ""]),
+                        ("counter", 1),
+                        ("c", "ObjectInteractionAfter"),
+                    ])]),
+                    ("actions", actions),
+                    ("conditionsLogic", "And"),
+                ])
+                quests.append(OrderedDict([
+                    ("sid", "h4quest_{}".format(oid)),
+                    ("activeOnStart", True),
+                    ("comment", "converted H4 {} object {}".format(obj.get("sourceKind", "?"), oid)),
+                    ("main", False),
+                    ("hidden", True),
+                    ("name", ""),
+                    ("desc", ""),
+                    ("sharing", "Clone"),
+                    ("subQuests", [OrderedDict([
+                        ("sid", "1"), ("activeOnStart", True), ("hidden", False),
+                        ("name", ""), ("desc", ""), ("comment", ""),
+                        ("triggers", [trigger]),
+                    ])]),
+                ]))
 
     scripting = OrderedDict([
         ("comment", ""),

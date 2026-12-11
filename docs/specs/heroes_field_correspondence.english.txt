@@ -1501,5 +1501,17 @@ Heroes IV (.h4c) notes
    seers_hut) carry questTexts / questScript / questCondition /
    rewardText on their unified entry. The raw bytes stay in
    rules.middle_raw and sourceRaw for the round-trip.
+
+   H4 -> Olden Era event translation (unified_to_hommoe): timed events
+   become daily_event_<i> StartTurn quests (via dailyEvents);
+   continuous/triggerable/placed global events become h4_<kind>_<i>
+   StartTurn quests (continuous repeats; trigger approximated, noted in
+   the comment); quest objects become h4quest_<id>
+   ObjectInteractionAfter quests on a synthetic event entity.
+   H4 script actions translate where a direct OE equivalent exists
+   (text->Print, give_material->GiveRes, inc_exp->GiveExpHero,
+   mana->ChangeManaHero, stat changes->GiveStatsHero, win/lose->
+   GameVictory/GameLose); the rest is listed as "unconverted" in the
+   quest comment.
    H4 uses its own id spaces for creatures, heroes, artifacts, spells,
    secondary skills and resources (see the h4m spec).
