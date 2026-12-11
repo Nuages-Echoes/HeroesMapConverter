@@ -90,8 +90,8 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 | "Barbarian"  | "Barbarian" (index 2, Race::BARB 0x02)     | "Stronghold" | "Temple"| Stronghold (bit 5) |
 | "Sorceress"  | "Sorceress" (index 3, Race::SORC 0x04)     | "Rampart"    | "Grove"| UNDEFINE (no Rampart in H4; closest is Preserve) |
 | "Warlock"    | "Warlock" (index 4, Race::WRLK 0x08)       | "Dungeon"    | "Dungeon"| Asylum (bit 3) |
-| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"| Academy (bit 2) |
-| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"| Necropolis (bit 1) |
+| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"| Academy (bit 1) |
+| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"| Necropolis (bit 2) |
 | "Inferno"     | "Warlock" (index 4, Race::WRLK 0x08)       | "Inferno"    | "Hive"| UNDEFINE (no Inferno in H4) |
 | "Fortress"    | "Barbarian" (index 2, Race::BARB 0x02)     | "Fortress"    | "Hive"| Preserve (bit 4) |
 | "Conflux"    | "Sorceress" (index 3, Race::SORC 0x04)     | "Conflux"    | "Grove"| UNDEFINE (no Conflux in H4) |

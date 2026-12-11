@@ -3755,10 +3755,34 @@ def convert_h4_to_unified(map_data):
         for field in ("creatures", "hero", "garrison", "town", "artifact", "strength"):
             if body.get(field) is not None:
                 entry[field] = body[field]
+        # resolve H4 ids to readable names via data/h4_id_correspondence.json
+        h4_ids = _h4_id_correspondence()
+        if entry.get("creatures"):
+            for slot in entry["creatures"]:
+                cid = slot.get("creature")
+                if cid is not None and str(cid) in h4_ids["creatures"]:
+                    slot["creatureName"] = h4_ids["creatures"][str(cid)]
+        if entry.get("artifact") is not None and str(entry["artifact"]) in h4_ids["artifacts"]:
+            entry["artifactName"] = h4_ids["artifacts"][str(entry["artifact"])]
         tiles_out.setdefault(key, []).append(entry)
     unified["objects"] = OrderedDict([("tiles", tiles_out)])
 
     return unified
+
+
+_H4_ID_CORRESPONDENCE = None
+
+
+def _h4_id_correspondence():
+    """Load data/h4_id_correspondence.json once (H4 id -> keyword)."""
+    global _H4_ID_CORRESPONDENCE
+    if _H4_ID_CORRESPONDENCE is None:
+        import json as _json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "..", "data", "h4_id_correspondence.json")
+        with open(path, "r", encoding="utf-8") as f:
+            _H4_ID_CORRESPONDENCE = _json.load(f)
+    return _H4_ID_CORRESPONDENCE
 
 
 _H4_OBJECT_CORRESPONDENCE = None
