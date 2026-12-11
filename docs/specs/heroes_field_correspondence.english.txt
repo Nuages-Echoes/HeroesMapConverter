@@ -1515,3 +1515,20 @@ Heroes IV (.h4c) notes
    quest comment.
    H4 uses its own id spaces for creatures, heroes, artifacts, spells,
    secondary skills and resources (see the h4m spec).
+
+   H4 -> H3M object mapping (approximations, correct them as needed):
+   data/h4_object_correspondence.json carries two tables used by the
+   h3m encoder. "h3m" maps an H4 object kind to [h3m class, subclass,
+   instance kind] for the H4 objects the fh2m-style group branches
+   cannot place (power ups, water, miscellaneous); the class/instance-kind
+   pairs follow the h3m decoder's per-class payload rules so the
+   instance stream stays aligned (e.g. campfire -> campfire 12,
+   tree_of_knowledge -> 102, sphinx/quest_guard/seers_hut -> seer hut 83,
+   sign -> 91, event_trigger -> event 26, ocean_bottle -> 59, random
+   monsters -> random monster 71, weekly generators -> random resource
+   76). "h3m_landscape_prefix" maps an H4 landscape model prefix
+   (mountains. -> mountain 134, trees./forest -> tree 155, rocks. ->
+   rock 147, water objects. -> 147, flowers./Gardens. -> 120,
+   shrubs./moss. -> shrub 150, stumps/logs -> tree 155, animals. ->
+   misc 118, default -> misc 118) to a decorative class; every H4
+   landscape object is emitted instead of dropped.
