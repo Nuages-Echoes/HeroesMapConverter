@@ -3963,17 +3963,33 @@ def unified_to_h3m(unified):
     castle_meta = (unified.get("objects") or {}).get("castleMetadata") or {}
     town_tile_by_color = {}
     town_types_by_color = {}
+    # H4 town faction -> h3m town type (from the castle.<Faction> model prefix)
+    h4_faction_to_town = {"haven": "Castle", "academy": "Tower", "necropolis": "Necropolis",
+                           "asylum": "Dungeon", "preserve": "Fortress", "stronghold": "Stronghold"}
     for tile_key, obj_list in ((unified.get("objects") or {}).get("tiles") or {}).items():
         for obj in obj_list:
             if obj.get("group") != "KINGDOM_TOWNS":
                 continue
             meta = castle_meta.get(str(obj.get("id"))) or {}
             owner = _h3m_color(meta.get("ownerColor"))
+            race_name = meta.get("raceName")
+            if not owner and unified.get("sourceGame") == "h4c":
+                # H4-sourced town: the owner is the decoded town body's
+                # owner index (H4 color order); the faction comes from the
+                # castle.<Faction> model prefix.
+                town_body = obj.get("town") or {}
+                owner_idx = town_body.get("owner")
+                if isinstance(owner_idx, int) and 0 <= owner_idx < len(H4_PLAYER_COLORS):
+                    h4_color = H4_PLAYER_COLORS[owner_idx]
+                    owner = _h3m_color(h4_color)
+                model = obj.get("sourceModel") or ""
+                if model.startswith("castle."):
+                    faction = model.split(".")[1].lower()
+                    race_name = h4_faction_to_town.get(faction)
             if not owner:
                 continue
             if owner not in town_tile_by_color:
                 town_tile_by_color[owner] = tile_key
-            race_name = meta.get("raceName")
             for town_type, race in H3M_TOWN_TYPE_TO_FH2M_RACE.items():
                 if race == race_name:
                     town_types_by_color.setdefault(owner, set()).add(H3M_TOWN_TYPES[town_type])
