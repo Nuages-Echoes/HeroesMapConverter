@@ -3771,6 +3771,18 @@ def convert_h4_to_unified(map_data):
     vper_level = sum(e - s_ for s_, e in _vertex_row_ranges(size)) if size else 0
     for z, level in enumerate(levels):
         level["sourceHeights"] = heights[z * vper_level:(z + 1) * vper_level] if vper_level else []
+    if size:
+        # The unified grid is the full size x size SQUARE (like the other
+        # games), with the left-justified H4 diamond at the NW corner (top
+        # H4 tile = unified (0, 0)); cells right of the diamond are filled
+        # by extending the row's edge terrain, water when the row is empty.
+        from h4decoder import diamond_to_square
+        for level in levels:
+            cells = {(c.get("x", 0), c.get("y", 0), c.get("z", 0)): c
+                     for c in level.get("grid", [])}
+            full = diamond_to_square(cells, size)
+            level["grid"] = [full[k] for k in
+                            sorted(full, key=lambda k: (k[2], k[1], k[0]))]
     unified["terrain"] = OrderedDict([("levels", levels)])
     # Objects: kept per tile (fh2m-style). The group comes from
     # data/h4_object_correspondence.json; gameplay fields (owner, garrison,

@@ -153,15 +153,18 @@ Open questions (for step 1 follow-up)
 Diamond <-> square layout conversion
 --------------------------------------
 In the file, the diamond sits in the size x size bounding square: row y
-spans the absolute columns _row_ranges(size)[y]. In the unified JSON
-the diamond is LEFT-JUSTIFIED: row y occupies x in [0, diamond_width(y)),
-so the top tile of the H4 map (row 0, first cell) is the unified NW
-tile (0, 0). Absolute file column = x + diamond_col0(size, y); the h4c
-writer reconstructs it, objects' tile keys use the re-based x.
-- diamond -> square (h4c -> h3m/fh2m/hommoe): cells with
-  x >= diamond_width(y) are filled by extending the row's edge terrain
-  outward, water when the row is empty (h4decoder.diamond_to_square,
-  applied by _h4_expand_levels).
+spans the absolute columns _row_ranges(size)[y]. In the unified JSON the
+grid is the full size x size SQUARE (like the other games, so converted
+maps display as squares, not triangles): the diamond is left-justified
+at the NW corner - row y occupies x in [0, diamond_width(y)) - so the top
+tile of the H4 map (row 0, first cell) is the unified NW tile (0, 0).
+Absolute file column = x + diamond_col0(size, y); the h4c writer
+reconstructs it, objects' tile keys use the re-based x. Cells right of
+the diamond (x >= diamond_width(y)) are filled by diamond_to_square
+(edge-terrain extension, water fallback) already at convert time.
+- diamond -> square (h4c -> h3m/fh2m/hommoe): done in
+  convert_h4_to_unified via h4decoder.diamond_to_square (the unified grid
+  is already the full square; _h4_expand_levels is a safety net).
 - square -> diamond (other games -> h4c): only in-diamond cells are
   written (h4decoder.in_diamond / square_to_diamond); missing diamond
   cells are filled with water, since the .h4c stores exactly the diamond
