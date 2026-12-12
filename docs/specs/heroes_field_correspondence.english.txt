@@ -85,16 +85,16 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m, .ma
 
 | JSON unified | FH2M playerRace                            | H3M town type| HOMMOE (.map)| H4C (.h4c) |
 |--------------|--------------------------------------------|--------------|-----------------|----------------------|
-| "Random"     | "Random" (index 0, Race::RAND 0x80)        | "Random"     | "Random"| town_mask 0x3F (any) / "Random Town" model |
-| "Knight"     | "Knight" (index 1, Race::KNGT 0x01)        | "Castle"     | "Temple"| Haven (town_mask bit 0) |
-| "Barbarian"  | "Barbarian" (index 2, Race::BARB 0x02)     | "Stronghold" | "Temple"| Stronghold (bit 5) |
-| "Sorceress"  | "Sorceress" (index 3, Race::SORC 0x04)     | "Rampart"    | "Grove"| UNDEFINE (no Rampart in H4; closest is Preserve) |
-| "Warlock"    | "Warlock" (index 4, Race::WRLK 0x08)       | "Dungeon"    | "Dungeon"| Asylum (bit 3) |
-| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"| Academy (bit 1) |
-| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"| Necropolis (bit 2) |
-| "Inferno"     | "Warlock" (index 4, Race::WRLK 0x08)       | "Inferno"    | "Hive"| UNDEFINE (no Inferno in H4) |
-| "Fortress"    | "Barbarian" (index 2, Race::BARB 0x02)     | "Fortress"    | "Hive"| Preserve (bit 4) |
-| "Conflux"    | "Sorceress" (index 3, Race::SORC 0x04)     | "Conflux"    | "Grove"| UNDEFINE (no Conflux in H4) |
+| "Random"     | "Random" (index 0, Race::RAND 0x80)        | "Random"     | "Random"| "Random Town" |
+| "Knight"     | "Knight" (index 1, Race::KNGT 0x01)        | "Castle"     | "Temple"| Haven |
+| "Barbarian"  | "Barbarian" (index 2, Race::BARB 0x02)     | "Stronghold" | "Temple"| Stronghold |
+| "Sorceress"  | "Sorceress" (index 3, Race::SORC 0x04)     | "Rampart"    | "Grove"| Preserve |
+| "Warlock"    | "Warlock" (index 4, Race::WRLK 0x08)       | "Dungeon"    | "Dungeon"| Asylum |
+| "Wizard"     | "Wizard" (index 5, Race::WZRD 0x10)        | "Tower"      | "Schism"| Academy |
+| "Necromancer"| "Necromancer" (index 6, Race::NECR 0x20)    | "Necropolis" | "Necropolis"| Necropolis |
+| "Inferno"     | "Warlock" (index 4, Race::WRLK 0x08)       | "Inferno"    | "Hive"| Necropolis |
+| "Fortress"    | "Barbarian" (index 2, Race::BARB 0x02)     | "Fortress"    | "Hive"| Stronghold |
+| "Conflux"    | "Sorceress" (index 3, Race::SORC 0x04)     | "Conflux"    | "Grove"| Preserve |
 
    H3M "Multiple" (several owned town types) and FH2M "Unknown"
    (undocumented race code) have no unified value: they only appear in
