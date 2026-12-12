@@ -3580,6 +3580,15 @@ def convert_hommoe_to_unified(map_data):
 
 H4_PLAYER_COLORS = ["Red", "Blue", "Green", "Orange", "Purple", "Teal"]
 
+# H4 town_mask bit order -> faction name, and H4 faction -> unified race,
+# per the Races table H4C column of heroes_field_correspondence.english.txt
+# (Haven<->Castle/Knight, Academy<->Tower/Wizard, Necropolis<->Necropolis,
+# Asylum<->Dungeon/Warlock, Preserve<->Rampart/Sorceress, Stronghold<->Stronghold/Barbarian;
+# Inferno/Fortress/Conflux have no H4 faction: Necropolis/Stronghold/Preserve)
+H4_TOWN_MASK_FACTIONS = ["Haven", "Academy", "Necropolis", "Asylum", "Preserve", "Stronghold"]
+H4_FACTION_TO_RACE = {"haven": "Knight", "academy": "Wizard", "necropolis": "Necromancer",
+                      "asylum": "Warlock", "preserve": "Sorceress", "stronghold": "Barbarian"}
+
 H4_DIFFICULTIES = ["Easy", "Normal", "Hard", "Expert", "Impossible"]
 
 # h4 terrain name (h4decoder.TERRAINS) -> unified terrain name
@@ -3649,8 +3658,16 @@ def convert_h4_to_unified(map_data):
             computer.append(color)
         detail = OrderedDict()
         detail["color"] = color
-        detail["race"] = None
-        detail["sourceRace"] = "townMask:0x{:02X}".format(player.get("town_mask", 0x3F))
+        mask = player.get("town_mask", 0x3F)
+        detail["sourceTownMask"] = mask
+        bits = [i for i in range(len(H4_TOWN_MASK_FACTIONS)) if mask & (1 << i)]
+        if len(bits) == 1:
+            faction = H4_TOWN_MASK_FACTIONS[bits[0]]
+            detail["race"] = H4_FACTION_TO_RACE[faction.lower()]
+            detail["sourceRace"] = faction
+        else:
+            detail["race"] = "Random"
+            detail["sourceRace"] = "Random Town"
         detail["sourceUnknown"] = player.get("unknown", 0)
         player_details.append(detail)
     unified["players"] = OrderedDict([
@@ -3978,9 +3995,12 @@ def unified_to_h3m(unified):
     castle_meta = (unified.get("objects") or {}).get("castleMetadata") or {}
     town_tile_by_color = {}
     town_types_by_color = {}
-    # H4 town faction -> h3m town type (from the castle.<Faction> model prefix)
+    # H4 town faction -> h3m town type (from the castle.<Faction> model
+    # prefix), per the Races table H4C column (Haven->Castle, Academy->Tower,
+    # Necropolis->Necropolis, Asylum->Dungeon, Preserve->Rampart,
+    # Stronghold->Stronghold)
     h4_faction_to_town = {"haven": "Castle", "academy": "Tower", "necropolis": "Necropolis",
-                           "asylum": "Dungeon", "preserve": "Fortress", "stronghold": "Stronghold"}
+                           "asylum": "Dungeon", "preserve": "Rampart", "stronghold": "Stronghold"}
     for tile_key, obj_list in ((unified.get("objects") or {}).get("tiles") or {}).items():
         for obj in obj_list:
             if obj.get("group") != "KINGDOM_TOWNS":
@@ -4006,7 +4026,7 @@ def unified_to_h3m(unified):
             if owner not in town_tile_by_color:
                 town_tile_by_color[owner] = tile_key
             for town_type, race in H3M_TOWN_TYPE_TO_FH2M_RACE.items():
-                if race == race_name:
+                if race == race_name or H3M_TOWN_TYPES[town_type] == race_name:
                     town_types_by_color.setdefault(owner, set()).add(H3M_TOWN_TYPES[town_type])
                     break
 
@@ -8262,13 +8282,15 @@ def unified_to_h4c(unified):
     for detail in unified.get("playerDetails", []):
         color = detail.get("color", "Red")
         color_index = H4_PLAYER_COLORS.index(color) if color in H4_PLAYER_COLORS else 0
-        mask = 0x3F
-        source_race = detail.get("sourceRace") or ""
-        if source_race.startswith("townMask:"):
-            try:
-                mask = int(source_race.split(":")[1], 16)
-            except ValueError:
-                pass
+        mask = detail.get("sourceTownMask")
+        if mask is None:
+            mask = 0x3F
+            source_race = detail.get("sourceRace") or ""
+            if source_race.startswith("townMask:"):
+                try:
+                    mask = int(source_race.split(":")[1], 16)
+                except ValueError:
+                    pass
         players.append({"color": color_index, "playable": 1 if color in human else 0,
                         "unknown": detail.get("sourceUnknown", 0), "town_mask": mask})
     rules["players"] = players
