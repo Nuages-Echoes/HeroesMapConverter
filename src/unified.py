@@ -3748,13 +3748,18 @@ def convert_h4_to_unified(map_data):
                 tile = tiles[tile_index]
                 tile_index += 1
                 terrain_name = TERRAINS[tile["terrain"]] if tile["terrain"] < len(TERRAINS) else "Unknown"
+                from h4decoder import diamond_x_to_square
+                lx = x - c_start  # left-justified diamond column
                 entry = OrderedDict([
-                    # left-justified diamond: row y starts at x = 0, so the
-                    # H4 top tile (row 0, first cell) is the unified NW (0, 0);
-                    # the absolute file column is x + c_start
-                    ("x", x - c_start),
+                    # diamond row stretched onto the full square row: the
+                    # H4 top tile (row 0, first cell) stays at the unified
+                    # NW (0, 0); sourceDiamondX/Y keep the left-justified
+                    # diamond position for the byte-faithful h4c round-trip
+                    ("x", diamond_x_to_square(size, y, lx)),
                     ("y", y),
                     ("z", z),
+                    ("sourceDiamondX", lx),
+                    ("sourceDiamondY", y),
                     ("terrain", H4_TO_UNIFIED_TERRAINS.get(terrain_name, "Unknown")),
                     ("sourceTerrain", terrain_name),
                     ("sourceTerrainSubtype", tile.get("subtype", 0)),
@@ -3773,9 +3778,10 @@ def convert_h4_to_unified(map_data):
         level["sourceHeights"] = heights[z * vper_level:(z + 1) * vper_level] if vper_level else []
     if size:
         # The unified grid is the full size x size SQUARE (like the other
-        # games), with the left-justified H4 diamond at the NW corner (top
-        # H4 tile = unified (0, 0)); cells right of the diamond are filled
-        # by extending the row's edge terrain, water when the row is empty.
+        # games); each H4 diamond row is stretched onto its full square row
+        # (top H4 tile = unified (0, 0)), and the gaps left by the stretch
+        # are filled from the nearest cell of the row (water if a row is
+        # empty).
         from h4decoder import diamond_to_square
         for level in levels:
             cells = {(c.get("x", 0), c.get("y", 0), c.get("z", 0)): c
@@ -3792,16 +3798,22 @@ def convert_h4_to_unified(map_data):
     from h4decoder import decode_object_body
     h4_corr = _h4_object_correspondence()
     tiles_out = OrderedDict()
+    from h4decoder import diamond_x_to_square
     for obj_index, obj in enumerate(map_data.get("objects", [])):
-        # left-justified diamond: tile key x is the within-row position,
-        # absolute file column = x + diamond_col0(size, row)
+        # left-justified diamond: lx is the within-row position, absolute
+        # file column = lx + diamond_col0(size, row); the tile key uses the
+        # square coordinate (diamond row stretched onto the full row) so
+        # objects fill the whole size x size square in the other games
         row_ = obj.get("row", 0)
         col0 = rows[row_][0] if 0 <= row_ < len(rows) else 0
-        key = "{}_{}_{}".format(obj.get("column", 0) - col0, row_, obj.get("level", 0))
+        lx = obj.get("column", 0) - col0
+        key = "{}_{}_{}".format(diamond_x_to_square(size, row_, lx), row_, obj.get("level", 0))
         kind_name = obj["kinds"][0]["name"] if obj.get("kinds") else ("army" if obj.get("army") else "")
         group = h4_corr.get(kind_name, "UNDEFINED_" + (kind_name or "unknown"))
         entry = OrderedDict([
             ("id", obj_index),
+            ("sourceDiamondX", lx),
+            ("sourceDiamondY", row_),
             ("group", group),
             ("index", 0),
             ("sourceKind", kind_name),
@@ -8344,9 +8356,17 @@ def unified_to_h4c(unified):
     entries = []
     for key, objs in (unified.get("objects") or {}).get("tiles", {}).items():
         x, row, level = (int(v) for v in key.split("_"))
-        # left-justified diamond -> absolute file column
-        col = x + diamond_col0(size, row) if 0 <= row < size else x
         for o in objs:
+            # h4c: the tile key holds the square coordinate (diamond row
+            # stretched onto the full row); the exact left-justified diamond
+            # position is kept in sourceDiamondX/Y, and the absolute file
+            # column = sourceDiamondX + diamond_col0(size, row)
+            if "sourceDiamondX" in o:
+                row = int(o["sourceDiamondY"])
+                lx = int(o["sourceDiamondX"])
+            else:
+                lx = x
+            col = lx + diamond_col0(size, row) if 0 <= row < size else lx
             entries.append((o.get("id", len(entries)), col, row, level, o))
     entries.sort(key=lambda e: e[0])
     objects = []
@@ -8367,11 +8387,16 @@ def unified_to_h4c(unified):
     heights = []
     for level in unified.get("terrain", {}).get("levels", []):
         grid = {(c.get("x"), c.get("y")): c for c in level.get("grid", [])}
+        # h4c: the grid holds square coordinates (diamond rows stretched
+        # onto full rows); the original left-justified diamond cells are
+        # the ones carrying sourceDiamondX/Y
+        sgrid = {(c.get("sourceDiamondX"), c.get("sourceDiamondY")): c
+                 for c in level.get("grid", []) if "sourceDiamondX" in c}
         for y in range(size):
             # left-justified diamond: unified x in [0, width) is the
             # within-row position; tiles are written in file row order
             for x in range(diamond_width(size, y)):
-                c = grid.get((x, y))
+                c = sgrid.get((x, y)) or grid.get((x, y))
                 if c is None:
                     # square -> diamond: a missing diamond cell (sparse
                     # source) is filled with water so the tile count

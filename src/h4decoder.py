@@ -128,14 +128,36 @@ def diamond_cells(size, z=0):
             yield (x, y, z)
 
 
+def diamond_x_to_square(size, y, x):
+    """Map a left-justified diamond column x of row y to the full-square
+    coordinate used in the unified grid. Each diamond row (width
+    diamond_width(size, y)) is stretched linearly onto the full row
+    [0, size): the first cell stays at x=0 (so the H4 top tile, row 0
+    first cell, is the unified NW tile (0, 0)) and the last cell lands
+    on the east edge size-1. The result is clamped to [0, size-1] so
+    out-of-diamond anchors (negative x, x >= width, y outside the map)
+    stay inside the square. y is clamped to the map for the width
+    lookup but the caller keeps the original y."""
+    if not size or size <= 1:
+        return 0
+    yy = min(max(y, 0), size - 1)
+    w = diamond_width(size, yy)
+    if w <= 1:
+        return 0
+    v = int(round(x * (size - 1) / float(w - 1)))
+    return max(0, min(size - 1, v))
+
+
 def diamond_to_square(cells, size, fill=None):
-    """Expand a sparse left-justified H4 diamond grid into the full
-    size x size square used by the other games. cells: dict
-    {(x, y, z): cell} (z optional, defaults to 0). Cells outside the
-    diamond (x >= diamond_width(size, y)) are filled by extending the
-    row's edge cell outward (the diamond border terrain continues);
-    rows with no diamond cell at all get the `fill` cell (default: a
-    water cell). Returns {(x, y, z): cell}."""
+    """Materialize a sparse grid into the full size x size square used by
+    the other games. cells: dict {(x, y, z): cell} (z optional, defaults
+    to 0) with cells already at their final square coordinates (for h4c,
+    after diamond_x_to_square). Any (x, y) of the square not present is
+    filled from the nearest occupied cell of the same row (the border
+    terrain continues outward); rows with no cell at all get the `fill`
+    cell (default: a water cell). Filled clones lose the sourceDiamondX
+    /sourceDiamondY markers so the h4c round-trip lookup keeps a single
+    cell per diamond position. Returns {(x, y, z): cell}."""
     by_level = {}
     for key, cell in cells.items():
         x, y = key[0], key[1]
@@ -150,22 +172,23 @@ def diamond_to_square(cells, size, fill=None):
     out = {}
     for z, grid in by_level.items():
         for y in range(size):
-            w = diamond_width(size, y)
+            row = {x: c for (x, yy), c in grid.items() if yy == y}
             for x in range(size):
                 if (x, y) in grid:
                     out[(x, y, z)] = grid[(x, y)]
-                elif x < w:
-                    continue  # inside the diamond but missing: keep missing
+                    continue
+                if row:
+                    # nearest occupied cell of the row (ties -> left)
+                    sx = min(row, key=lambda cx: (abs(cx - x), cx))
+                    clone = dict(row[sx])
+                    clone["x"], clone["y"], clone["z"] = x, y, z
+                    clone.pop("sourceDiamondX", None)
+                    clone.pop("sourceDiamondY", None)
+                    out[(x, y, z)] = clone
                 else:
-                    edge = grid.get((w - 1, y)) or grid.get((0, y)) if w else None
-                    if edge is not None:
-                        clone = dict(edge)
-                        clone["x"], clone["y"], clone["z"] = x, y, z
-                        out[(x, y, z)] = clone
-                    else:
-                        clone = dict(fill)
-                        clone["x"], clone["y"], clone["z"] = x, y, z
-                        out[(x, y, z)] = clone
+                    clone = dict(fill)
+                    clone["x"], clone["y"], clone["z"] = x, y, z
+                    out[(x, y, z)] = clone
     return out
 
 
