@@ -8711,6 +8711,21 @@ def _fh2m_objects_to_unified(map_data):
     return result
 
 
+_CATALOG_DEF_BY_NAME = None
+
+
+def _catalog_def_by_name(def_name):
+    """Reference-catalog sprite body looked up by def name (for 3-element
+    catalog keys whose def is not in the variant def tables), or None."""
+    global _CATALOG_DEF_BY_NAME
+    if _CATALOG_DEF_BY_NAME is None:
+        from correspondence import FH2M_TO_H3M_CATALOG
+        _CATALOG_DEF_BY_NAME = {}
+        for _key, _v in FH2M_TO_H3M_CATALOG.items():
+            _CATALOG_DEF_BY_NAME.setdefault((_v[0] or "").lower(), _v)
+    return _CATALOG_DEF_BY_NAME.get((def_name or "").lower())
+
+
 def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
     """
     Encode the unified objects (from an fh2m source map) into the h3m
@@ -8799,10 +8814,43 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                     target = kind_map[kind2]
                 if target is None:
                     target = model_map.get("default") or [118, 0, "AVLct4g0.def"]
+                t_class, t_sub = int(target[0]), int(target[1])
                 def_name = target[2] if len(target) > 2 and target[2] else None
-                key = (int(target[0]), int(target[1]), def_name) if def_name \
-                    else (int(target[0]), int(target[1]))
-                entry = ("decorative", (x, y, z), key, None)
+                # Footprint-driven passability: data/h4_footprints.json
+                # (extracted from the game data) gives the real w x h
+                # footprint and blocked cells of the H4 model. Pick the
+                # h3m def whose blocked-cell shape matches, and shift the
+                # instance anchor to the footprint's south-east corner
+                # (H3 masks extend west/north of the anchor, H4 footprints
+                # extend south/east of it: the map anchor is the footprint's
+                # top-left cell).
+                from correspondence import (h4_footprint, h3m_def_for_shape,
+                                            _normalized_cells)
+                fp = h4_footprint(model)
+                ex, ey = x, y
+                if fp is not None:
+                    w, h = int(fp.get("w", 1)), int(fp.get("h", 1))
+                    blocked = list(fp.get("blocked") or [])
+                    if int(fp.get("flat", 0)) == 2:
+                        blocked = list(range(w * h))
+                    shape = _normalized_cells([(ci // w, ci % w) for ci in blocked])
+                    if not shape:
+                        # passable in H4: force a fully-passable def
+                        # (water models keep the kelp class)
+                        if "water" in model.lower():
+                            t_class, def_name = 125, "AVLklp10.def"
+                        else:
+                            t_class, def_name = 118, "AVLct4g0.def"
+                    else:
+                        pick = h3m_def_for_shape(shape, t_class)
+                        if pick is not None:
+                            t_class, def_name = pick
+                    if shape and (w > 1 or h > 1):
+                        # anchor -> south-east corner of the footprint
+                        ex = min(x + (h - 1), map_width - 1)
+                        ey = min(y + (w - 1), map_width - 1)
+                key = (t_class, t_sub, def_name) if def_name else (t_class, t_sub)
+                entry = ("decorative", (ex, ey, z), key, None)
             if obj.get("class") == 113:
                 # Witch hut (hommoe source, sid wise_owl): the taught skill
                 # comes from witchhutMetadata (AB/SoD 4-byte skill bitmask).
@@ -9173,7 +9221,8 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                        or H3M_TREE_DEFS.get((key[2] or "").lower())
                        or H3M_MOUNTAIN_DEFS.get((key[2] or "").lower())
                        or H3M_LANDSCAPE_DEFS.get((key[2] or "").lower())
-                       or FH2M_TO_H3M_CATALOG.get((key[0], key[1])))
+                       or FH2M_TO_H3M_CATALOG.get((key[0], key[1]))
+                       or _catalog_def_by_name(key[2]))
             else:
                 ref = FH2M_TO_H3M_CATALOG.get(key)
                 if ref is None and obj_class == 17:

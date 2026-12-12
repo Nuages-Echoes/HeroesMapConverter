@@ -2291,6 +2291,123 @@ def _normalized_cells(cells):
     my = min(y for _, y in cells)
     return tuple(sorted((x - mx, y - my) for x, y in cells))
 
+
+_H3M_SHAPE_INDEX = None
+_H3M_DEF_SHAPE = None
+
+
+def h3m_shape_index():
+    """Normalized blocked-cell shape -> [(h3m class, def name)] for
+    every known decorative def (reference catalog + the tree /
+    mountain / landscape def tables), built once. The empty shape
+    (fully passable) maps to the passable decoration defs. Also
+    builds the reverse map (class, def name) -> shape."""
+    global _H3M_SHAPE_INDEX, _H3M_DEF_SHAPE
+    if _H3M_SHAPE_INDEX is None:
+        import collections as _collections
+        idx = _collections.defaultdict(list)
+        rev = {}
+        for key, v in FH2M_TO_H3M_CATALOG.items():
+            shape = _normalized_cells(h3m_passability_cells(v[1][:12]))
+            idx[shape].append((key[0], v[0]))
+            rev[(key[0], v[0].lower())] = shape
+        for cls, table in ((155, H3M_TREE_DEFS),
+                           (134, H3M_MOUNTAIN_DEFS),
+                           (147, H3M_LANDSCAPE_DEFS)):
+            for name, v in table.items():
+                shape = _normalized_cells(h3m_passability_cells(v[1][:12]))
+                idx[shape].append((cls, v[0]))
+                rev[(cls, name)] = shape
+        # fully-passable decoration defs for the empty shape
+        for name in ("avlct4g0.def", "avlklp10.def"):
+            body = (H3M_LANDSCAPE_DEFS.get(name) or (None,))
+            cls = 118 if name.startswith("avlct4g0") else 125
+            if body and body[0]:
+                idx[_normalized_cells(h3m_passability_cells(body[1][:12]))].append(
+                    (cls, body[0]))
+                rev[(cls, name)] = _normalized_cells(
+                    h3m_passability_cells(body[1][:12]))
+        _H3M_SHAPE_INDEX = idx
+        _H3M_DEF_SHAPE = rev
+    return _H3M_SHAPE_INDEX
+
+
+# Decorative landscape classes safe to instance as plain "decorative"
+# objects (no gameplay payload, OBJECT_NONE_CLASSES): never pick a
+# gameplay class (town, hero, resource, cursed ground, the reserved
+# holy-ground slot, ...) for a landscape sprite.
+H3M_DECORATIVE_SAFE_CLASSES = frozenset(
+    {29, 118, 120, 125, 127, 130, 132, 134, 141, 143, 147, 150, 153, 155})
+
+
+def h3m_def_for_shape(shape, pref_class=None):
+    """Best h3m decorative def for a normalized blocked-cell shape:
+    an exact shape match in the preferred class, else an exact match
+    in any decorative class, else the closest shape (smallest
+    symmetric difference, ties broken toward more blocked cells) in
+    the preferred class, else the closest in any decorative class.
+    Returns (class, def name) or None. Only decorative-safe classes
+    are considered."""
+    h3m_shape_index()
+    rev = _H3M_DEF_SHAPE
+    idx = _H3M_SHAPE_INDEX
+
+    def pick(cands):
+        best = None
+        for cls, name in cands:
+            if cls not in H3M_DECORATIVE_SAFE_CLASSES:
+                continue
+            s = rev.get((cls, name.lower()))
+            if s is None:
+                continue
+            diff = len(set(s) ^ set(shape))
+            key = (diff, -len(s), name)
+            if best is None or key < best[0]:
+                best = (key, cls, name)
+        return (best[1], best[2]) if best else None
+
+    # Stay within the preferred class when it has any defs at all (a
+    # mountain must stay a mountain, a tree a tree): exact shape match,
+    # else the closest shape (smallest symmetric difference, ties
+    # broken toward more blocked cells). Only when the preferred class
+    # has no defs do we fall back to any decorative class.
+    if pref_class is not None:
+        cands = [c for cl in idx.values() for c in cl if c[0] == pref_class]
+        if shape in idx:
+            exact = [c for c in idx[shape] if c[0] == pref_class]
+            if exact:
+                return exact[0]
+        if cands:
+            return pick(cands)
+    safe = [c for c in idx.get(shape, ())
+            if c[0] in H3M_DECORATIVE_SAFE_CLASSES]
+    if safe:
+        return safe[0]
+    allc = [c for cl in idx.values() for c in cl]
+    if allc:
+        return pick(allc)
+    return None
+
+
+def h4_footprint(model):
+    """H4 adventure object footprint record (data/h4_footprints.json,
+    lowercased model name) or None: {w, h, blocked, flat, ...}. The
+    blocked cells are indices y*w+x (x along map rows, y along map
+    columns); flat==2 means every cell of the w x h footprint is
+    blocked."""
+    global _H4_FOOTPRINTS
+    if _H4_FOOTPRINTS is None:
+        import json as _json
+        import os as _os
+        path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                             "..", "data", "h4_footprints.json")
+        with open(path, "r", encoding="utf-8") as f:
+            _H4_FOOTPRINTS = _json.load(f)
+    return _H4_FOOTPRINTS.get((model or "").lower())
+
+
+_H4_FOOTPRINTS = None
+
 # True footprints of the fh2m LANDSCAPE_TREES objects, from the
 # fheroes2 object catalog (src/fheroes2/maps/map_object_info.cpp,
 # populateLandscapeTrees): the groundLevelParts offsets on the

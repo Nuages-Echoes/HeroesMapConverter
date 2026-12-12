@@ -1540,3 +1540,20 @@ Heroes IV (.h4c) notes
    147, ...) as fallback; trees/rocks block a single cell, mountains
    block their whole footprint, ground cover stays passable. Every H4
    landscape object is emitted instead of dropped.
+
+   H4 landscape passability: data/h4_footprints.json (extracted from
+   the original game data adv_object.* resources by tishonator's
+   homm4-random-map-generator, layout per decomp/adv_object.md in
+   demen1n/h4r) gives each model's w x h footprint, blocked cell list
+   (index y*w+x, x along map rows / y along columns) and flat mode
+   (flat=2 blocks every cell). The map anchor is the footprint's
+   top-left cell (verified on the sample maps: top-left gives 12
+   off-map cells / 84 road crossings vs 134/195 for bottom-right).
+   The h3m encoder picks the decorative def whose blocked-cell shape
+   matches the H4 footprint (exact for ~95% of the sample-map
+   objects, closest same-class shape otherwise; trees always 1
+   blocked cell -> class 155, mountains -> 134, rocks -> 147) and
+   shifts the instance anchor to the footprint's south-east corner,
+   because h3m def masks extend west/north of the anchor. Passable H4
+   objects (flowers, shrubs, moss, animals, kelp, ...) get
+   fully-passable defs.
