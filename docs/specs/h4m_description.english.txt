@@ -149,3 +149,21 @@ Open questions (for step 1 follow-up)
 - Differences between base H4, Equilibris/Gathering Storm and Winds of War
   container versions and rule sections.
 - Campaign files (.h4c multi-scenario containers) vs single maps.
+
+Diamond <-> square layout conversion
+--------------------------------------
+The H4 diamond is embedded in the size x size bounding square: cell
+(x, y) exists iff y is a valid row and x is within _row_ranges(size)[y].
+The other games use the full square with the same (x, y) coordinates,
+so the conversion is the identity on coordinates plus the corner
+handling:
+- diamond -> square (h4c -> h3m/fh2m/hommoe): cells outside the diamond
+  are filled by extending the row's edge terrain outward (the diamond
+  border continues into the corners), water when the row is empty
+  (h4decoder.diamond_to_square, applied by _h4_expand_levels).
+- square -> diamond (other games -> h4c): only in-diamond cells are
+  written (h4decoder.in_diamond / square_to_diamond); missing diamond
+  cells are filled with water, since the .h4c stores exactly the diamond
+  cell count. Object anchors are NOT restricted to the diamond: H4
+  allows anchors outside it (even negative columns) when the object
+  footprint overlaps the map edge, so objects are written as-is.

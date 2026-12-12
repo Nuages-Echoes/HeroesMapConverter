@@ -4507,7 +4507,7 @@ def unified_to_h3m(unified):
             fh2m_level_grids.append(g)
 
     terrain_by_level = []
-    for level in unified.get("terrain", {}).get("levels", []):
+    for level in _h4_expand_levels(unified):
         grid = OrderedDict()
         for cell in level.get("grid", []):
             x, y, z = cell.get("x", 0), cell.get("y", 0), cell.get("z", 0)
@@ -7051,7 +7051,7 @@ def unified_to_hommoe(unified):
         scenario["dateTime"] = OrderedDict([("value", 134321555864529128)])
 
     # --- block 2: adventure ---
-    levels = (unified.get("terrain") or {}).get("levels") or []
+    levels = _h4_expand_levels(unified)
     grid = (levels[0] if levels else {}).get("grid") or []
     total = width * height
     tiles_map = [1] * total
@@ -8329,6 +8329,9 @@ def unified_to_h4c(unified):
     entries.sort(key=lambda e: e[0])
     objects = []
     for _oid, col, row, level, o in entries:
+        # Note: H4 anchors may lie outside the diamond (even off the
+        # bounding square, e.g. col -2) when the footprint overlaps the
+        # map edge, so no in_diamond filter here - row/column are i32.
         army = o.get("sourceKind") == "army"
         objects.append(OrderedDict([
             ("row", row), ("column", col), ("level", level), ("army", army),
@@ -8345,7 +8348,13 @@ def unified_to_h4c(unified):
             for x in range(c0, c1):
                 c = grid.get((x, y))
                 if c is None:
-                    continue
+                    # square -> diamond: a missing diamond cell (sparse
+                    # source) is filled with water so the tile count
+                    # stays exact
+                    c = {"sourceTerrain": "water", "sourceTerrainSubtype": 0,
+                         "sourceRoad": "none", "sourceRock": 0,
+                         "sourceRockTransition": 0, "sourceVisibility": 0x80000,
+                         "sourceTerrainTransitions": [], "sourceRoadTransitions": []}
                 terrain_name = c.get("sourceTerrain", "grass")
                 road_name = c.get("sourceRoad", "none")
                 tiles.append(OrderedDict([
@@ -8764,6 +8773,35 @@ def _catalog_def_by_name(def_name):
         for _key, _v in FH2M_TO_H3M_CATALOG.items():
             _CATALOG_DEF_BY_NAME.setdefault((_v[0] or "").lower(), _v)
     return _CATALOG_DEF_BY_NAME.get((def_name or "").lower())
+
+
+def _h4_expand_levels(unified):
+    """For h4c sources, expand the sparse diamond terrain grid to the
+    full size x size square used by the other games (diamond-to-square:
+    the diamond is embedded in the bounding square, cells outside it
+    are filled by extending the row's edge terrain, water fallback).
+    Returns the levels list to iterate (a copy; the unified dict is not
+    mutated, so the h4c round-trip stays byte-faithful)."""
+    levels = unified.get("terrain", {}).get("levels", []) or []
+    if unified.get("sourceGame") != "h4c":
+        return levels
+    size = (unified.get("mapSize") or {}).get("width", 0)
+    if not size:
+        return levels
+    from h4decoder import diamond_to_square
+    out = []
+    for level in levels:
+        cells = {(c.get("x", 0), c.get("y", 0), c.get("z", 0)): c
+                 for c in level.get("grid", [])}
+        full = diamond_to_square(cells, size)
+        new_level = OrderedDict()
+        for k, v in level.items():
+            if k != "grid":
+                new_level[k] = v
+        new_level["grid"] = [full[k] for k in
+                             sorted(full, key=lambda k: (k[2], k[1], k[0]))]
+        out.append(new_level)
+    return out
 
 
 def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
