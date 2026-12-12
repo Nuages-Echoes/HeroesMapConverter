@@ -8776,21 +8776,33 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # H4-sourced landscape object: the fh2m-style index is
                 # meaningless (always 0) and the fh2m def lookups would
                 # emit the reserved class-71 random-monster template def,
-                # which crashes the game when instanced. Map the H4 model
-                # prefix to a decorative h3m class instead (approximation,
-                # the user corrects the defs later).
-                prefix_map = (_h4_object_correspondence_raw()
-                              .get("h3m_landscape_prefix") or {})
+                # which crashes the game when instanced. Map the object
+                # instead through the H4 landscape tables: first by
+                # model prefix (picks the terrain/variant def), then by
+                # the semantic kind (kinds[1], e.g. tree/mountain/rock),
+                # then the default. The targets keep the H4 passability:
+                # trees/rocks block a single cell, mountains block their
+                # whole footprint, ground cover (flowers, moss, shrubs,
+                # animals, kelp, ...) uses fully-passable defs.
+                corr_raw = _h4_object_correspondence_raw()
+                model_map = corr_raw.get("h3m_landscape_model") or {}
+                kind_map = corr_raw.get("h3m_landscape_kind") or {}
                 model = obj.get("sourceModel") or ""
+                kinds_list = obj.get("sourceKinds") or []
+                kind2 = kinds_list[1].get("name", "") if len(kinds_list) > 1 else ""
                 target = None
-                for prefix in sorted(prefix_map, key=len, reverse=True):
+                for prefix in sorted(model_map, key=len, reverse=True):
                     if prefix != "default" and model.startswith(prefix):
-                        target = prefix_map[prefix]
+                        target = model_map[prefix]
                         break
+                if target is None and kind2 in kind_map:
+                    target = kind_map[kind2]
                 if target is None:
-                    target = prefix_map.get("default") or [118, 0]
-                entry = ("decorative", (x, y, z),
-                         (int(target[0]), int(target[1])), None)
+                    target = model_map.get("default") or [118, 0, "AVLct4g0.def"]
+                def_name = target[2] if len(target) > 2 and target[2] else None
+                key = (int(target[0]), int(target[1]), def_name) if def_name \
+                    else (int(target[0]), int(target[1]))
+                entry = ("decorative", (x, y, z), key, None)
             if obj.get("class") == 113:
                 # Witch hut (hommoe source, sid wise_owl): the taught skill
                 # comes from witchhutMetadata (AB/SoD 4-byte skill bitmask).

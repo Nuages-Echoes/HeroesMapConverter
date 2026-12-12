@@ -468,74 +468,448 @@
       "resource"
     ]
   },
-  "h3m_landscape_prefix": {
+  "h3m_landscape_model": {
+    "mountains.Lava.": [
+      134,
+      0,
+      "AVLmtvo2.def"
+    ],
+    "mountains.Snow.": [
+      134,
+      0,
+      "AVLmtsn2.def"
+    ],
+    "mountains.Grass rough.": [
+      134,
+      0,
+      "AVLmtgr2.def"
+    ],
+    "mountains.Grass.": [
+      134,
+      0,
+      "AVLmtgr2.def"
+    ],
+    "mountains.Rough.": [
+      134,
+      0,
+      "AVLmtdr2.def"
+    ],
     "mountains.": [
       134,
-      0
+      0,
+      "AVLmtsn2.def"
+    ],
+    "trees.Pine.": [
+      155,
+      0,
+      "AVLpntr0.def"
+    ],
+    "trees.Snow.": [
+      155,
+      0,
+      "AVLsntr0.def"
+    ],
+    "trees.Dead.": [
+      155,
+      0,
+      "AVLdead0.def"
+    ],
+    "trees.Swamps.": [
+      155,
+      0,
+      "AVLswmp0.def"
+    ],
+    "trees.Autumn.": [
+      155,
+      0,
+      "AVLautr0.def"
+    ],
+    "trees.Desert.": [
+      155,
+      0,
+      "AVLplm30.def"
     ],
     "trees.": [
       155,
-      0
-    ],
-    "forest": [
-      155,
-      0
+      0,
+      null
     ],
     "rocks.": [
       147,
-      0
+      0,
+      null
+    ],
+    "water objects.Ice flows.": [
+      147,
+      0,
+      null
+    ],
+    "water objects.Kelp.": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "water objects.lily pads": [
+      125,
+      0,
+      "AVLklp10.def"
     ],
     "water objects.": [
       147,
-      0
+      0,
+      null
     ],
     "water falls": [
       29,
-      0
+      0,
+      null
     ],
-    "flowers.": [
-      120,
-      0
+    "Lava flows-mud.Flow": [
+      127,
+      0,
+      null
     ],
-    "Gardens.": [
-      120,
-      0
+    "Lava flows-mud.lava": [
+      127,
+      0,
+      null
     ],
-    "shrubs.": [
-      150,
-      0
+    "Lava flows-mud.Mud": [
+      118,
+      0,
+      "AVLct4g0.def"
     ],
-    "moss.": [
-      150,
-      0
+    "Lava flows-mud.": [
+      118,
+      0,
+      "AVLct4g0.def"
     ],
-    "stumps.": [
-      155,
-      0
+    "Cracks-Holes.lava": [
+      127,
+      0,
+      null
+    ],
+    "Cracks-Holes.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "Geysers.": [
+      147,
+      0,
+      null
+    ],
+    "Columns.": [
+      147,
+      0,
+      null
+    ],
+    "Burned Out Buildings.": [
+      118,
+      0,
+      null
+    ],
+    "Walls.": [
+      118,
+      0,
+      null
+    ],
+    "internal.": [
+      118,
+      0,
+      null
     ],
     "Stumps.": [
-      155,
-      0
-    ],
-    "logs.": [
-      155,
-      0
+      153,
+      0,
+      null
     ],
     "Logs.": [
-      155,
-      0
+      130,
+      0,
+      null
+    ],
+    "shrubs.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "moss.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "flowers.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "farms.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "Gardens.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "Dunes.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "Mushrooms.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "Skeletons.": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "animals.fish": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "animals.shark": [
+      125,
+      0,
+      "AVLklp10.def"
     ],
     "animals.": [
       118,
-      0
+      0,
+      "AVLct4g0.def"
+    ],
+    "Animals.salmon": [
+      125,
+      0,
+      "AVLklp10.def"
     ],
     "Animals.": [
       118,
-      0
+      0,
+      "AVLct4g0.def"
+    ],
+    "moral-luck boosters.": [
+      118,
+      0,
+      "AVLct4g0.def"
     ],
     "default": [
       118,
-      0
+      0,
+      "AVLct4g0.def"
+    ]
+  },
+  "h3m_landscape_kind": {
+    "tree": [
+      155,
+      0,
+      null
+    ],
+    "mountain": [
+      134,
+      0,
+      null
+    ],
+    "rock": [
+      147,
+      0,
+      null
+    ],
+    "stump": [
+      153,
+      0,
+      null
+    ],
+    "log": [
+      130,
+      0,
+      null
+    ],
+    "wall": [
+      118,
+      0,
+      null
+    ],
+    "column": [
+      147,
+      0,
+      null
+    ],
+    "geyser": [
+      147,
+      0,
+      null
+    ],
+    "lava": [
+      127,
+      0,
+      null
+    ],
+    "ice_flow": [
+      147,
+      0,
+      null
+    ],
+    "waterfall": [
+      29,
+      0,
+      null
+    ],
+    "burnt_building": [
+      118,
+      0,
+      null
+    ],
+    "kelp": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "lillypad": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "fish": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "shark": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "whale": [
+      125,
+      0,
+      "AVLklp10.def"
+    ],
+    "crack": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "dune": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "bones": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "flower": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "moss": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "shrub": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "tuft": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "cattail": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "reed": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "vine": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "cactus": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "mushroom": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "crops": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "garden": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "chicken": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "crow": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "deer": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "duck": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "frog": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "pig": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "rooster": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "songbird": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "crocodile": [
+      118,
+      0,
+      "AVLct4g0.def"
+    ],
+    "": [
+      118,
+      0,
+      "AVLct4g0.def"
     ]
   }
 }

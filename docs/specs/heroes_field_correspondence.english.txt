@@ -1529,6 +1529,14 @@ Heroes IV (.h4c) notes
    76). "h3m_landscape_prefix" maps an H4 landscape model prefix
    (mountains. -> mountain 134, trees./forest -> tree 155, rocks. ->
    rock 147, water objects. -> 147, flowers./Gardens. -> 120,
-   shrubs./moss. -> shrub 150, stumps/logs -> tree 155, animals. ->
-   misc 118, default -> misc 118) to a decorative class; every H4
+   landscape tables keep the H4 passability: "h3m_landscape_model"
+   maps a model prefix (mountains.Lava. -> volcano mountain 134,
+   mountains.Snow. -> 134, trees.Pine. -> pine tree 155, trees.Dead. ->
+   155, rocks. -> rock 147, water objects.Kelp. -> passable kelp 125,
+   Stumps. -> stump 153, Logs. -> log 130, walls -> blocking misc 118,
+   flowers./moss./shrubs./animals. -> fully-passable decoration
+   AVLct4g0.def, default -> passable) and "h3m_landscape_kind" maps
+   the semantic kind (kinds[1]: tree -> 155, mountain -> 134, rock ->
+   147, ...) as fallback; trees/rocks block a single cell, mountains
+   block their whole footprint, ground cover stays passable. Every H4
    landscape object is emitted instead of dropped.
