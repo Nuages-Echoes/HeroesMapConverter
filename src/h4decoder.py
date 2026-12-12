@@ -128,63 +128,44 @@ def diamond_cells(size, z=0):
             yield (x, y, z)
 
 
-def diamond_x_to_square(size, y, x):
-    """Map a left-justified diamond column x of row y to the full-square
-    coordinate used in the unified grid. Each diamond row (width
-    diamond_width(size, y)) is stretched linearly onto the full row
-    [0, size): the first cell stays at x=0 (so the H4 top tile, row 0
-    first cell, is the unified NW tile (0, 0)) and the last cell lands
-    on the east edge size-1. The result is clamped to [0, size-1] so
-    out-of-diamond anchors (negative x, x >= width, y outside the map)
-    stay inside the square. y is clamped to the map for the width
-    lookup but the caller keeps the original y."""
-    if not size or size <= 1:
-        return 0
-    yy = min(max(y, 0), size - 1)
-    w = diamond_width(size, yy)
-    if w <= 1:
-        return 0
-    v = int(round(x * (size - 1) / float(w - 1)))
-    return max(0, min(size - 1, v))
+def in_diamond_abs(size, col, y):
+    """Whether the absolute bounding-square column col of row y is inside
+    the H4 diamond: c0(y) <= col < c0(y) + diamond_width(y)."""
+    if not (0 <= y < size):
+        return False
+    c0, c1 = _row_ranges(size)[y]
+    return c0 <= col < c1
 
 
 def diamond_to_square(cells, size, fill=None):
-    """Materialize a sparse grid into the full size x size square used by
+    """Materialize the H4 diamond into the full size x size square used by
     the other games. cells: dict {(x, y, z): cell} (z optional, defaults
-    to 0) with cells already at their final square coordinates (for h4c,
-    after diamond_x_to_square). Any (x, y) of the square not present is
-    filled from the nearest occupied cell of the same row (the border
-    terrain continues outward); rows with no cell at all get the `fill`
-    cell (default: a water cell). Filled clones lose the sourceDiamondX
-    /sourceDiamondY markers so the h4c round-trip lookup keeps a single
-    cell per diamond position. Returns {(x, y, z): cell}."""
+    to 0) keyed by ABSOLUTE bounding-square coordinates (the diamond is
+    centered in the square: row y spans columns [c0(y), c0(y)+w(y))).
+    The diamond cells keep their absolute coordinates (the map is NOT
+    stretched, it keeps its original diamond shape); every square cell
+    outside the diamond (the sides) gets the `fill` cell (default:
+    blocked rock, so the sides of the map are impassable).
+    Returns {(x, y, z): cell}."""
     by_level = {}
     for key, cell in cells.items():
         x, y = key[0], key[1]
         z = key[2] if len(key) > 2 else 0
         by_level.setdefault(z, {})[(x, y)] = cell
     if fill is None:
-        fill = {"x": 0, "y": 0, "z": 0, "terrain": "Water",
-                "sourceTerrain": "water", "sourceTerrainSubtype": 0,
-                "sourceRoad": "none", "sourceRock": 0,
+        fill = {"x": 0, "y": 0, "z": 0, "terrain": "Rock",
+                "sourceTerrain": "special_combat", "sourceTerrainSubtype": 0,
+                "sourceRoad": "none", "sourceRock": 2,
                 "sourceRockTransition": 0, "sourceVisibility": 0x80000,
                 "sourceTerrainTransitions": [], "sourceRoadTransitions": []}
     out = {}
+    rows = _row_ranges(size)
     for z, grid in by_level.items():
         for y in range(size):
-            row = {x: c for (x, yy), c in grid.items() if yy == y}
+            c0, c1 = rows[y]
             for x in range(size):
                 if (x, y) in grid:
                     out[(x, y, z)] = grid[(x, y)]
-                    continue
-                if row:
-                    # nearest occupied cell of the row (ties -> left)
-                    sx = min(row, key=lambda cx: (abs(cx - x), cx))
-                    clone = dict(row[sx])
-                    clone["x"], clone["y"], clone["z"] = x, y, z
-                    clone.pop("sourceDiamondX", None)
-                    clone.pop("sourceDiamondY", None)
-                    out[(x, y, z)] = clone
                 else:
                     clone = dict(fill)
                     clone["x"], clone["y"], clone["z"] = x, y, z
