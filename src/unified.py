@@ -3588,6 +3588,9 @@ H4_PLAYER_COLORS = ["Red", "Blue", "Green", "Orange", "Purple", "Teal"]
 H4_TOWN_MASK_FACTIONS = ["Haven", "Academy", "Necropolis", "Asylum", "Preserve", "Stronghold"]
 H4_FACTION_TO_RACE = {"haven": "Knight", "academy": "Wizard", "necropolis": "Necromancer",
                       "asylum": "Warlock", "preserve": "Sorceress", "stronghold": "Barbarian"}
+# H4 faction -> h3m town type index (H3M_TOWN_TYPES order), same Races table
+H4_FACTION_TO_TOWN_TYPE = {"haven": 0, "academy": 2, "necropolis": 4,
+                           "asylum": 5, "preserve": 1, "stronghold": 6}
 
 H4_DIFFICULTIES = ["Easy", "Normal", "Hard", "Expert", "Impossible"]
 
@@ -3795,6 +3798,13 @@ def convert_h4_to_unified(map_data):
             entry["ownerName"] = H4_PLAYER_COLORS[body["owner"]]
         elif body.get("owner") == 6:
             entry["ownerName"] = "Neutral"
+        if "ownerName" not in entry:
+            # Towns carry their owner inside the town body (owner: H4
+            # color index, 6 = neutral)
+            town_owner = (body.get("town") or {}).get("owner")
+            if isinstance(town_owner, int):
+                entry["ownerName"] = (H4_PLAYER_COLORS[town_owner]
+                                      if town_owner < len(H4_PLAYER_COLORS) else "Neutral")
         for field in ("creatures", "hero", "garrison", "town", "artifact", "strength",
                       "questTexts", "questScript", "questCondition", "rewardText",
                       "rewardScript", "questText2"):
@@ -3995,12 +4005,9 @@ def unified_to_h3m(unified):
     castle_meta = (unified.get("objects") or {}).get("castleMetadata") or {}
     town_tile_by_color = {}
     town_types_by_color = {}
-    # H4 town faction -> h3m town type (from the castle.<Faction> model
-    # prefix), per the Races table H4C column (Haven->Castle, Academy->Tower,
-    # Necropolis->Necropolis, Asylum->Dungeon, Preserve->Rampart,
-    # Stronghold->Stronghold)
-    h4_faction_to_town = {"haven": "Castle", "academy": "Tower", "necropolis": "Necropolis",
-                           "asylum": "Dungeon", "preserve": "Rampart", "stronghold": "Stronghold"}
+    # H4 town faction -> h3m town type name (from the castle.<Faction>
+    # model prefix), per the Races table H4C column
+    h4_faction_to_town = {f: H3M_TOWN_TYPES[t] for f, t in H4_FACTION_TO_TOWN_TYPE.items()}
     for tile_key, obj_list in ((unified.get("objects") or {}).get("tiles") or {}).items():
         for obj in obj_list:
             if obj.get("group") != "KINGDOM_TOWNS":
@@ -6777,6 +6784,12 @@ def _hommoe_town_race(obj, objects):
             tt = obj.get("subclass")
         if tt is not None:
             race = H3M_TOWN_TYPE_TO_FH2M_RACE.get(tt)
+    if not race and obj.get("sourceModel", "").startswith("castle."):
+        # H4 town: the faction is the castle.<Faction> model prefix
+        # (Races table H4C column)
+        faction = obj["sourceModel"].split(".")[1].lower()
+        if "random" not in faction:
+            race = H4_FACTION_TO_RACE.get(faction)
     if not race and obj.get("class") is None and obj.get("index") is not None:
         # fh2m town object: index = race * 2 (+1 village); 12/13 are the
         # random-town indices (h3m class 77), which carry no race
@@ -7216,6 +7229,11 @@ def unified_to_hommoe(unified):
                     _csid, _bsid = _hommoe_town_building_sids(
                         oid, objects, town_faction)
                     _own = (objects.get("castleMetadata") or {}).get(str(oid)) or {}
+                    if not _own.get("ownerColor") and obj.get("ownerName") in H3M_PLAYER_COLORS:
+                        # H4-sourced town: the owner is the decoded town
+                        # body's owner (carried as ownerName on the entry)
+                        _own = dict(_own)
+                        _own["ownerColor"] = obj["ownerName"]
                     _prs = None  # the town's propRandomSquads row (garrison)
                     if mt is not None:
                         _owner, _spawn_type, _spawn_faction = mt
@@ -9009,6 +9027,16 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                         FH2M_PLAYER_COLORS[owner_color_id])
                     if owner_color in H3M_PLAYER_COLORS:
                         hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
+                if obj.get("sourceKind"):
+                    # H4-sourced hero: the fh2m index convention does not
+                    # apply (index is 0); the owner comes from the decoded
+                    # hero body (ownerName on the unified entry), and a
+                    # prison hero (no owner) stays neutral (0xFF).
+                    owner_name = obj.get("ownerName")
+                    if owner_name in H3M_PLAYER_COLORS:
+                        hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_name)
+                    else:
+                        hero_payload["owner"] = 0xFF
                 # The hero template carries the hero CLASS (the first
                 # hero of each block of 8 heroes: 0-7 knight, 8-15
                 # cleric, 16-23 ranger... 136-143 elementalist), not
@@ -9039,8 +9067,28 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                             if race == FH2M_TOWN_RACE_ORDER[race_id]:
                                 town_type = tt
                                 break
+                if obj.get("sourceModel", "").startswith("castle."):
+                    # H4-sourced town: the faction comes from the
+                    # castle.<Faction> model prefix (not the fh2m index,
+                    # which is 0 for H4 objects); "Random Town" maps to
+                    # the h3m random town class 77.
+                    faction = obj["sourceModel"].split(".")[1].lower()
+                    if "random" in faction:
+                        random_key = (77, 0)
+                        town_type = None
+                    elif faction in H4_FACTION_TO_TOWN_TYPE:
+                        town_type = H4_FACTION_TO_TOWN_TYPE[faction]
                 if town_type is not None or random_key is not None:
                     castle_meta = (objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {}
+                    if obj.get("sourceModel", "").startswith("castle.") \
+                            and "ownerColor" not in castle_meta:
+                        # H4-sourced town: the owner is the decoded town
+                        # body's owner (H4 color index, 6 = neutral)
+                        town_body = obj.get("town") or {}
+                        owner_idx = town_body.get("owner")
+                        if isinstance(owner_idx, int) and 0 <= owner_idx < len(H4_PLAYER_COLORS):
+                            castle_meta = dict(castle_meta)
+                            castle_meta["ownerColor"] = H4_PLAYER_COLORS[owner_idx]
                     # The fh2m town tile is the castle entrance (the
                     # gate part of the sprite sits on it, the flags on
                     # the tiles x-1 and x+1). The unified conversion
