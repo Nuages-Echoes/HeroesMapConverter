@@ -97,31 +97,45 @@ def _counts(size, levels):
     return tiles, verts
 
 
-def in_diamond(size, x, y):
-    """Whether the square cell (x, y) is inside the H4 diamond: the
-    diamond is embedded in the size x size bounding square, row y
-    spans the columns of _row_ranges(size)[y]."""
+def diamond_width(size, y):
+    """Width of diamond row y: 2*(1+min(y, size-1-y)). In the unified
+    grid the diamond is left-justified - row y occupies x in [0, width) -
+    so the top tile of the H4 map (row 0, first cell) is the unified
+    grid's NW tile (0, 0)."""
     if not size or not (0 <= y < size):
-        return False
-    c0, c1 = _row_ranges(size)[y]
-    return c0 <= x < c1
+        return 0
+    return 2 * (1 + min(y, size - 1 - y))
+
+
+def diamond_col0(size, y):
+    """Absolute column of the first cell of diamond row y in the file's
+    size x size bounding square (inverse of the left-justified re-base:
+    absolute_col = x + diamond_col0(size, y))."""
+    return _row_ranges(size)[y][0]
+
+
+def in_diamond(size, x, y):
+    """Whether the left-justified diamond cell (x, y) is inside the H4
+    diamond: 0 <= y < size and 0 <= x < diamond_width(size, y)."""
+    return 0 <= y < size and 0 <= x < diamond_width(size, y)
 
 
 def diamond_cells(size, z=0):
     """Yield the (x, y, z) diamond cells of one level in file order
-    (row-major, left to right)."""
-    for y, (c0, c1) in enumerate(_row_ranges(size)):
-        for x in range(c0, c1):
+    (row-major, left-justified: x in [0, diamond_width(size, y)))."""
+    for y in range(size):
+        for x in range(diamond_width(size, y)):
             yield (x, y, z)
 
 
 def diamond_to_square(cells, size, fill=None):
-    """Expand a sparse H4 diamond grid into the full size x size square
-    used by the other games. cells: dict {(x, y, z): cell} (z optional,
-    defaults to 0). Cells outside the diamond are filled by extending
-    the nearest in-diamond cell of the same row (the diamond edge
-    terrain continues outward); rows with no diamond cell at all get the
-    `fill` cell (default: a water cell). Returns {(x, y, z): cell}."""
+    """Expand a sparse left-justified H4 diamond grid into the full
+    size x size square used by the other games. cells: dict
+    {(x, y, z): cell} (z optional, defaults to 0). Cells outside the
+    diamond (x >= diamond_width(size, y)) are filled by extending the
+    row's edge cell outward (the diamond border terrain continues);
+    rows with no diamond cell at all get the `fill` cell (default: a
+    water cell). Returns {(x, y, z): cell}."""
     by_level = {}
     for key, cell in cells.items():
         x, y = key[0], key[1]
@@ -136,18 +150,14 @@ def diamond_to_square(cells, size, fill=None):
     out = {}
     for z, grid in by_level.items():
         for y in range(size):
-            c0, c1 = _row_ranges(size)[y]
+            w = diamond_width(size, y)
             for x in range(size):
                 if (x, y) in grid:
                     out[(x, y, z)] = grid[(x, y)]
-                elif c0 <= x < c1:
+                elif x < w:
                     continue  # inside the diamond but missing: keep missing
                 else:
-                    # outside the diamond: extend the row's nearest edge cell
-                    if c0 <= c1:
-                        edge = grid.get((c0, y)) or grid.get((c1 - 1, y))
-                    else:
-                        edge = None
+                    edge = grid.get((w - 1, y)) or grid.get((0, y)) if w else None
                     if edge is not None:
                         clone = dict(edge)
                         clone["x"], clone["y"], clone["z"] = x, y, z
@@ -160,9 +170,9 @@ def diamond_to_square(cells, size, fill=None):
 
 
 def square_to_diamond(cells, size):
-    """Reduce a full square grid to the H4 diamond: keep only the
-    in-diamond cells (the square corners are dropped). cells: dict
-    {(x, y, z): cell}. Returns {(x, y, z): cell} in file order."""
+    """Reduce a full square grid to the left-justified H4 diamond: keep
+    only the in-diamond cells. cells: dict {(x, y, z): cell}. Returns
+    {(x, y, z): cell}."""
     out = {}
     for key, cell in cells.items():
         x, y = key[0], key[1]

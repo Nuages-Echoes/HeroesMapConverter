@@ -152,15 +152,16 @@ Open questions (for step 1 follow-up)
 
 Diamond <-> square layout conversion
 --------------------------------------
-The H4 diamond is embedded in the size x size bounding square: cell
-(x, y) exists iff y is a valid row and x is within _row_ranges(size)[y].
-The other games use the full square with the same (x, y) coordinates,
-so the conversion is the identity on coordinates plus the corner
-handling:
-- diamond -> square (h4c -> h3m/fh2m/hommoe): cells outside the diamond
-  are filled by extending the row's edge terrain outward (the diamond
-  border continues into the corners), water when the row is empty
-  (h4decoder.diamond_to_square, applied by _h4_expand_levels).
+In the file, the diamond sits in the size x size bounding square: row y
+spans the absolute columns _row_ranges(size)[y]. In the unified JSON
+the diamond is LEFT-JUSTIFIED: row y occupies x in [0, diamond_width(y)),
+so the top tile of the H4 map (row 0, first cell) is the unified NW
+tile (0, 0). Absolute file column = x + diamond_col0(size, y); the h4c
+writer reconstructs it, objects' tile keys use the re-based x.
+- diamond -> square (h4c -> h3m/fh2m/hommoe): cells with
+  x >= diamond_width(y) are filled by extending the row's edge terrain
+  outward, water when the row is empty (h4decoder.diamond_to_square,
+  applied by _h4_expand_levels).
 - square -> diamond (other games -> h4c): only in-diamond cells are
   written (h4decoder.in_diamond / square_to_diamond); missing diamond
   cells are filled with water, since the .h4c stores exactly the diamond

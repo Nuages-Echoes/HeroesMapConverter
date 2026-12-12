@@ -3749,7 +3749,10 @@ def convert_h4_to_unified(map_data):
                 tile_index += 1
                 terrain_name = TERRAINS[tile["terrain"]] if tile["terrain"] < len(TERRAINS) else "Unknown"
                 entry = OrderedDict([
-                    ("x", x),
+                    # left-justified diamond: row y starts at x = 0, so the
+                    # H4 top tile (row 0, first cell) is the unified NW (0, 0);
+                    # the absolute file column is x + c_start
+                    ("x", x - c_start),
                     ("y", y),
                     ("z", z),
                     ("terrain", H4_TO_UNIFIED_TERRAINS.get(terrain_name, "Unknown")),
@@ -3778,7 +3781,11 @@ def convert_h4_to_unified(map_data):
     h4_corr = _h4_object_correspondence()
     tiles_out = OrderedDict()
     for obj_index, obj in enumerate(map_data.get("objects", [])):
-        key = "{}_{}_{}".format(obj.get("column", 0), obj.get("row", 0), obj.get("level", 0))
+        # left-justified diamond: tile key x is the within-row position,
+        # absolute file column = x + diamond_col0(size, row)
+        row_ = obj.get("row", 0)
+        col0 = rows[row_][0] if 0 <= row_ < len(rows) else 0
+        key = "{}_{}_{}".format(obj.get("column", 0) - col0, row_, obj.get("level", 0))
         kind_name = obj["kinds"][0]["name"] if obj.get("kinds") else ("army" if obj.get("army") else "")
         group = h4_corr.get(kind_name, "UNDEFINED_" + (kind_name or "unknown"))
         entry = OrderedDict([
@@ -8321,9 +8328,12 @@ def unified_to_h4c(unified):
         rules["teams"].append(mask)
     rules.setdefault("middle_raw", "")
 
+    from h4decoder import diamond_col0
     entries = []
     for key, objs in (unified.get("objects") or {}).get("tiles", {}).items():
-        col, row, level = (int(v) for v in key.split("_"))
+        x, row, level = (int(v) for v in key.split("_"))
+        # left-justified diamond -> absolute file column
+        col = x + diamond_col0(size, row) if 0 <= row < size else x
         for o in objs:
             entries.append((o.get("id", len(entries)), col, row, level, o))
     entries.sort(key=lambda e: e[0])
@@ -8340,12 +8350,15 @@ def unified_to_h4c(unified):
             ("raw", o.get("sourceRaw", "")),
         ]))
 
+    from h4decoder import diamond_width
     tiles = []
     heights = []
     for level in unified.get("terrain", {}).get("levels", []):
         grid = {(c.get("x"), c.get("y")): c for c in level.get("grid", [])}
-        for y, (c0, c1) in enumerate(_row_ranges(size)):
-            for x in range(c0, c1):
+        for y in range(size):
+            # left-justified diamond: unified x in [0, width) is the
+            # within-row position; tiles are written in file row order
+            for x in range(diamond_width(size, y)):
                 c = grid.get((x, y))
                 if c is None:
                     # square -> diamond: a missing diamond cell (sparse
