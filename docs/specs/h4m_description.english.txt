@@ -157,10 +157,14 @@ spans the absolute columns _row_ranges(size)[y] (width diamond_width(y)).
 The H4 game itself shows the map as a SQUARE in its thumbnail by rotating
 the diamond 45 degrees (u = col + row, v = col - row: the four tips
 become the four corners of a square). The converter applies the same
-rotation: in the unified JSON the grid is the full size x size SQUARE
-with the diamond rotated into an axis-aligned square at its ORIGINAL
-size (rotation, not stretch) - h4decoder.diamond_to_rotated normalizes
-(u, v) into [0, size-1]^2. Terrain cells and object tile keys both use
+rotation, then FLIPS the square indexes 180 degrees (x -> size-1-x,
+y -> size-1-y), so the tile at the NW corner before the flip ends up at
+the SE corner (e.g. for size 152 the left diamond tip (0, 75) maps to
+unified (151, 150) = SE). In the unified JSON the grid is the full
+size x size SQUARE with the diamond rotated into an axis-aligned square
+at its ORIGINAL size (rotation, not stretch) -
+h4decoder.diamond_to_rotated normalizes (u, v) into [0, size-1]^2 and
+flips. Terrain cells and object tile keys both use
 the rotated coordinate, so objects sit exactly on their (rotated) tiles.
 On the integer grid the rotation lands on a checkerboard (u+v = 2*col is
 always even), so about half of the square cells are empty: diamond_to_square

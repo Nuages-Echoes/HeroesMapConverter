@@ -153,12 +153,16 @@ def diamond_to_rotated(size, col, y):
     as a square (thumbnail): u = col + row, v = col - row, normalized into
     the [0, size-1] x [0, size-1] unified square. The diamond keeps its
     original shape (rotation, not stretch) and becomes an axis-aligned
-    square silhouette. Returns (x, y)."""
+    square silhouette. The square indexes are then FLIPPED 180 degrees
+    (x -> size-1-x, y -> size-1-y), so the tile at the NW corner before
+    the flip ends up at the SE corner. Returns (x, y)."""
     u, v = col + y, col - y
     u_min, u_max, v_min, v_max = diamond_rotation_bounds(size)
     x = int(round((u - u_min) * (size - 1) / float(u_max - u_min))) if u_max > u_min else 0
     yy = int(round((v - v_min) * (size - 1) / float(v_max - v_min))) if v_max > v_min else 0
-    return max(0, min(size - 1, x)), max(0, min(size - 1, yy))
+    x = max(0, min(size - 1, x))
+    yy = max(0, min(size - 1, yy))
+    return size - 1 - x, size - 1 - yy
 
 
 def diamond_to_square(cells, size, fill=None):
