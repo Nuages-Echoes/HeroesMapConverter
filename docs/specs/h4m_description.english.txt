@@ -154,26 +154,34 @@ Diamond <-> square layout conversion
 --------------------------------------
 In the file, the diamond sits in the size x size bounding square: row y
 spans the absolute columns _row_ranges(size)[y] (width diamond_width(y)).
-In the unified JSON the grid is the full size x size SQUARE (like the
-other games), with the H4 diamond CENTERED in it at its ORIGINAL size -
-the terrain is NOT stretched: unified x is exactly the absolute file
-column, so row y occupies x in [c0(y), c0(y)+w(y)) and the diamond keeps
-its shape (top tile at (c0(0), 0), top-center of the square). Terrain
-cells and object tile keys both use the absolute column, so objects sit
-exactly on their diamond tiles. The square cells outside the diamond
-(the sides of the map) are filled by diamond_to_square with blocked rock
-(unified "Rock" / sourceTerrain "special_combat", sourceRock 2), already
-at convert time, so the sides are impassable in the target games.
-_h4_expand_levels is a safety net for sparse grids (a no-op on the
-already-full square).
-- diamond -> square (h4c -> h3m/fh2m/hommoe): done in
-  convert_h4_to_unified via h4decoder.diamond_to_square (diamond kept
-  centered, rock-filled sides).
-- square -> diamond (other games -> h4c): the h4c writer iterates the
-  in-diamond absolute columns (x in [c0(y), c0(y)+w(y))) and reads them
-  back from the grid by absolute coordinate; missing diamond cells are
-  filled with water, since the .h4c stores exactly the diamond cell
-  count. Object anchors are NOT restricted to the diamond: H4 allows
-  anchors outside it (even negative columns) when the object footprint
-  overlaps the map edge, so objects are written as-is (tile key column =
-  file column).
+The H4 game itself shows the map as a SQUARE in its thumbnail by rotating
+the diamond 45 degrees (u = col + row, v = col - row: the four tips
+become the four corners of a square). The converter applies the same
+rotation: in the unified JSON the grid is the full size x size SQUARE
+with the diamond rotated into an axis-aligned square at its ORIGINAL
+size (rotation, not stretch) - h4decoder.diamond_to_rotated normalizes
+(u, v) into [0, size-1]^2. Terrain cells and object tile keys both use
+the rotated coordinate, so objects sit exactly on their (rotated) tiles.
+On the integer grid the rotation lands on a checkerboard (u+v = 2*col is
+always even), so about half of the square cells are empty: diamond_to_square
+fills them from the nearest occupied cell of the row (blocked rock for
+empty rows), giving the solid square silhouette of the H4 thumbnail.
+Rounding can make two diamond cells land on the same square cell (e.g.
+the center cells (half-1, half) and (half, half-1)); collisions are
+re-placed to the nearest free cell (two-pass placement, whole-level
+fallback when the middle row is full). For the byte-faithful h4c
+round-trip, every original terrain cell and object keeps its absolute
+file position in sourceCol / sourceRow; the h4c writer iterates the
+in-diamond absolute columns (x in [c0(y), c0(y)+w(y))) and reads the
+cells back via the sourceCol/sourceRow markers (missing diamond cells
+are filled with water, since the .h4c stores exactly the diamond cell
+count). Object anchors are NOT restricted to the diamond: H4 allows
+anchors outside it (even negative columns) when the object footprint
+overlaps the map edge, so objects are written as-is from
+sourceCol/sourceRow. _h4_expand_levels is a safety net for sparse grids
+(a no-op on the already-full square).
+- diamond -> square (h4c -> h3m/fh2m/hommoe): 45-degree rotation, done in
+  convert_h4_to_unified via h4decoder.diamond_to_rotated +
+  h4decoder.diamond_to_square.
+- square -> diamond (other games -> h4c): inverse rotation, done in
+  unified_to_h4c via the sourceCol/sourceRow markers.

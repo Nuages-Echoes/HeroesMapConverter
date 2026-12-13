@@ -3748,14 +3748,18 @@ def convert_h4_to_unified(map_data):
                 tile = tiles[tile_index]
                 tile_index += 1
                 terrain_name = TERRAINS[tile["terrain"]] if tile["terrain"] < len(TERRAINS) else "Unknown"
+                from h4decoder import diamond_to_rotated
+                # 45-degree rotation (like the H4 thumbnail): the diamond
+                # becomes an axis-aligned square in the unified grid, at
+                # its original size; sourceCol/sourceRow keep the absolute
+                # file position for the byte-faithful h4c round-trip
+                rx, ry = diamond_to_rotated(size, x, y)
                 entry = OrderedDict([
-                    # absolute bounding-square column: the diamond is
-                    # CENTERED in the size x size unified square, at its
-                    # original size (not stretched); the absolute file
-                    # column is exactly x
-                    ("x", x),
-                    ("y", y),
+                    ("x", rx),
+                    ("y", ry),
                     ("z", z),
+                    ("sourceCol", x),
+                    ("sourceRow", y),
                     ("terrain", H4_TO_UNIFIED_TERRAINS.get(terrain_name, "Unknown")),
                     ("sourceTerrain", terrain_name),
                     ("sourceTerrainSubtype", tile.get("subtype", 0)),
@@ -3774,13 +3778,42 @@ def convert_h4_to_unified(map_data):
         level["sourceHeights"] = heights[z * vper_level:(z + 1) * vper_level] if vper_level else []
     if size:
         # The unified grid is the full size x size SQUARE (like the other
-        # games), with the H4 diamond CENTERED in it at its original size
-        # (absolute file columns); the square cells outside the diamond
-        # (the sides of the map) are filled with blocked rock.
+        # games and like the H4 thumbnail): the diamond is rotated 45
+        # degrees into an axis-aligned square; the checkerboard gaps left
+        # by the rotation are filled from the nearest cell of the row
+        # (blocked rock if a row is empty).
         from h4decoder import diamond_to_square
         for level in levels:
-            cells = {(c.get("x", 0), c.get("y", 0), c.get("z", 0)): c
-                     for c in level.get("grid", [])}
+            # two passes: place every cell at its rotated position first,
+            # then re-place only the genuine rounding collisions (a greedy
+            # nudge in placement order would cascade along the diagonal)
+            by_pos = {}
+            for c in level.get("grid", []):
+                by_pos.setdefault((c.get("x", 0), c.get("y", 0), c.get("z", 0)),
+                                  []).append(c)
+            cells = {}
+            for (x0, y0, z0), lst in by_pos.items():
+                cells[(x0, y0, z0)] = lst[0]
+            # second pass over the collisions only, AFTER all first
+            # placements (an extra moved into another group's desired
+            # position would otherwise be overwritten)
+            for (x0, y0, z0), lst in by_pos.items():
+                for extra in lst[1:]:
+                    # nearest free cell of the row; the middle rotated row
+                    # can be completely full, so fall back to the nearest
+                    # free cell of the whole level
+                    free = [i for i in range(size) if (i, y0, z0) not in cells]
+                    if free:
+                        nx, ny = min(free, key=lambda i: (abs(i - x0), i)), y0
+                    else:
+                        nx, ny = min(((i, j) for j in range(size)
+                                       for i in range(size)
+                                       if (i, j, z0) not in cells),
+                                      key=lambda p: (abs(p[0] - x0) + abs(p[1] - y0),
+                                                     p[0], p[1]))
+                    extra = dict(extra)
+                    extra["x"], extra["y"] = nx, ny
+                    cells[(nx, ny, z0)] = extra
             full = diamond_to_square(cells, size)
             level["grid"] = [full[k] for k in
                             sorted(full, key=lambda k: (k[2], k[1], k[0]))]
@@ -3793,15 +3826,21 @@ def convert_h4_to_unified(map_data):
     from h4decoder import decode_object_body
     h4_corr = _h4_object_correspondence()
     tiles_out = OrderedDict()
+    from h4decoder import diamond_to_rotated
     for obj_index, obj in enumerate(map_data.get("objects", [])):
-        # tile key uses the ABSOLUTE bounding-square column: the diamond
-        # stays centered (not stretched) in the size x size unified square
+        # 45-degree rotation like the H4 thumbnail: the tile key uses the
+        # rotated square coordinate; sourceCol/sourceRow keep the absolute
+        # file position for the byte-faithful h4c round-trip
         row_ = obj.get("row", 0)
-        key = "{}_{}_{}".format(obj.get("column", 0), row_, obj.get("level", 0))
+        col_ = obj.get("column", 0)
+        rx, ry = diamond_to_rotated(size, col_, row_)
+        key = "{}_{}_{}".format(rx, ry, obj.get("level", 0))
         kind_name = obj["kinds"][0]["name"] if obj.get("kinds") else ("army" if obj.get("army") else "")
         group = h4_corr.get(kind_name, "UNDEFINED_" + (kind_name or "unknown"))
         entry = OrderedDict([
             ("id", obj_index),
+            ("sourceCol", col_),
+            ("sourceRow", row_),
             ("group", group),
             ("index", 0),
             ("sourceKind", kind_name),
@@ -8343,10 +8382,16 @@ def unified_to_h4c(unified):
     entries = []
     for key, objs in (unified.get("objects") or {}).get("tiles", {}).items():
         x, row, level = (int(v) for v in key.split("_"))
-        # h4c: the tile key holds the absolute bounding-square column,
-        # which is exactly the file column
-        col = x
         for o in objs:
+            # h4c: the tile key holds the 45-degree-rotated square
+            # coordinate; the absolute file column/row are kept in
+            # sourceCol/sourceRow (inverse rotation: col = (u+v)/2,
+            # row = (u-v)/2 before normalization)
+            if "sourceCol" in o:
+                col = int(o["sourceCol"])
+                row = int(o["sourceRow"])
+            else:
+                col = x
             entries.append((o.get("id", len(entries)), col, row, level, o))
     entries.sort(key=lambda e: e[0])
     objects = []
@@ -8367,12 +8412,16 @@ def unified_to_h4c(unified):
     heights = []
     for level in unified.get("terrain", {}).get("levels", []):
         grid = {(c.get("x"), c.get("y")): c for c in level.get("grid", [])}
+        # h4c: the grid holds the 45-degree-rotated square coordinates;
+        # the original absolute file positions are the cells carrying
+        # sourceCol/sourceRow markers
+        sgrid = {(c.get("sourceCol"), c.get("sourceRow")): c
+                 for c in level.get("grid", []) if "sourceCol" in c}
         for y, (c_start, c_end) in enumerate(_row_ranges(size)):
-            # absolute bounding-square columns: the unified grid keeps the
-            # diamond at its original (centered) position; tiles are
-            # written in file row order
+            # absolute bounding-square columns; tiles are written in file
+            # row order
             for x in range(c_start, c_end):
-                c = grid.get((x, y))
+                c = sgrid.get((x, y)) or grid.get((x, y))
                 if c is None:
                     # square -> diamond: a missing diamond cell (sparse
                     # source) is filled with water so the tile count
@@ -8803,12 +8852,11 @@ def _catalog_def_by_name(def_name):
 
 def _h4_expand_levels(unified):
     """For h4c sources, materialize the terrain grid into the full
-    size x size square used by the other games: the diamond is centered
-    in the bounding square at its original size (absolute columns), and
-    the square cells outside the diamond are filled with blocked rock.
-    Safety net only - convert_h4_to_unified already emits the full
-    square, so this is a no-op there (the unified dict is not mutated,
-    so the h4c round-trip stays byte-faithful)."""
+    size x size square used by the other games (the 45-degree-rotated
+    diamond, with its checkerboard gaps filled from the nearest cell of
+    the row). Safety net only - convert_h4_to_unified already emits the
+    full square, so this is a no-op there (the unified dict is not
+    mutated, so the h4c round-trip stays byte-faithful)."""
     levels = unified.get("terrain", {}).get("levels", []) or []
     if unified.get("sourceGame") != "h4c":
         return levels

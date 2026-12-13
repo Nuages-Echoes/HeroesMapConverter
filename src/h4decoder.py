@@ -137,16 +137,42 @@ def in_diamond_abs(size, col, y):
     return c0 <= col < c1
 
 
+def diamond_rotation_bounds(size):
+    """Bounding box of the 45-degree-rotated diamond: u = col + row,
+    v = col - row. The four diamond tips become the four corners."""
+    rows = _row_ranges(size)
+    u_min = rows[0][0]                      # top tip: (c0(0), 0)
+    u_max = rows[-1][1] - 1 + (size - 1)    # bottom tip, last cell + last row
+    v_min = rows[-1][0] - (size - 1)        # left tip at the bottom row
+    v_max = rows[0][1] - 1                  # right tip at the top row
+    return u_min, u_max, v_min, v_max
+
+
+def diamond_to_rotated(size, col, y):
+    """The 45-degree rotation the H4 game applies to show the diamond map
+    as a square (thumbnail): u = col + row, v = col - row, normalized into
+    the [0, size-1] x [0, size-1] unified square. The diamond keeps its
+    original shape (rotation, not stretch) and becomes an axis-aligned
+    square silhouette. Returns (x, y)."""
+    u, v = col + y, col - y
+    u_min, u_max, v_min, v_max = diamond_rotation_bounds(size)
+    x = int(round((u - u_min) * (size - 1) / float(u_max - u_min))) if u_max > u_min else 0
+    yy = int(round((v - v_min) * (size - 1) / float(v_max - v_min))) if v_max > v_min else 0
+    return max(0, min(size - 1, x)), max(0, min(size - 1, yy))
+
+
 def diamond_to_square(cells, size, fill=None):
-    """Materialize the H4 diamond into the full size x size square used by
+    """Materialize a sparse grid into the full size x size square used by
     the other games. cells: dict {(x, y, z): cell} (z optional, defaults
-    to 0) keyed by ABSOLUTE bounding-square coordinates (the diamond is
-    centered in the square: row y spans columns [c0(y), c0(y)+w(y))).
-    The diamond cells keep their absolute coordinates (the map is NOT
-    stretched, it keeps its original diamond shape); every square cell
-    outside the diamond (the sides) gets the `fill` cell (default:
-    blocked rock, so the sides of the map are impassable).
-    Returns {(x, y, z): cell}."""
+    to 0) with cells already at their final (rotated) square coordinates
+    (for h4c, after diamond_to_rotated). The 45-degree rotation lands on
+    a checkerboard (u+v = 2*col is always even), so roughly half of the
+    square cells are empty: they are filled from the nearest occupied
+    cell of the same row (ties -> left), which gives the solid square
+    silhouette the H4 thumbnail shows. Rows with no cell at all get the
+    `fill` cell (default: blocked rock). Filled clones lose the
+    sourceCol/sourceRow markers so the h4c round-trip lookup keeps a
+    single cell per original diamond position. Returns {(x, y, z): cell}."""
     by_level = {}
     for key, cell in cells.items():
         x, y = key[0], key[1]
@@ -159,13 +185,20 @@ def diamond_to_square(cells, size, fill=None):
                 "sourceRockTransition": 0, "sourceVisibility": 0x80000,
                 "sourceTerrainTransitions": [], "sourceRoadTransitions": []}
     out = {}
-    rows = _row_ranges(size)
     for z, grid in by_level.items():
         for y in range(size):
-            c0, c1 = rows[y]
+            row = {x: c for (x, yy), c in grid.items() if yy == y}
             for x in range(size):
                 if (x, y) in grid:
                     out[(x, y, z)] = grid[(x, y)]
+                    continue
+                if row:
+                    sx = min(row, key=lambda cx: (abs(cx - x), cx))
+                    clone = dict(row[sx])
+                    clone["x"], clone["y"], clone["z"] = x, y, z
+                    clone.pop("sourceCol", None)
+                    clone.pop("sourceRow", None)
+                    out[(x, y, z)] = clone
                 else:
                     clone = dict(fill)
                     clone["x"], clone["y"], clone["z"] = x, y, z
