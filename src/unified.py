@@ -1807,15 +1807,122 @@ def _resolve_hommoe_sid(h3_id, anim, subtype, terrain_name):
     return None
 
 
+def _h4_obj_h3m_ref(obj):
+    """H4-sourced unified object -> h3m (class, subtype, anim) reference.
+
+    H4 objects carry no h3m class and a meaningless fh2m index (always
+    0), so resolving them through the fh2m tables made every landscape
+    object a water pool, every treasure a wood pile, etc. Resolve via
+    the H4 correspondence instead: data/h4_object_correspondence.json
+    (h3m / h3m_landscape_model / h3m_landscape_kind) plus the model name
+    and data/h4_id_correspondence.json for artifacts/resources."""
+    from correspondence import (h4_footprint, h3m_def_for_shape,
+                                _normalized_cells, H3M_ARTIFACT_NAMES)
+    corr = _h4_object_correspondence_raw()
+    group = obj.get("group") or ""
+    kind = obj.get("sourceKind") or ""
+    model = obj.get("sourceModel") or ""
+    low = model.lower()
+    if group.startswith("LANDSCAPE"):
+        # same resolution as the h3m writer: model prefix, then the
+        # semantic kind (kinds[1]), then the default; the h4 footprint
+        # picks the passability-matching def
+        model_map = corr.get("h3m_landscape_model") or {}
+        kind_map = corr.get("h3m_landscape_kind") or {}
+        kinds_list = obj.get("sourceKinds") or []
+        kind2 = kinds_list[1].get("name", "") if len(kinds_list) > 1 else ""
+        target = None
+        for prefix in sorted(model_map, key=len, reverse=True):
+            if prefix != "default" and low.startswith(prefix.lower()):
+                target = model_map[prefix]
+                break
+        if target is None and kind2 in kind_map:
+            target = kind_map[kind2]
+        if target is None:
+            target = model_map.get("default") or [118, 0, None]
+        cls, sub = int(target[0]), int(target[1])
+        anim = target[2] if len(target) > 2 and target[2] else None
+        fp = h4_footprint(model)
+        if fp is not None:
+            w, h = int(fp.get("w", 1)), int(fp.get("h", 1))
+            blocked = list(fp.get("blocked") or [])
+            if int(fp.get("flat", 0)) == 2:
+                blocked = list(range(w * h))
+            shape = _normalized_cells([(ci // w, ci % w) for ci in blocked])
+            if not shape:
+                if "water" in low:
+                    cls, anim = 125, "AVLklp10.def"
+                else:
+                    cls, anim = 118, "AVLct4g0.def"
+            elif shape:
+                pick = h3m_def_for_shape(shape, cls)
+                if pick is not None:
+                    cls, anim = pick
+        return (cls, sub, (anim or "").lower() or None)
+    h3m = corr.get("h3m") or {}
+    if kind in h3m:
+        t = h3m[kind]
+        return (int(t[0]), int(t[1]), None)
+    ids = _h4_id_correspondence()
+    if group == "ADVENTURE_TREASURES":
+        tokens = ("wood", "merc", "ore", "sulf", "crys", "gems", "gold")
+        for i, name in enumerate(ids.get("materials", [])):
+            if name in low:
+                tok = tokens[i] if i < len(tokens) else "gold"
+                return (79, i, tok)
+        if "random" in low:
+            return (79, 6, "gold")
+        return (78, 0, None)  # chest / backpack / corpse -> chest
+    if group == "ADVENTURE_MINES":
+        if "abandoned" in kind or "exhausted" in kind:
+            return (53, 7, None)
+        for name, sub in (("sawmill", 0), ("alchemists lab", 1),
+                          ("ore", 2), ("sulfur", 3), ("crystal", 4),
+                          ("gem", 5), ("gold", 6)):
+            if name in low:
+                return (53, sub, None)
+        return (53, 6, None)
+    if group == "ADVENTURE_ARTIFACTS":
+        if kind in ("artifact", "artifact_pile"):
+            art_id = obj.get("artifact")
+            name = ids.get("artifacts", {}).get(str(art_id)) if art_id is not None else None
+            name = name or obj.get("artifactName")
+            if name:
+                low_name = name.lower()
+                for i, n in enumerate(H3M_ARTIFACT_NAMES):
+                    if n and n.lower() == low_name:
+                        return (5, i, None)
+            return (5, 0, None)
+        # random artifact tiers -> h3 random-artifact classes 65-69
+        tier = {"item": 65, "minor": 66, "major": 67, "potion": 68,
+                "staff": 69, "tome": 69}
+        for key, cls in tier.items():
+            if key in low:
+                return (cls, 0, None)
+        return (67, 0, None)
+    if group == "ADVENTURE_WATER":
+        for key, ref in (("buoy", (59, 0, None)), ("flotsam", (82, 0, None)),
+                         ("shipwreck", (82, 0, None)), ("ship", (29, 0, None)),
+                         ("whirlpool", (111, 0, None)), ("oyster", (86, 0, None)),
+                         ("ferry", (11, 0, None)), ("bridge", (8, 1, None))):
+            if key in low or key in kind:
+                return ref
+        return (125, 0, None)  # generic water scenery (kelp)
+    return None
+
+
 def _unified_obj_h3m_ref(obj, terrain_name=None):
     """Resolve a unified object to an h3m reference (class, subtype,
     animation def name). h3m sources carry class/subclass/sprite
-    directly; fh2m sources go through the same correspondence tables the
-    h3m object encoder uses. Returns None when the object has no h3m
-    reference (roads, streams, markers...)."""
+    directly; h4c sources go through the H4 correspondence tables (the
+    fh2m index is always 0 for them); fh2m sources go through the same
+    correspondence tables the h3m object encoder uses. Returns None when
+    the object has no h3m reference (roads, streams, markers...)."""
     if obj.get("class") is not None:
         return (int(obj["class"]), obj.get("subclass") or 0,
                 (obj.get("sprite") or "").lower() or None)
+    if obj.get("sourceKind"):
+        return _h4_obj_h3m_ref(obj)
     from correspondence import (
         FH2M_TO_H3M_MONSTERS, FH2M_TO_H3M_ARTIFACTS, FH2M_TO_H3M_RESOURCES,
         FH2M_TO_H3M_MISC, FH2M_TO_H3M_MINES, FH2M_TO_H3M_DWELLINGS,
@@ -7218,6 +7325,23 @@ def unified_to_hommoe(unified):
                 impassable_tiles.add((int(_cell.get("x", 0)),
                                      int(_cell.get("y", 0)),
                                      int(_cell.get("z", 0))))
+    # h4c sources: the unified grid is the 45-degree-rotated square, whose
+    # checkerboard gap fills can clone rock/water terrain onto cells that
+    # are passable in the original diamond. For objects carrying the
+    # original file position (sourceCol/sourceRow), also build an
+    # impassable set keyed by that ORIGINAL diamond position, so a
+    # monster is judged on its real tile, not on a rotation fill clone.
+    impassable_src = set()
+    if unified.get("sourceGame") == "h4c":
+        # terrain only: object footprint masks are h3m-def approximations
+        # and over-block in rotated space, which would drop monsters H4
+        # itself placed on passable ground
+        for _level in (unified.get("terrain") or {}).get("levels", []):
+            for _cell in _level.get("grid", []):
+                if "sourceCol" in _cell and _cell.get("terrain") in ("Water", "Lava", "Rock"):
+                    impassable_src.add((int(_cell["sourceCol"]),
+                                        int(_cell["sourceRow"]),
+                                        int(_cell.get("z", 0))))
     for _tk, _ol in (objects.get("tiles") or {}).items():
         for _o in _ol:
             if _o.get("group") in ("MONSTERS", "ROADS", "STREAMS", "MAP_EXTRAS"):
@@ -7931,7 +8055,13 @@ def unified_to_hommoe(unified):
                     _mx, _my, _mz = int(_pk[0]), int(_pk[1]), int(_pk[2]) if len(_pk) > 2 else 0
                 except (ValueError, IndexError):
                     _mx = _my = _mz = 0
-                if (_mx, _my, _mz) in impassable_tiles:
+                if "sourceCol" in obj:
+                    # h4c: judge on the original diamond position (the
+                    # rotated tile may be a checkerboard fill clone)
+                    _imp = (int(obj["sourceCol"]), int(obj["sourceRow"]), _mz) in impassable_src
+                else:
+                    _imp = (_mx, _my, _mz) in impassable_tiles
+                if _imp:
                     HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
                         ("group", group),
                         ("index", obj.get("index")),
