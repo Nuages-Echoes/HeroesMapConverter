@@ -176,3 +176,98 @@ shows what the converter uses now.
 | 219:0 |  | Garrison Vertical |  | garrisons | garrisons |
 | 220:0 |  | Abandoned Mine |  | Empty Mine | Empty Mine |
 | 221:0 |  | Trading Post |  | Marketplace | Marketplace |
+
+## H4 items (h4c sources)
+
+H4 objects carry a `sourceKind` + `sourceModel` (not an H2/H3 index). The
+converter resolves them through `data/h4_object_correspondence.json`
+(`h3m` / `h3m_landscape_model` / `h3m_landscape_kind` tables) to an h3m
+`class:sub`, then to the OE sid like any h3m object. `current` shows what
+the converter uses now; fill `OE name (EDIT)` with the OE display name
+(Core.zip `Lang/english/texts/mapObjects.json`) or `null` = drop.
+Counts are over the 5 sample maps in `input/`.
+
+### ADVENTURE_POWER_UPS (H4)
+
+| H4 kind | H4 models (count) | H3 class:sub (current) | OE sid (current) | OE name (EDIT) |
+|---|---|---|---|---|
+| academy | Power Ups.Learning Stone (6) | 102:0 | tree_of_knowledge | |
+| arena | power ups.Arena (6) | 48:0 | crystal_trail | |
+| blattner_stone | moral-luck boosters.luck Stone (7) | 102:0 | tree_of_knowledge | |
+| campfire | Resources.Campfire (55) | 12:0 | camp_fire | |
+| dolphin_school | water objects.Dolphin School (4) | 52:0 | null (no OE equivalent) | |
+| faerie_ring | moral-luck boosters.Faerie Ring (2) | 48:0 | crystal_trail | |
+| fountain | power ups.Fountain of Vigor (9), Spring of Speed (8), Fountain of Strength (8), Pool of Power (4), fountain of Youth (3), Fountain of Fortune (1) | 30:0 | beer_fountain | |
+| magic_gem | power ups.Opal (23), Sapphire (20), Ruby (18), Emerald (13) | 48:0 | crystal_trail | |
+| mana_recharger | Mana Rechargers.magic well (12), Magic Fountain (6), Mana Vortex (3), magic spring (3), Lake of the Scarlet Swan (3), Magician's Pool (2) | 49:0 | mana_well | |
+| movement_booster | movement modifiers.Water Trough (8), Stables (5), Oasis (1), Rally Flag (1) | 94:0 | stables | |
+| rainbow | moral-luck boosters.Rainbow (2) | 48:0 | crystal_trail | |
+| random_teacher | Scholars.Random Scholar (12) | 100:0 | learning_stone | |
+| random_temple | moral-luck boosters.Random Temple (1) | 89:0 | altar_of_magic_3 | |
+| sacred_grove | power ups.Sacred Fountain (3) | 55:0 | gardener | |
+| school | Skill Enhancer.Veteran's_Guild (7), School of War (6), Library (5), School of Magic (4), Magic University (3), War College (3), ... | 100:0 | learning_stone | |
+| teacher | Scholars.Combat (3), Druid (2), Lich (1) | 100:0 | learning_stone | |
+| temple | moral-luck boosters.Temple of Nature (4), of Chaos (3), of Darkness (1) | 89:0 | altar_of_magic_4 | |
+| training_grounds | power ups.Training Grounds (4) | 100:0 | learning_stone | |
+| tree_of_knowledge | power ups.Tree of Knowledge (10) | 102:0 | tree_of_knowledge | |
+
+### ADVENTURE_MISCELLANEOUS (H4)
+
+| H4 kind | H4 models (count) | H3 class:sub (current) | OE sid (current) | OE name (EDIT) |
+|---|---|---|---|---|
+| blacksmith | miscellaneous.BlackSmith (4) | 7:0 | forge | |
+| border_gate | Borderguard-Bordergate.b Gate Teal (2), b Gate Green R (1) | 9:0 | null (no OE equivalent) | |
+| border_guard | Borderguard-Bordergate.b Guard Red R (1), b Guard Blue (1) | 9:0 | null (no OE equivalent) | |
+| cartographer | Shroud Removers.Cartographer (1) | 13:0 | wind_rose | |
+| deletion_marker | Editor.Bomb (3) | - | null (editor marker) | |
+| event_trigger | Editor.Event Trigger (51), Editor.Event Trigger 2 (2) | 26:0 | null (becomes an OE quest, not an object) | |
+| eye_of_the_magi | Shroud Removers.Eye_Magi.Blue (4), .Red (1) | 27:0 | flattering_mirror | |
+| garrison | miscellaneous.Garrison (2), Garrison R (2) | 35:0 | fort | |
+| gateway | movement modifiers.Gateways.Gateway 3 (8), 2 (4), 6 (2), 1 (2), 4 (2) | 9:0 | null (no OE equivalent) | |
+| hut_of_the_magi | Shroud Removers.Hut_Magi.Blue (2), .Red (1) | 27:0 | flattering_mirror | |
+| keymaster_tent | miscellaneous.Keymasters.Teal (2), Green (1), Blue (1), Red (1) | 10:0 | null (no OE equivalent) | |
+| medicine_wagon | Resources.Medicine Wagon (22) | 105:0 | peasant_cart | |
+| mercenary_camp | power ups.Mercenary Camp (8) | 55:0 | gardener | |
+| nothing | rocks.Grass.20 (20), Walls.Fence.SE (15), trees.Subterranean.12 (10), ... (28 models) | - | null (decorative/editor, dropped) | |
+| pathfinder | movement modifiers.Brimstone Lodge (3), Winter Lodge (2), Barbarian's Camp (1), Desert Hut (1), Wet Log Inn (1) | 27:0 | flattering_mirror | |
+| quest_gate | miscellaneous.Toll Gate R (2), Toll Gate (1) | 9:0 | null (quest handled as OE quest) | |
+| quest_guard | miscellaneous.Quest Guard R (2), Quest Guard (2) | 83:0 | monty_hall | |
+| random_shrine | shrines.Random 2 (4), 4 (3), 1 (2), 5 (1) | 88:0 | altar_of_magic_2 | |
+| random_weekly_material_generator | Mine.Weekly. random weekly Resource Generator (5) | 76:0 | random-res | |
+| sanctuary | miscellaneous.Sanctuary (4) | 55:0 | gardener | |
+| seers_hut | Seer's hut.Earthy (2), Desolate (1) | 83:0 | monty_hall | |
+| shrine | shrines.Nature/Chaos/Death/Life 1-5 (28) | 88:0 | altar_of_magic_3 | |
+| sphinx | power ups.Sphinx (8) | 83:0 | monty_hall | |
+| subterranean_gate | movement modifiers.Tunnel_Down (3), Tunnel_Up (3) | 9:0 | null (no OE equivalent) | |
+| tavern | miscellaneous.tavern (2) | 99:0 | market | |
+| tower | Shroud Removers.Redwood Tree (5), Spires of Ice (1), Tower (1) | 58:0 | watchtower | |
+| trading_post | miscellaneous.Trading Post (3) | 99:0 | market | |
+| weekly_material_generator | mine.Weekly.woodcutters_cottage (3), Miner's Guilds (3), Apprentice's Lab (3), Crystal Pool (3), Imp Pit (3), Leprechaun (3), ... | 76:0 | random-res | |
+| windmill | mine.Weekly.windmill (7) | 109:0 | gingerbread_house | |
+
+### Other H4 groups (for reference)
+
+| H4 group | H4 kinds | H3 class:sub (current) | OE sid (current) |
+|---|---|---|---|
+| ADVENTURE_TREASURES | material_pile (7 resource models), random_material_pile, treasure (chests), corpse, shipwreck_survivor | 79:<resource>, 78:0 | resource_* (per model), mercenary_guild |
+| ADVENTURE_ARTIFACTS | artifact (named, via h4 id -> h3 id), random_artifact/potion/staff/tome | 5:<h3 id>, 65-69:0 | random-item (+ exact artifact sid when known) |
+| ADVENTURE_MINES | mine (per resource model), vein, abandoned_mine, exhausted_mine | 53:<sub> | mine_* (subtype follows the model resource) |
+| ADVENTURE_DWELLINGS | creature_dwelling, creature_bank, random_creature_dwelling | - | barracks_neutral_1 (group default) |
+| ADVENTURE_WATER | buoy, flotsam, oyster, whirlpool | 11:0, 29:0 | quixs_path, log_1 |
+| KINGDOM_TOWNS / KINGDOM_HEROES | town, random_town, prison, carryover_hero | - | city-spawner / hero-spawner (owner-linked) |
+| MONSTERS | random_monster, army | 71:0 | random-squad (+ squads[] entry) |
+| LANDSCAPE_MISCELLANEOUS | decorative (970 models), clover_field, system_object | 155/134/147/118... via model prefix + footprint | tree/mountain/rock/pool scenery sids |
+
+### H4 items with no OE correspondence (dropped or non-object)
+
+- ADVENTURE_POWER_UPS: `dolphin_school` (52:0 - no OE equivalent)
+- ADVENTURE_MISCELLANEOUS: `border_gate`, `border_guard`, `gateway`,
+  `subterranean_gate`, `quest_gate` (h3 class 9 barriers/gates - dropped by
+  decision), `keymaster_tent` (class 10 - dropped by decision),
+  `deletion_marker` (Editor.Bomb), `nothing` (fences, subterranean
+  trees/decor - decorative only), `event_trigger` (class 26 - converted to
+  an OE quest trigger, not an object)
+- ADVENTURE_WATER: `bridge`, `port` (8:1), `lighthouse`, `shipyard` (87:0
+  ownable - dropped by decision)
+- MONSTERS on real water/lava tiles are also dropped (OE squads cannot sit
+  on impassable nodes)
