@@ -430,8 +430,16 @@ def parse_fh2m(file_path):
 
 
 def write_string(out, value):
-    """Write a length-prefixed (4 bytes, big-endian) string."""
-    encoded = value.encode("utf-8")
+    """Write a length-prefixed (4 bytes, big-endian) string.
+
+    fheroes2 maps store cp1252 (the reader falls back to latin-1 for
+    non-utf-8 bytes), so encode cp1252 when possible to stay
+    byte-identical on round-trip; only fall back to utf-8 for characters
+    outside cp1252."""
+    try:
+        encoded = value.encode("cp1252")
+    except UnicodeEncodeError:
+        encoded = value.encode("utf-8")
     out += struct.pack(">I", len(encoded))
     out += encoded
 
