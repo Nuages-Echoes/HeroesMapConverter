@@ -1468,6 +1468,9 @@ H4_KIND_IDS = {
 }
 
 # decorative secondary kinds: category + terrain, from the model name
+# (fallback only - the real (id, name) triplets per model are in
+# data/h4_model_kinds.json and take precedence, because the game resolves
+# the object type through the kind ID: id 0 is 'autumn' for trees, etc.)
 _H4_DECOR_CATEGORY = {"trees.": (37, "tree"), "mountains.": (26, "mountain"),
                       "rocks.": (31, "rock"), "shrubs.": (34, "shrub")}
 _H4_DECOR_TERRAIN = {"Grass": (0, "grass"), "Snow": (1, "snow"),
@@ -1475,6 +1478,22 @@ _H4_DECOR_TERRAIN = {"Grass": (0, "grass"), "Snow": (1, "snow"),
                      "Lava": (3, "lava"), "Subterranean": (8, "subterranean"),
                      "Water": (10, "water"), "Sand": (5, "sand"),
                      "Desert": (3, "desert")}
+
+_H4_MODEL_KINDS = None
+
+
+def h4_model_kinds(model):
+    """Exact [[id, name] x 3] kind entries for an object model, extracted
+    from the real .h4c maps (data/h4_model_kinds.json), or None."""
+    global _H4_MODEL_KINDS
+    if _H4_MODEL_KINDS is None:
+        import json as _json
+        import os as _os
+        path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                             "..", "data", "h4_model_kinds.json")
+        with open(path, "r", encoding="utf-8") as f:
+            _H4_MODEL_KINDS = _json.load(f)
+    return _H4_MODEL_KINDS.get(model) if model else None
 
 
 def _w_string(s):
@@ -1518,25 +1537,33 @@ def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
     w = bytearray()
     w += _w_string(model)
     w += b"\x00\x00"  # object type (zero u16)
-    kind_id = H4_KIND_IDS.get(kind_name, 0)
-    w += struct.pack("<H", kind_id) + _w_string(kind_name)  # kind 0 drives the body
-    # secondary kinds: decorative gets category + terrain from the model,
-    # everything else gets empty entries like most real objects
-    if kind_name == "decorative":
-        cat = (0, "")
-        for prefix, c in _H4_DECOR_CATEGORY.items():
-            if model.startswith(prefix):
-                cat = c
-                break
-        terrain = (0, "grass")
-        parts = model.split(".")
-        if len(parts) > 1:
-            terrain = _H4_DECOR_TERRAIN.get(parts[1], (0, "grass"))
-        w += struct.pack("<H", cat[0]) + _w_string(cat[1])
-        w += struct.pack("<H", terrain[0]) + _w_string(terrain[1])
+    # kind entries: reuse the exact (id, name) triplet observed for this
+    # model in real maps - the game resolves the type through the kind id,
+    # so a guessed id (e.g. 0 = 'autumn' for trees) is rejected
+    real_kinds = h4_model_kinds(model)
+    if real_kinds and real_kinds[0][1] == kind_name:
+        for kid, kname in real_kinds:
+            w += struct.pack("<H", kid) + _w_string(kname)
     else:
-        w += struct.pack("<H", 0) + _w_string("")           # kind 1
-        w += struct.pack("<H", 0) + _w_string("")           # kind 2
+        kind_id = H4_KIND_IDS.get(kind_name, 0)
+        w += struct.pack("<H", kind_id) + _w_string(kind_name)  # kind 0 drives the body
+        # secondary kinds: decorative gets category + terrain from the model,
+        # everything else gets empty entries like most real objects
+        if kind_name == "decorative":
+            cat = (0, "")
+            for prefix, c in _H4_DECOR_CATEGORY.items():
+                if model.startswith(prefix):
+                    cat = c
+                    break
+            terrain = (0, "grass")
+            parts = model.split(".")
+            if len(parts) > 1:
+                terrain = _H4_DECOR_TERRAIN.get(parts[1], (0, "grass"))
+            w += struct.pack("<H", cat[0]) + _w_string(cat[1])
+            w += struct.pack("<H", terrain[0]) + _w_string(terrain[1])
+        else:
+            w += struct.pack("<H", 0) + _w_string("")           # kind 1
+            w += struct.pack("<H", 0) + _w_string("")           # kind 2
     t = kind_name
     if t in PLAIN_TYPES:
         w += b"\x00\x00"  # zero u16
