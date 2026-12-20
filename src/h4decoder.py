@@ -1521,11 +1521,45 @@ def _w_owned_lists():
     return b"\x00\x00" * 3
 
 
+def _w_owned_events_full():
+    # 3 built-in events + 3 empty owned lists
+    return _w_built_in() * 3 + _w_owned_lists()
+
+
+def _w_spell_set():
+    # spell set version 0 + 23 bytes
+    return b"\x00" + b"\x00" * 23
+
+
+def _w_skill_set():
+    # skill set version 0 + 5 bytes
+    return b"\x00" + b"\x00" * 5
+
+
+def _w_artifact_list():
+    return b"\x00\x00"
+
+
+def _w_random_kind_none():
+    # zero u16 + "none"
+    return b"\x00\x00" + _w_string("none")
+
+
+def _w_hero():
+    # hero version 10 with an empty hero (as inside real prisons)
+    return (struct.pack("<H", 10) + b"\x00" * 5 + b"\x00" * 2 + b"\x00" * 2
+            + _w_string("") + _w_string("") + b"\x00"
+            + _w_spell_set() + b"\x00" * 14 + _w_artifact_list()
+            + _w_owned_events_full() + b"\x00")
+
+
 def _w_town_data(owner=6, name=""):
-    # town data version 6: owner, name, no garrison, no buildingSets,
-    # 4 empty built-ins, 3 empty owned event lists
-    return (struct.pack("<H", 6) + bytes((owner,)) + _w_string(name)
-            + b"\x00" + b"\x00\x00" + _w_built_in() * 4 + _w_owned_lists())
+    # town data version 8 (the version real maps use): owner, name,
+    # no garrison, no buildingSets, 4 empty built-ins, 3 empty owned
+    # event lists, no skill sets (v>=7 flag), trailing byte (v>=8)
+    return (struct.pack("<H", 8) + bytes((owner & 0xFF,)) + _w_string(name)
+            + b"\x00" + b"\x00" + b"\x00" + _w_built_in() * 4 + _w_owned_lists()
+            + b"\x00" + b"\x00")
 
 
 def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
@@ -1571,21 +1605,38 @@ def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
         w += struct.pack("<H", 1) + _w_string("")
     elif t == "artifact":
         w += struct.pack("<H", 1) + struct.pack("<I", artifact_id)
-    elif t in ("random_monster", "random_random_monster", "prison",
-               "carryover_hero"):
-        w += struct.pack("<H", 0)
-    elif t in ("mine", "garrison", "abandoned_mine", "exhausted_mine", "vein"):
-        w += struct.pack("<H", 0) + _w_owned_lists()
+    elif t in ("random_monster", "random_random_monster"):
+        # version 4 (as in real maps): flag byte, 3 built-ins + 3 owned
+        # lists, random kind, i32 (>=0) + 4 trailing bytes
+        w += (struct.pack("<H", 4) + b"\x00" + _w_owned_events_full()
+              + _w_random_kind_none() + struct.pack("<i", 0) + b"\x00" * 4)
+    elif t == "prison":
+        # version 1: contains a full (empty) hero, as in real maps
+        w += struct.pack("<H", 1) + _w_hero()
+    elif t == "carryover_hero":
+        w += (struct.pack("<H", 2) + b"\x00" + _w_string("")
+              + b"\x00" + _w_owned_events_full())
+    elif t in ("mine", "garrison"):
+        # version 2 (as in real maps): owner, 4 built-ins, 3 owned lists,
+        # garrison flag
+        w += struct.pack("<H", 2) + bytes((owner & 0xFF,))
+        if owner != 6:
+            w += b"\x00"
+        w += _w_built_in() * 4 + _w_owned_lists() + b"\x00"
+    elif t == "abandoned_mine":
+        w += struct.pack("<H", 1) + _w_built_in() * 4 + _w_owned_lists() + b"\x00"
+    elif t == "random_creature_dwelling":
+        # version 2: scriptable flag + empty triggerable list + random kind
+        w += struct.pack("<H", 2) + b"\x00" + b"\x00\x00" + _w_random_kind_none()
     elif t in SCRIPTABLE_TYPES:
-        w += struct.pack("<H", 1) + bytes((6,))
+        # version 2: scriptable flag + empty triggerable list
+        w += struct.pack("<H", 2) + b"\x00" + b"\x00\x00"
+    elif t in ("school", "teacher"):
+        w += struct.pack("<H", 1) + _w_skill_set() + _w_skill_set()
     elif t == "random_town":
-        w += struct.pack("<H", 7)
-        w += b"\x00\x00" + _w_string("none")           # random kind (zero u16)
-        w += _w_town_data(owner=owner)
+        w += struct.pack("<H", 7) + _w_random_kind_none() + _w_town_data(owner=owner)
     elif t == "town":
-        w += struct.pack("<H", 4)
-        w += b"\x00" + b"\x00" * 23                     # spell set v0
-        w += b"\x00" + b"\x00" * 23                     # spell set v0
+        w += struct.pack("<H", 4) + _w_spell_set() + _w_spell_set()
         w += _w_town_data(owner=owner)
     else:
         w += b"\x00\x00"
