@@ -3976,6 +3976,13 @@ def convert_h4_to_unified(map_data):
                       "rewardScript", "questText2"):
             if body.get(field) is not None:
                 entry[field] = body[field]
+        if kind_name in ("town", "random_town"):
+            # H4 town building bits (h4r: byte0 bit 0x08 = Fort, 0x10 =
+            # Citadel, 0x20 = Castle). A town with the Fort built converts
+            # to a CASTLE object in the target games, without it to a town.
+            # Absent buildingSets = editor default = Fort built.
+            bs = (body.get("town") or {}).get("buildingSets")
+            entry["isCastle"] = True if bs is None else bool(bs[0] & 0x08)
         # resolve H4 ids to readable names via data/h4_id_correspondence.json
         h4_ids = _h4_id_correspondence()
         if entry.get("creatures"):
@@ -5264,7 +5271,12 @@ def _translate_h3m_tile_objects(obj_list, objects_section, translated_metadata,
                 # Unknown type: Knight castle.
                 town_index = 0
             else:
+                # race * 2 = castle, race * 2 + 1 = town; for H4 sources
+                # the castle flag is the Fort bit (isCastle) captured at
+                # unified-conversion time
                 town_index = FH2M_TOWN_RACE_ORDER.index(race_name) * 2
+                if obj.get("isCastle") is False:
+                    town_index += 1
             translated.append(OrderedDict([
                 ("id", obj_id),
                 ("group", "KINGDOM_TOWNS"),
@@ -9344,6 +9356,11 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                         if isinstance(owner_idx, int) and 0 <= owner_idx < len(H4_PLAYER_COLORS):
                             castle_meta = dict(castle_meta)
                             castle_meta["ownerColor"] = H4_PLAYER_COLORS[owner_idx]
+                    if "isCastle" in obj and "isCastle" not in castle_meta:
+                        # H4-sourced town: Fort built (buildingSets bit 0x08)
+                        # -> castle object, else town object
+                        castle_meta = dict(castle_meta)
+                        castle_meta["isCastle"] = bool(obj["isCastle"])
                     # The fh2m town tile is the castle entrance (the
                     # gate part of the sprite sits on it, the flags on
                     # the tiles x-1 and x+1). The unified conversion
@@ -10123,10 +10140,15 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
             buffer.write(struct.pack("<B", 0))  # no custom buildings
             # hasFort: always built, except the random town without
             # its castle (the fh2m BUILD_CASTLE flag 0x0800 missing
-            # from the built buildings).
+            # from the built buildings) and H4 towns whose Fort is not
+            # built (isCastle flag from the H4 buildingSets bit 0x08).
             if obj_class == 77:
                 built_flags = meta.get("builtBuildings") or []
                 has_fort = 1 if 0x0800 in built_flags else 0
+            elif "isCastle" in meta:
+                # H4 town: isCastle comes from the H4 buildingSets Fort bit
+                # (0x08) captured at unified-conversion time
+                has_fort = 1 if meta.get("isCastle") else 0
             else:
                 has_fort = 1
             buffer.write(struct.pack("<B", has_fort))
