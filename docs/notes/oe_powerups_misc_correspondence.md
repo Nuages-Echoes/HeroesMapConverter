@@ -191,20 +191,20 @@ Counts are over the 5 sample maps in `input/`.
 
 | H4 kind | H4 models (count) | H3 class:sub (current) | OE sid (current) | OE name (EDIT) |
 |---|---|---|---|---|
-| academy | Power Ups.Learning Stone (6) | 102:0 | tree_of_knowledge | Learning Stone |
-| arena | power ups.Arena (6) | 48:0 | crystal_trail | Pauper Knight Order |
-| blattner_stone | moral-luck boosters.luck Stone (7) | 102:0 | tree_of_knowledge | Quix's Altar |
+| academy | Power Ups.Learning Stone (6) | 102:0 | learning_stone | Learning Stone |
+| arena | power ups.Arena (6) | 48:0 | fort | Pauper Knight Order |
+| blattner_stone | moral-luck boosters.luck Stone (7) | 102:0 | quixs_path | Quix's Altar |
 | campfire | Resources.Campfire (55) | 12:0 | camp_fire | |
-| dolphin_school | water objects.Dolphin School (4) | 52:0 | null (no OE equivalent) | Beer Fountain |
-| faerie_ring | moral-luck boosters.Faerie Ring (2) | 48:0 | crystal_trail | Beer Fountain |
+| dolphin_school | water objects.Dolphin School (4) | 52:0 | beer_fountain | Beer Fountain |
+| faerie_ring | moral-luck boosters.Faerie Ring (2) | 48:0 | beer_fountain | Beer Fountain |
 | fountain | power ups.Fountain of Vigor (9), Spring of Speed (8), Fountain of Strength (8), Pool of Power (4), fountain of Youth (3), Fountain of Fortune (1) | 30:0 | beer_fountain | |
 | magic_gem | power ups.Opal (23), Sapphire (20), Ruby (18), Emerald (13) | 48:0 | crystal_trail | |
 | mana_recharger | Mana Rechargers.magic well (12), Magic Fountain (6), Mana Vortex (3), magic spring (3), Lake of the Scarlet Swan (3), Magician's Pool (2) | 49:0 | mana_well | |
 | movement_booster | movement modifiers.Water Trough (8), Stables (5), Oasis (1), Rally Flag (1) | 94:0 | stables | |
-| rainbow | moral-luck boosters.Rainbow (2) | 48:0 | crystal_trail | Beer Fountain |
+| rainbow | moral-luck boosters.Rainbow (2) | 48:0 | beer_fountain | Beer Fountain |
 | random_teacher | Scholars.Random Scholar (12) | 100:0 | learning_stone | |
-| random_temple | moral-luck boosters.Random Temple (1) | 89:0 | altar_of_magic_3 | Beer Fountain |
-| sacred_grove | power ups.Sacred Fountain (3) | 55:0 | gardener | Whispering Stones |
+| random_temple | moral-luck boosters.Random Temple (1) | 89:0 | beer_fountain | Beer Fountain |
+| sacred_grove | power ups.Sacred Fountain (3) | 55:0 | mysterious_stone | Whispering Stones |
 | school | Skill Enhancer.Veteran's_Guild (7), School of War (6), Library (5), School of Magic (4), Magic University (3), War College (3), ... | 100:0 | learning_stone | |
 | teacher | Scholars.Combat (3), Druid (2), Lich (1) | 100:0 | learning_stone | |
 | temple | moral-luck boosters.Temple of Nature (4), of Chaos (3), of Darkness (1) | 89:0 | altar_of_magic_4 | |

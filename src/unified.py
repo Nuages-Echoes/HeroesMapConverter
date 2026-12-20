@@ -1036,6 +1036,7 @@ with open(_os.path.join(_DATA_DIR,
     _PM_OVERRIDES = _json.load(_f)
 OE_PM_BY_GROUP_INDEX = _PM_OVERRIDES.get("by_group_index", {})
 OE_PM_BY_H3 = _PM_OVERRIDES.get("by_h3", {})
+OE_PM_BY_H4_KIND = _PM_OVERRIDES.get("by_h4_kind", {})
 OE_PM_SID_REVERSE = _PM_OVERRIDES.get("sid_reverse", {})
 
 # OE town-building presets (oe_building_presets.json, from Core.zip
@@ -7656,12 +7657,23 @@ def unified_to_hommoe(unified):
                         art_meta = (objects.get("artifactMetadata") or {}).get(str(oid)) or {}
                         if art_meta.get("artifact") is not None:
                             ref = (5, int(art_meta["artifact"]), None)
+                    # H4 user corrections keyed by sourceKind
+                    # (oe_powerups_misc_overrides.json by_h4_kind): the H4
+                    # kinds share their h3 class:sub with other objects
+                    # (magic_gem and faerie_ring are both 48:0), so they
+                    # cannot go through by_h3; they win over the h3-ref
+                    # resolution for h4c sources.
+                    if unified.get("sourceGame") == "h4c":
+                        _ov = OE_PM_BY_H4_KIND.get(obj.get("sourceKind"))
+                        if _ov is not None:
+                            sid = _pm_override_value(_ov)
                     # User-corrected power-up/misc conversions keyed by
                     # (group, fh2m index) (oe_powerups_misc_overrides.json
                     # by_group_index): applies even when the object has no
                     # h3m reference, and wins over the h3-ref resolution.
-                    _ov = OE_PM_BY_GROUP_INDEX.get(
-                        "%s|%s" % (group, obj.get("index")))
+                    if sid is None:
+                        _ov = OE_PM_BY_GROUP_INDEX.get(
+                            "%s|%s" % (group, obj.get("index")))
                     if _ov is not None:
                         sid = _pm_override_value(_ov)
                     elif ref is not None:

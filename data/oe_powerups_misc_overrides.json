@@ -40,6 +40,16 @@
   "80|0|": "town_gate",
   "109|0|": ["gingerbread_house", "village"]
  },
+ "by_h4_kind": {
+  "academy": "learning_stone",
+  "arena": "fort",
+  "blattner_stone": "quixs_path",
+  "dolphin_school": "beer_fountain",
+  "faerie_ring": "beer_fountain",
+  "rainbow": "beer_fountain",
+  "random_temple": "beer_fountain",
+  "sacred_grove": "mysterious_stone"
+ },
  "drop_by_group_index": {
   "ADVENTURE_MISCELLANEOUS|9": true,
   "ADVENTURE_MISCELLANEOUS|10": true,
@@ -68,6 +78,7 @@
   "45|0| is intentionally NOT in by_h3: fh2m Stone Liths 35/36/37 map to portal_1/portal_2/portal_3 via by_group_index, while h3m class-45 objects carry a def and keep the per-def dispatch exact table.",
   "drop_by_group_index / drop_by_h3 mark objects that must be DROPPED (no OE object emitted). User decisions: obelisks (fh2m MISC 9-15 / h3 class 57) are dropped, and ALL still-unmapped ADVENTURE_MISCELLANEOUS objects are dropped too - HOMMOE_GROUP_TO_SID no longer maps ADVENTURE_MISCELLANEOUS to windmill, so signs (18-22), lighthouse (34), event (38), 50, barriers (51-58), traveller's tents (59-66), 67-70 and h3 classes 26/36/59/91/215 vanish instead of becoming windmills. The drop lists stay as explicit per-object guarantees on top of that.",
   "sid_reverse feeds _hommoe_sid_to_group_index for the sids that the reference tables do not know, so oe_loop_check can route them back.",
+  "by_h4_kind maps an H4 sourceKind to an OE sid for h4c sources only (the H4 kinds share their h3 class:sub with other H3 objects, e.g. magic_gem and faerie_ring are both 48:0, so a by_h3 override would leak); from the user-edited OE name (EDIT) column of docs/notes/oe_powerups_misc_correspondence.md, H4 section: Learning Stone=learning_stone, Pauper Knight Order=fort, Quix's Altar=quixs_path, Beer Fountain=beer_fountain, Whispering Stones=mysterious_stone (oldenera.th.gl/db/map-objects/mysterious_stone).",
   "Name -> sid evidence: 'Forge of the Second Man'=forge, 'Pit of Glory'=arena, 'Pauper Knight Order'=fort, 'Magic Garden'=gardener, 'World Mirror'=flattering_mirror, 'Abandoned Cart'=peasant_cart (reference src/data/map-objects.json); beer_fountain, stinging_sword, magic_wheel, raiders_camp, town_gate, village, gingerbread_house, stables = snake_case of the verified display name and present in oe_object_footprints.json; altar_of_insight / hero_cage = object ids confirmed in the game text dumps (olden-era.com objects-neutral / drehmal wiki)."
  ]
 }
