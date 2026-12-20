@@ -3706,7 +3706,7 @@ H4_DIFFICULTIES = ["Easy", "Normal", "Hard", "Expert", "Impossible"]
 # bodies from non-h4c sources (h3m/fh2m/hommoe -> h4c)
 _H4_GROUP_KIND_MODEL = {
     "KINGDOM_TOWNS": ("random_town", "castle.Random Town"),
-    "KINGDOM_HEROES": ("carryover_hero", "miscellaneous.Prison"),
+    "KINGDOM_HEROES": ("prison", "miscellaneous.Prison"),
     "MONSTERS": ("random_monster", "Random creatures.RandomLv1"),
     "ADVENTURE_MINES": ("mine", "mine.Gold"),
     "ADVENTURE_TREASURES": ("treasure", "Resources.Treasure Chest"),
@@ -3719,7 +3719,7 @@ _H4_GROUP_KIND_MODEL = {
     "LANDSCAPE_MOUNTAINS": ("decorative", "mountains.Grass rough.01"),
     "LANDSCAPE_ROCKS": ("decorative", "rocks.Grass.08"),
     "LANDSCAPE_MISCELLANEOUS": ("decorative", "rocks.Grass.08"),
-    "LANDSCAPE_WATER": ("kelp_beds", "water objects.kelp"),
+    "LANDSCAPE_WATER": ("flotsam", "water objects.Flotsam 3"),
 }
 
 # h4 terrain name (h4decoder.TERRAINS) -> unified terrain name
@@ -8556,7 +8556,7 @@ def unified_to_h4c(unified):
                 except ValueError:
                     pass
         players.append({"color": color_index, "playable": 1 if color in human else 0,
-                        "unknown": detail.get("sourceUnknown", 0), "town_mask": mask})
+                        "unknown": detail.get("sourceUnknown", 1), "town_mask": mask})
     rules["players"] = players
     rules["teams"] = []
     for team in unified.get("teams", []):

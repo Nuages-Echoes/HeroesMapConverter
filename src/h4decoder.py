@@ -1438,6 +1438,45 @@ def _s_global_events(r):
 
 # ---------------------------------------------------------------- object body synthesis (non-h4c sources)
 
+# Primary kind id per kind name, as observed in the real .h4c maps (the
+# game resolves the object type through this id, so 0 is not always valid)
+H4_KIND_IDS = {
+    "abandoned_mine": 0, "academy": 2, "arena": 3, "artifact": 4,
+    "blacksmith": 6, "blattner_stone": 7, "border_gate": 8, "border_guard": 9,
+    "bridge": 10, "buoy": 11, "campfire": 12, "cartographer": 14,
+    "clover_field": 16, "corpse": 17, "creature_bank": 18,
+    "creature_dwelling": 19, "decorative": 20, "deletion_marker": 21,
+    "dolphin_school": 22, "event_trigger": 23, "eye_of_the_magi": 25,
+    "faerie_ring": 28, "flotsam": 28, "fountain": 31, "gateway": 31,
+    "garrison": 32, "hut_of_the_magi": 32, "keymaster_tent": 35,
+    "lighthouse": 36, "magic_gem": 37, "mana_recharger": 38,
+    "material_pile": 39, "medicine_wagon": 40, "mercenary_camp": 41,
+    "mine": 42, "movement_booster": 43, "nothing": 44, "oyster": 49,
+    "pathfinder": 52, "port": 53, "prison": 54, "quest_gate": 55,
+    "quest_guard": 56, "rainbow": 57, "random_artifact": 58,
+    "random_creature_dwelling": 59, "random_material_pile": 60,
+    "random_monster": 61, "random_potion": 62, "random_shrine": 64,
+    "random_staff": 65, "random_teacher": 66, "random_temple": 67,
+    "random_town": 69, "random_weekly_material_generator": 70,
+    "sacred_grove": 71, "sanctuary": 72, "school": 73, "seers_hut": 74,
+    "shipwreck_survivor": 77, "shipyard": 78, "shrine": 81, "sphinx": 81,
+    "subterranean_gate": 83, "system_object": 84, "tavern": 85, "teacher": 88,
+    "temple": 91, "tower": 91, "town": 92, "trading_post": 93,
+    "training_grounds": 94, "treasure": 95, "tree_of_knowledge": 96,
+    "vein": 97, "weekly_material_generator": 99, "windmill": 100,
+    "whirlpool": 103,
+}
+
+# decorative secondary kinds: category + terrain, from the model name
+_H4_DECOR_CATEGORY = {"trees.": (37, "tree"), "mountains.": (26, "mountain"),
+                      "rocks.": (31, "rock"), "shrubs.": (34, "shrub")}
+_H4_DECOR_TERRAIN = {"Grass": (0, "grass"), "Snow": (1, "snow"),
+                     "Rough": (1, "rough"), "Swamp": (9, "swamp"),
+                     "Lava": (3, "lava"), "Subterranean": (8, "subterranean"),
+                     "Water": (10, "water"), "Sand": (5, "sand"),
+                     "Desert": (3, "desert")}
+
+
 def _w_string(s):
     raw = (s or "").encode("cp1252", errors="replace")
     return struct.pack("<H", len(raw)) + raw
@@ -1473,13 +1512,31 @@ def _w_town_data(owner=6, name=""):
 def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
     """Synthesize the raw bytes of one h4c object (model string, type
     byte, 3 kind entries, body) for sources that have no passthrough raw
-    (h3m/fh2m/hommoe -> h4c). Bodies are minimal but parse back exactly."""
+    (h3m/fh2m/hommoe -> h4c). Bodies are minimal but parse back exactly.
+    The primary kind id comes from H4_KIND_IDS (the game resolves the
+    object type through it)."""
     w = bytearray()
     w += _w_string(model)
     w += b"\x00\x00"  # object type (zero u16)
-    w += struct.pack("<H", 0) + _w_string(kind_name)   # kind 0 drives the body
-    w += struct.pack("<H", 0) + _w_string("")           # kind 1
-    w += struct.pack("<H", 0) + _w_string("")           # kind 2
+    kind_id = H4_KIND_IDS.get(kind_name, 0)
+    w += struct.pack("<H", kind_id) + _w_string(kind_name)  # kind 0 drives the body
+    # secondary kinds: decorative gets category + terrain from the model,
+    # everything else gets empty entries like most real objects
+    if kind_name == "decorative":
+        cat = (0, "")
+        for prefix, c in _H4_DECOR_CATEGORY.items():
+            if model.startswith(prefix):
+                cat = c
+                break
+        terrain = (0, "grass")
+        parts = model.split(".")
+        if len(parts) > 1:
+            terrain = _H4_DECOR_TERRAIN.get(parts[1], (0, "grass"))
+        w += struct.pack("<H", cat[0]) + _w_string(cat[1])
+        w += struct.pack("<H", terrain[0]) + _w_string(terrain[1])
+    else:
+        w += struct.pack("<H", 0) + _w_string("")           # kind 1
+        w += struct.pack("<H", 0) + _w_string("")           # kind 2
     t = kind_name
     if t in PLAIN_TYPES:
         w += b"\x00\x00"  # zero u16
