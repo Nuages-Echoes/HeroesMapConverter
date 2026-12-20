@@ -139,7 +139,7 @@ def main():
             elif is_h4_map:
                 targets = ["h4c", "h3m", "fh2m", "hommoe"]
             else:
-                targets = ["h3m", "fh2m", "hommoe"]
+                targets = ["h4c", "h3m", "fh2m", "hommoe"]
 
             for target_game in targets:
                 try:

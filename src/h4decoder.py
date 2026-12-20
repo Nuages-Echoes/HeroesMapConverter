@@ -1434,3 +1434,75 @@ def _s_global_events(r):
         e["name"] = r.string()
         out["placed"].append(e)
     return out
+
+
+# ---------------------------------------------------------------- object body synthesis (non-h4c sources)
+
+def _w_string(s):
+    raw = (s or "").encode("cp1252", errors="replace")
+    return struct.pack("<H", len(raw)) + raw
+
+
+def _w_noop_script():
+    # u16 version 0 + one "no_op" action
+    return struct.pack("<H", 0) + _w_string("no_op")
+
+
+def _w_discrete():
+    # script + empty message + 28 zero resource bytes
+    return _w_noop_script() + _w_string("") + b"\x00" * 28
+
+
+def _w_built_in():
+    # zero u16 + discrete + 2 trailing bytes
+    return b"\x00\x00" + _w_discrete() + b"\x00\x00"
+
+
+def _w_owned_lists():
+    # owned_continuous + owned_timed + owned_triggerable: three empty counts
+    return b"\x00\x00" * 3
+
+
+def _w_town_data(owner=6, name=""):
+    # town data version 6: owner, name, no garrison, no buildingSets,
+    # 4 empty built-ins, 3 empty owned event lists
+    return (struct.pack("<H", 6) + bytes((owner,)) + _w_string(name)
+            + b"\x00" + b"\x00\x00" + _w_built_in() * 4 + _w_owned_lists())
+
+
+def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
+    """Synthesize the raw bytes of one h4c object (model string, type
+    byte, 3 kind entries, body) for sources that have no passthrough raw
+    (h3m/fh2m/hommoe -> h4c). Bodies are minimal but parse back exactly."""
+    w = bytearray()
+    w += _w_string(model)
+    w += b"\x00\x00"  # object type (zero u16)
+    w += struct.pack("<H", 0) + _w_string(kind_name)   # kind 0 drives the body
+    w += struct.pack("<H", 0) + _w_string("")           # kind 1
+    w += struct.pack("<H", 0) + _w_string("")           # kind 2
+    t = kind_name
+    if t in PLAIN_TYPES:
+        w += b"\x00\x00"  # zero u16
+    elif t in NAMED_TYPES:
+        w += struct.pack("<H", 1) + _w_string("")
+    elif t == "artifact":
+        w += struct.pack("<H", 1) + struct.pack("<I", artifact_id)
+    elif t in ("random_monster", "random_random_monster", "prison",
+               "carryover_hero"):
+        w += struct.pack("<H", 0)
+    elif t in ("mine", "garrison", "abandoned_mine", "exhausted_mine", "vein"):
+        w += struct.pack("<H", 0) + _w_owned_lists()
+    elif t in SCRIPTABLE_TYPES:
+        w += struct.pack("<H", 1) + bytes((6,))
+    elif t == "random_town":
+        w += struct.pack("<H", 7)
+        w += b"\x00\x00" + _w_string("none")           # random kind (zero u16)
+        w += _w_town_data(owner=owner)
+    elif t == "town":
+        w += struct.pack("<H", 4)
+        w += b"\x00" + b"\x00" * 23                     # spell set v0
+        w += b"\x00" + b"\x00" * 23                     # spell set v0
+        w += _w_town_data(owner=owner)
+    else:
+        w += b"\x00\x00"
+    return bytes(w).hex()

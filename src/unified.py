@@ -3702,6 +3702,26 @@ H4_FACTION_TO_TOWN_TYPE = {"haven": 0, "academy": 2, "necropolis": 4,
 
 H4_DIFFICULTIES = ["Easy", "Normal", "Hard", "Expert", "Impossible"]
 
+# unified group -> (h4 kind, default model) for synthesizing h4c object
+# bodies from non-h4c sources (h3m/fh2m/hommoe -> h4c)
+_H4_GROUP_KIND_MODEL = {
+    "KINGDOM_TOWNS": ("random_town", "castle.Random Town"),
+    "KINGDOM_HEROES": ("carryover_hero", "miscellaneous.Prison"),
+    "MONSTERS": ("random_monster", "Random creatures.RandomLv1"),
+    "ADVENTURE_MINES": ("mine", "mine.Gold"),
+    "ADVENTURE_TREASURES": ("treasure", "Resources.Treasure Chest"),
+    "ADVENTURE_ARTIFACTS": ("artifact", "artifacts.random artifact.Item"),
+    "ADVENTURE_DWELLINGS": ("creature_bank", "creature bank.Lair"),
+    "ADVENTURE_POWER_UPS": ("campfire", "Resources.Campfire"),
+    "ADVENTURE_MISCELLANEOUS": ("tavern", "miscellaneous.tavern"),
+    "ADVENTURE_WATER": ("flotsam", "water objects.Flotsam 3"),
+    "LANDSCAPE_TREES": ("decorative", "trees.Grass.Oak 6"),
+    "LANDSCAPE_MOUNTAINS": ("decorative", "mountains.Grass rough.01"),
+    "LANDSCAPE_ROCKS": ("decorative", "rocks.Grass.08"),
+    "LANDSCAPE_MISCELLANEOUS": ("decorative", "rocks.Grass.08"),
+    "LANDSCAPE_WATER": ("kelp_beds", "water objects.kelp"),
+}
+
 # h4 terrain name (h4decoder.TERRAINS) -> unified terrain name
 H4_TO_UNIFIED_TERRAINS = {
     "water": "Water",
@@ -8498,6 +8518,15 @@ def unified_to_h4c(unified):
     from h4decoder import TERRAINS, ROADS, _row_ranges
 
     rules = OrderedDict((k, v) for k, v in (unified.get("sourceRules") or {}).items())
+    # non-h4c sources have no passthrough rules: default the format fields
+    # (27 = base game format; expansion only exists for format >= 28)
+    rules.setdefault("format", 27)
+    rules.setdefault("expansion", 0)
+    # remaining passthrough-only fields get sane defaults for non-h4c
+    # sources (write_h4m reads them unconditionally)
+    rules.setdefault("terrain_seed", 0)
+    rules.setdefault("loss_text", None)
+    rules.setdefault("victory_text", None)
     rules["title"] = unified.get("name", "")
     rules["description"] = unified.get("description", "")
     if unified.get("creatorNotes"):
@@ -8505,6 +8534,11 @@ def unified_to_h4c(unified):
     difficulty = unified.get("difficulty", "Normal")
     rules["difficulty"] = H4_DIFFICULTIES.index(difficulty) if difficulty in H4_DIFFICULTIES else 1
     size = unified.get("mapSize", {}).get("width", 0)
+    from h4decoder import VALID_SIZES
+    if size not in VALID_SIZES:
+        # H4 only allows 76/152/228/304: snap up to the next valid size
+        # (missing diamond cells are water-filled below, heights padded)
+        size = next((s for s in VALID_SIZES if s >= size), VALID_SIZES[-1])
     rules["size"] = size
     rules["levels"] = 2 if unified.get("hasUnderground") else 1
     human = set(unified.get("players", {}).get("humanColors", []))
@@ -8532,6 +8566,18 @@ def unified_to_h4c(unified):
                 mask |= 1 << H4_PLAYER_COLORS.index(color)
         rules["teams"].append(mask)
     rules.setdefault("middle_raw", "")
+    if not rules["middle_raw"]:
+        # non-h4c source: synthesize an empty rules middle section
+        # (global event lists, obelisk blocks, per-player bytes, bitsets,
+        # AI tables - all zero counts) so write_h4m emits a parseable file
+        mw = bytearray()
+        mw += struct.pack("<4H", 0, 0, 0, 0)      # 4 empty global event lists
+        mw += b"\x00" * 5 * 12                    # 12 empty obelisk blocks (zero u16 + has u8 + u16)
+        mw += b"\x00\x00\x00" * len(players)      # per-player: 3 zero bytes
+        mw += b"\x00" * 4                         # v>17 bitset/take, v>=18 skill, v>17 bitset
+        mw += b"\x00" * 4 * 2                     # v>=22: two empty bitsets (zero u16 + count u16)
+        mw += b"\x00" * 4 * 3                     # v>=23: 3 empty AI tables (zero u16 + count u16)
+        rules["middle_raw"] = mw.hex()
 
     entries = []
     for key, objs in (unified.get("objects") or {}).get("tiles", {}).items():
@@ -8554,11 +8600,32 @@ def unified_to_h4c(unified):
         # bounding square, e.g. col -2) when the footprint overlaps the
         # map edge, so no in_diamond filter here - row/column are i32.
         army = o.get("sourceKind") == "army"
+        raw = o.get("sourceRaw", "")
+        if not raw and not army:
+            # non-h4c source: no passthrough body - synthesize a minimal
+            # parseable h4 object from the unified group/kind
+            from h4decoder import encode_h4_object_raw
+            group = o.get("group") or ""
+            kind, model = _H4_GROUP_KIND_MODEL.get(
+                group, ("decorative", "trees.Grass.Oak 6"))
+            if o.get("sourceKind"):
+                kind = o["sourceKind"]
+            if o.get("sourceModel"):
+                model = o["sourceModel"]
+            owner = 6
+            if o.get("ownerName") in H4_PLAYER_COLORS:
+                owner = H4_PLAYER_COLORS.index(o["ownerName"])
+            art_id = 0
+            if kind == "artifact" and o.get("artifactName"):
+                rev = {v: k for k, v in _h4_id_correspondence()["artifacts"].items()}
+                art_id = int(rev.get(o["artifactName"], 0))
+            raw = encode_h4_object_raw(model, kind, artifact_id=art_id,
+                                       owner=owner)
         objects.append(OrderedDict([
             ("row", row), ("column", col), ("level", level), ("army", army),
             ("model", "" if army else o.get("sourceModel", "")),
             ("kinds", o.get("sourceKinds", [])),
-            ("raw", o.get("sourceRaw", "")),
+            ("raw", raw),
         ]))
 
     from h4decoder import _row_ranges
@@ -8596,7 +8663,13 @@ def unified_to_h4c(unified):
                     ("terrain_transitions", c.get("sourceTerrainTransitions", [])),
                     ("road_transitions", c.get("sourceRoadTransitions", [])),
                 ]))
-        heights.extend(level.get("sourceHeights", []))
+        level_heights = list(level.get("sourceHeights", []))
+        # pad to the vertex count of the (possibly snapped-up) size
+        from h4decoder import _vertex_row_ranges
+        vcount = sum(e - s for s, e in _vertex_row_ranges(size)) if size else 0
+        if len(level_heights) < vcount:
+            level_heights.extend([0] * (vcount - len(level_heights)))
+        heights.extend(level_heights[:vcount] if vcount else level_heights)
 
     return OrderedDict([
         ("container", OrderedDict([
