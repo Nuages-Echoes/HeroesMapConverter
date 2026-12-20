@@ -8542,41 +8542,64 @@ def unified_to_h4c(unified):
     rules["size"] = size
     rules["levels"] = 2 if unified.get("hasUnderground") else 1
     human = set(unified.get("players", {}).get("humanColors", []))
-    players = []
-    for detail in unified.get("playerDetails", []):
-        color = detail.get("color", "Red")
-        color_index = H4_PLAYER_COLORS.index(color) if color in H4_PLAYER_COLORS else 0
-        mask = detail.get("sourceTownMask")
-        if mask is None:
-            mask = 0x3F
-            source_race = detail.get("sourceRace") or ""
-            if source_race.startswith("townMask:"):
-                try:
-                    mask = int(source_race.split(":")[1], 16)
-                except ValueError:
-                    pass
-        players.append({"color": color_index, "playable": 1 if color in human else 0,
-                        "unknown": detail.get("sourceUnknown", 1), "town_mask": mask})
-    rules["players"] = players
-    rules["teams"] = []
-    for team in unified.get("teams", []):
-        mask = 0
-        for color in team:
-            if color in H4_PLAYER_COLORS:
-                mask |= 1 << H4_PLAYER_COLORS.index(color)
-        rules["teams"].append(mask)
+    if unified.get("sourceRules", {}).get("players"):
+        # h4c passthrough: keep the original player slots byte-faithful
+        pass
+    else:
+        players = []
+        for pos, detail in enumerate(unified.get("playerDetails", [])):
+            color = detail.get("color", "Red")
+            # reindex to sequential 0-based colors: the game keys players
+            # by color, and source color sets can repeat (e.g. two
+            # color-0 slots)
+            color_index = pos
+            mask = detail.get("sourceTownMask")
+            if mask is None:
+                mask = 0x3F
+                source_race = detail.get("sourceRace") or ""
+                if source_race.startswith("townMask:"):
+                    try:
+                        mask = int(source_race.split(":")[1], 16)
+                    except ValueError:
+                        pass
+            players.append({"color": color_index, "playable": 1 if color in human else 0,
+                            "unknown": detail.get("sourceUnknown", 1), "town_mask": mask})
+        rules["players"] = players
+        rules["teams"] = []
+        for team in unified.get("teams", []):
+            mask = 0
+            for color in team:
+                if color in H4_PLAYER_COLORS:
+                    mask |= 1 << H4_PLAYER_COLORS.index(color)
+            rules["teams"].append(mask)
+        if not rules["teams"] and players:
+            # non-h4c source: real maps always carry one team per player
+            # (solo = own bit); an empty team list breaks team indexing
+            rules["teams"] = [1 << p["color"] for p in players]
+    rules.setdefault("terrain_seed", 0)
+    if not rules["terrain_seed"] and not unified.get("sourceRules"):
+        rules["terrain_seed"] = 1
     rules.setdefault("middle_raw", "")
     if not rules["middle_raw"]:
-        # non-h4c source: synthesize an empty rules middle section
-        # (global event lists, obelisk blocks, per-player bytes, bitsets,
-        # AI tables - all zero counts) so write_h4m emits a parseable file
+        # non-h4c source: synthesize the rules middle section following the
+        # exact layout of real shipped maps (verified byte-by-byte against
+        # the 76-size single-level maps): all-zero fields are NOT what the
+        # game writes - obelisks carry a trailing 0xffff, the per-player
+        # first byte is the player color, and the availability bitset /
+        # skill set are non-empty (payloads cloned from a real map)
         mw = bytearray()
         mw += struct.pack("<4H", 0, 0, 0, 0)      # 4 empty global event lists
-        mw += b"\x00" * 5 * 12                    # 12 empty obelisk blocks (zero u16 + has u8 + u16)
-        mw += b"\x00\x00\x00" * len(players)      # per-player: 3 zero bytes
-        mw += b"\x00" * 4                         # v>17 bitset/take, v>=18 skill, v>17 bitset
-        mw += b"\x00" * 4 * 2                     # v>=22: two empty bitsets (zero u16 + count u16)
-        mw += b"\x00" * 4 * 3                     # v>=23: 3 empty AI tables (zero u16 + count u16)
+        mw += b"\x00\x00\x00\xff\xff" * 12        # 12 obelisk blocks: zero u16 + has u8 + 0xffff
+        for p in rules.get("players") or []:
+            mw += bytes([p.get("color", 0) & 0xFF, 0, 0])  # color, flag, extra byte
+        mw += b"\x01" + struct.pack("<HH", 0, 232) + bytes.fromhex(
+            "fff7abfd17febc7fe5ffefcd71dfffd3ffffc15f627efdf7fff79eff9f")  # availability bitset (real map)
+        mw += b"\x00"                             # no take-list (v>17)
+        mw += b"\x01\x00" + bytes.fromhex("fffffeff0f")  # skill set: flag + version 0 + 5 bytes (real map)
+        mw += b"\x00"                             # no second bitset (v>17)
+        mw += struct.pack("<HH", 0, 232) + b"\xff" * 29  # v>=22 bitset: all set (real map)
+        mw += struct.pack("<HH", 0, 232) + b"\x00" * 29  # v>=22 bitset: all clear (real map)
+        mw += b"\x00\x00\x00\x00" * 3             # v>=23: 3 empty AI tables (zero u16 + count u16)
         rules["middle_raw"] = mw.hex()
 
     entries = []
@@ -8613,8 +8636,12 @@ def unified_to_h4c(unified):
             if o.get("sourceModel"):
                 model = o["sourceModel"]
             owner = 6
-            if o.get("ownerName") in H4_PLAYER_COLORS:
-                owner = H4_PLAYER_COLORS.index(o["ownerName"])
+            # owner byte = the player's reindexed color (position), 6 = neutral
+            if o.get("ownerName"):
+                for pos, detail in enumerate(unified.get("playerDetails", [])):
+                    if detail.get("color") == o["ownerName"]:
+                        owner = pos
+                        break
             art_id = 0
             if kind == "artifact" and o.get("artifactName"):
                 rev = {v: k for k, v in _h4_id_correspondence()["artifacts"].items()}
