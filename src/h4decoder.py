@@ -1496,6 +1496,64 @@ def h4_model_kinds(model):
     return _H4_MODEL_KINDS.get(model) if model else None
 
 
+_H4_BODY_TEMPLATES = None
+
+
+def h4_body_template(kind_name):
+    """Raw hex of one real object of this primary kind (data/
+    h4_object_body_templates.json), or None. The body bytes after the
+    model/type/kind header are cloned verbatim by encode_h4_object_raw."""
+    global _H4_BODY_TEMPLATES
+    if _H4_BODY_TEMPLATES is None:
+        import json as _json
+        import os as _os
+        path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                             "..", "data", "h4_object_body_templates.json")
+        with open(path, "r", encoding="utf-8") as f:
+            _H4_BODY_TEMPLATES = _json.load(f)
+    return _H4_BODY_TEMPLATES.get(kind_name)
+
+
+def _raw_body(raw):
+    """Body bytes of a raw object = everything after model/type/kinds."""
+    r = _Reader(raw)
+    r.string()
+    r.u16()
+    for _ in range(3):
+        r.u16()
+        r.string()
+    return raw[r.pos:]
+
+
+def _owner_field_offset(kind_name, body):
+    """Body offset of the owner byte (mine/garrison/town/random_town) or
+    of the artifact u32 (artifact), walked with the real grammar."""
+    r = _Reader(body)
+    try:
+        if kind_name in ("mine", "garrison"):
+            r.u16()
+            return r.pos
+        if kind_name == "random_town":
+            r.u16()          # version 7
+            r.u16()          # random kind zero
+            r.string()       # random kind name
+            r.u16()          # town data version
+            return r.pos
+        if kind_name == "town":
+            r.u16()          # version 4
+            for _ in range(2):
+                v = r.u8()
+                r.take(23 if v == 0 else 24)
+            r.u16()          # town data version
+            return r.pos
+        if kind_name == "artifact":
+            r.u16()          # version
+            return r.pos     # u32 artifact id
+    except ValueError:
+        return None
+    return None
+
+
 def _w_string(s):
     raw = (s or "").encode("cp1252", errors="replace")
     return struct.pack("<H", len(raw)) + raw
@@ -1599,6 +1657,20 @@ def encode_h4_object_raw(model, kind_name, artifact_id=0, owner=6):
             w += struct.pack("<H", 0) + _w_string("")           # kind 1
             w += struct.pack("<H", 0) + _w_string("")           # kind 2
     t = kind_name
+    tmpl = h4_body_template(t)
+    if tmpl:
+        # clone the body of a real object of this kind byte-for-byte, then
+        # patch the owner / artifact id so the object belongs to the right
+        # player
+        body = _raw_body(bytes.fromhex(tmpl))
+        off = _owner_field_offset(t, body)
+        if off is not None:
+            if t == "artifact":
+                body = body[:off] + struct.pack("<I", artifact_id) + body[off + 4:]
+            else:
+                body = body[:off] + bytes((owner & 0xFF,)) + body[off + 1:]
+        w += body
+        return bytes(w).hex()
     if t in PLAIN_TYPES:
         w += b"\x00\x00"  # zero u16
     elif t in NAMED_TYPES:

@@ -3745,6 +3745,12 @@ H4_TO_UNIFIED_TERRAINS = {
     "special_combat": "Rock",
 }
 
+# reverse map for non-h4c sources writing h4c: unified terrain name -> h4
+# terrain name (first h4 name wins for names shared by several h4 terrains)
+UNIFIED_TO_H4_TERRAINS = {}
+for _h4t, _ut in H4_TO_UNIFIED_TERRAINS.items():
+    UNIFIED_TO_H4_TERRAINS.setdefault(_ut, _h4t)
+
 
 def convert_h4_to_unified(map_data):
     """
@@ -8678,7 +8684,10 @@ def unified_to_h4c(unified):
                          "sourceRoad": "none", "sourceRock": 0,
                          "sourceRockTransition": 0, "sourceVisibility": 0x80000,
                          "sourceTerrainTransitions": [], "sourceRoadTransitions": []}
-                terrain_name = c.get("sourceTerrain", "grass")
+                terrain_name = c.get("sourceTerrain")
+                if terrain_name not in TERRAINS:
+                    # non-h4c source: cells carry unified terrain names
+                    terrain_name = UNIFIED_TO_H4_TERRAINS.get(c.get("terrain"), "grass")
                 road_name = c.get("sourceRoad", "none")
                 tiles.append(OrderedDict([
                     ("terrain", TERRAINS.index(terrain_name) if terrain_name in TERRAINS else 1),
