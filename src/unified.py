@@ -1311,63 +1311,133 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
                             sign_metadata, sphinx_metadata, event_metadata):
     """
     Convert MP2 tiles and data blocks into the unified objects section.
+
+    MP2 stores multi-tile objects as tile fragments sharing the same
+    level1ObjectUID/level2ObjectUID. The unified format expects one
+    entry per object at its anchor tile (the OE writer places each
+    entry as a separate object with its own footprint, so emitting one
+    entry per tile fragment would create overlapping duplicates).
+
+    Three categories:
+    1. Data-block objects (castles, heroes, signs, events, sphinxes,
+       bottles, jails): the data block tile IS the anchor. Emit one
+       object at that tile; skip all other tiles sharing the UID.
+    2. Landscape objects (trees, mountains, rocks, water): group tiles
+       by UID, emit one object per group at the top-left tile.
+    3. Single-tile objects (resources, artifacts, monsters): emit one
+       object per tile.
     """
     tiles = OrderedDict()
     width = map_data.get("width", 0)
 
-    for tile in map_data.get("tiles", []):
+    def _emit(tile, obj_type, obj_id, obj_index=None):
         x = tile["x"]
         y = tile["y"]
         tile_key = "{}_{}_0".format(x, y)
-        objects = []
-
-        obj_type = tile.get("mapObjectType", 0)
-        if obj_type == 0:
-            continue
-
         group = _mp2_object_group(obj_type)
         if group is None:
-            # Unknown object type - store as miscellaneous
             group = "ADVENTURE_MISCELLANEOUS"
-
-        obj_id = tile.get("level1ObjectUID", 0)
-        if obj_id == 0:
-            obj_id = tile.get("level2ObjectUID", 0)
-        if obj_id == 0:
-            obj_id = tile.get("index", 0)
-
-        # Determine the index within the group
-        obj_index = tile.get("bottomIcnImageIndex", 0)
-        if obj_index == 0xFF:
-            obj_index = tile.get("topIcnImageIndex", 0)
-
-        objects.append(OrderedDict([
+        if obj_index is None:
+            obj_index = tile.get("bottomIcnImageIndex", 0)
+            if obj_index == 0xFF:
+                obj_index = tile.get("topIcnImageIndex", 0)
+            if obj_index == 0xFF:
+                obj_index = 0
+        entry = OrderedDict([
             ("id", obj_id),
             ("group", group),
             ("index", obj_index),
             ("mp2ObjectType", obj_type),
             ("mp2ObjectTypeName", tile.get("mapObjectTypeName", "")),
-        ]))
+        ])
+        if tile_key not in tiles:
+            tiles[tile_key] = []
+        tiles[tile_key].append(entry)
 
-        # Also add top-level object if present and different
-        obj_type2 = tile.get("objectName2", 0)
-        if obj_type2 and obj_type2 != obj_type:
-            group2 = _mp2_object_group(obj_type2)
-            if group2:
-                obj_id2 = tile.get("level2ObjectUID", 0)
-                if obj_id2 == 0:
-                    obj_id2 = obj_id
-                obj_index2 = tile.get("topIcnImageIndex", 0)
-                objects.append(OrderedDict([
-                    ("id", obj_id2),
-                    ("group", group2),
-                    ("index", obj_index2),
-                    ("mp2ObjectType", obj_type2),
-                    ("mp2ObjectTypeName", ""),
-                ]))
+    # --- Category 1: data-block objects (anchor = data block tile) ---
+    data_block_uids = set()
+    for block in map_data.get("dataBlocks", []):
+        tile_idx = block.get("tileIndex")
+        if tile_idx is None:
+            continue
+        tile = map_data["tiles"][tile_idx]
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        obj_type = tile.get("mapObjectType", 0)
+        if uid and obj_type:
+            data_block_uids.add(uid)
+            _emit(tile, obj_type, uid)
 
-        if objects:
-            tiles[tile_key] = objects
+    # --- Category 2: landscape objects (group by UID, one per group) ---
+    # Landscape object types: trees, mountains, rocks, water, miscellaneous
+    LANDSCAPE_TYPES = {
+        0x63,  # OBJ_TREES
+        0x64,  # OBJ_MOUNTS
+        0x65,  # OBJ_VOLCANO
+        0x66,  # OBJ_FLOWERS
+        0x67,  # OBJ_STONES
+        0x68,  # OBJ_WATERLAKE
+        0x69,  # OBJ_MANDRAKE
+        0x6A,  # OBJ_DEADTREE
+        0x6B,  # OBJ_STUMP
+        0x6C,  # OBJ_CRATER
+        0x6D,  # OBJ_CACTUS
+        0x6E,  # OBJ_MOUND
+        0x6F,  # OBJ_DUNE
+        0x70,  # OBJ_LAVAPOOL
+        0x71,  # OBJ_SHRUB
+        0x38,  # OBJ_SHRUB2
+        0x51,  # OBJ_TARPIT
+        0x1C,  # OBJ_COAST
+        0xE9,  # OBJ_REEFS
+    }
+
+    landscape_groups = OrderedDict()  # uid -> list of tiles
+    for tile in map_data.get("tiles", []):
+        obj_type = tile.get("mapObjectType", 0)
+        if obj_type not in LANDSCAPE_TYPES:
+            continue
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if not uid or uid in data_block_uids:
+            continue
+        if uid not in landscape_groups:
+            landscape_groups[uid] = []
+        landscape_groups[uid].append(tile)
+
+    for uid, group_tiles in landscape_groups.items():
+        # Anchor: top-left most tile with a non-zero object type
+        candidates = [t for t in group_tiles if t.get("mapObjectType", 0)]
+        if not candidates:
+            continue
+        anchor = min(candidates, key=lambda t: (t["y"], t["x"]))
+        # Use the most common object type in the group
+        type_counts = {}
+        for t in group_tiles:
+            t_type = t.get("mapObjectType", 0)
+            if t_type:
+                type_counts[t_type] = type_counts.get(t_type, 0) + 1
+        obj_type = max(type_counts, key=type_counts.get) if type_counts else anchor.get("mapObjectType", 0)
+        if obj_type:
+            _emit(anchor, obj_type, uid)
+
+    # --- Category 3: remaining single-tile objects ---
+    # Objects not covered by data blocks or landscape groups
+    covered_uids = set(data_block_uids) | set(landscape_groups.keys())
+    for tile in map_data.get("tiles", []):
+        obj_type = tile.get("mapObjectType", 0)
+        if not obj_type:
+            continue
+        if obj_type in LANDSCAPE_TYPES:
+            continue  # already handled
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if uid and uid in covered_uids:
+            continue  # already emitted
+        # Skip non-action castle fragments (0x23) that are overlays on
+        # other objects - they are visual parts of a castle whose anchor
+        # was already emitted via its data block
+        if obj_type == 0x23:
+            continue
+        obj_id = uid if uid else tile.get("index", 0)
+        _emit(tile, obj_type, obj_id)
 
     result = OrderedDict([("tiles", tiles)])
 
