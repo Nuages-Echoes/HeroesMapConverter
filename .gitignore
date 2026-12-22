@@ -6,6 +6,3 @@ output/*
 !output/.gitkeep
 outputloop/
 
-# local map files are not published, but the directory itself is tracked
-input/*
-!input/.gitkeep
