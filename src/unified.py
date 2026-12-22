@@ -962,6 +962,72 @@ def _mp2_object_group(obj_type):
     return None
 
 
+# MP2 castle building bitfield -> FH2M building ID.
+# MP2 stores buildings as a 16-bit bitfield; FH2M uses individual
+# building IDs (bit values from FH2M_BUILDING_NAMES).
+MP2_BUILDING_BIT_TO_FH2M = {
+    0x0002: 0x00000001,  # Thieve's Guild -> Thieves Guild
+    0x0004: 0x00000002,  # Tavern -> Tavern
+    0x0008: 0x00000004,  # Shipyard -> Shipyard
+    0x0010: 0x00000008,  # Well -> Well
+    0x0080: 0x00000010,  # Statue -> Statue
+    0x0100: 0x00000020,  # Left Turret -> Left Turret
+    0x0200: 0x00000040,  # Right Turret -> Right Turret
+    0x0400: 0x00000080,  # Marketplace -> Marketplace
+    0x0800: 0x00000400,  # Farm/Garbage/Crystal/Waterfall/Orchard/Skull -> Spec
+    0x1000: 0x00000200,  # Moat -> Moat
+    0x2000: 0x00000400,  # Fortification/Coliseum/Rainbow/Dungeon/Library/Storm -> Spec
+}
+
+# MP2 castle dwelling bitfield -> FH2M building ID
+MP2_DWELLING_BIT_TO_FH2M = {
+    0x0008: 0x00100000,  # dwelling1 -> Dwelling 1
+    0x0010: 0x00200000,  # dwelling2 -> Dwelling 2
+    0x0020: 0x00400000,  # dwelling3 -> Dwelling 3
+    0x0040: 0x00800000,  # dwelling4 -> Dwelling 4
+    0x0080: 0x01000000,  # dwelling5 -> Dwelling 5
+    0x0100: 0x02000000,  # dwelling6 -> Dwelling 6
+    0x0200: 0x04000000,  # upgDwelling2 -> Upgrade 2
+    0x0400: 0x08000000,  # upgDwelling3 -> Upgrade 3
+    0x0800: 0x10000000,  # upgDwelling4 -> Upgrade 4
+    0x1000: 0x20000000,  # upgDwelling5 -> Upgrade 5
+    0x2000: 0x40000000,  # upgDwelling6 -> Upgrade 6
+}
+
+# MP2 magic tower level -> FH2M Mage Guild building IDs
+MP2_MAGIC_TOWER_TO_FH2M = {
+    1: [0x00004000],                    # Mage Guild 1
+    2: [0x00004000, 0x00008000],        # Mage Guild 1+2
+    3: [0x00004000, 0x00008000, 0x00010000],  # Mage Guild 1+2+3
+    4: [0x00004000, 0x00008000, 0x00010000, 0x00020000],
+    5: [0x00004000, 0x00008000, 0x00010000, 0x00020000, 0x00040000],
+}
+
+
+def _mp2_buildings_to_fh2m_list(buildings_bitfield, dwellings_bitfield,
+                                  magic_tower, is_castle, captain):
+    """Convert MP2 building/dwelling bitfields to an FH2M building ID list."""
+    result = []
+    for bit, fh2m_id in MP2_BUILDING_BIT_TO_FH2M.items():
+        if buildings_bitfield & bit:
+            result.append(fh2m_id)
+    for bit, fh2m_id in MP2_DWELLING_BIT_TO_FH2M.items():
+        if dwellings_bitfield & bit:
+            result.append(fh2m_id)
+    # Magic tower levels
+    for level in range(1, min(magic_tower, 5) + 1):
+        result.extend(MP2_MAGIC_TOWER_TO_FH2M.get(level, []))
+    # Castle vs Tent
+    if is_castle:
+        result.append(0x00000800)  # Castle
+    else:
+        result.append(0x00080000)  # Tent
+    # Captain
+    if captain:
+        result.append(0x00001000)  # Captain
+    return result
+
+
 def convert_mp2_to_unified(map_data):
     """
     Convert the JSON produced by parse_mp2 into the unified format.
@@ -1037,32 +1103,79 @@ def convert_mp2_to_unified(map_data):
                 available_colors.add(color)
                 player_races[color] = parsed.get("race", "Random")
                 player_main_towns[color] = {"x": x, "y": y, "z": 0}
+            # Convert MP2 building bitfields to FH2M building ID list
+            built_buildings = _mp2_buildings_to_fh2m_list(
+                parsed.get("buildings", 0),
+                parsed.get("dwellings", 0),
+                parsed.get("magicTower", 0),
+                parsed.get("isCastle", False),
+                parsed.get("captain", False),
+            )
+            # MP2 monster types: 0xFF means empty slot
+            monster_types = [t if t != 0xFF else 0 for t in parsed.get("monsterTypes", [])]
+            monster_counts = parsed.get("monsterCounts", [])
+            # Pad to 5 slots
+            while len(monster_types) < 5:
+                monster_types.append(0)
+                monster_counts.append(0)
             castle_metadata[str(obj_id)] = OrderedDict([
                 ("customName", parsed.get("castleName", "")),
-                ("color", parsed.get("colorName", "Unknown")),
-                ("race", parsed.get("race", "Random")),
-                ("isCastle", parsed.get("isCastle", False)),
-                ("buildings", parsed.get("buildings", 0)),
-                ("dwellings", parsed.get("dwellings", 0)),
+                ("defenderMonsterType", monster_types[:5]),
+                ("defenderMonsterCount", monster_counts[:5]),
                 ("customBuildings", parsed.get("customBuilding", False)),
-                ("defenderMonsterType", parsed.get("monsterTypes", [])),
-                ("defenderMonsterCount", parsed.get("monsterCounts", [])),
-                ("captain", parsed.get("captain", False)),
+                ("builtBuildings", built_buildings),
+                ("bannedBuildings", []),
+                ("mustHaveSpells", OrderedDict()),
+                ("bannedSpells", []),
+                ("availableToHireMonsterCount", [-1, -1, -1, -1, -1, -1]),
+                # MP2-specific fields kept for reference
+                ("mp2Color", parsed.get("colorName", "Unknown")),
+                ("mp2Race", parsed.get("race", "Random")),
+                ("mp2IsCastle", parsed.get("isCastle", False)),
+                ("mp2BuildingsBitfield", parsed.get("buildings", 0)),
+                ("mp2DwellingsBitfield", parsed.get("dwellings", 0)),
                 ("x", x),
                 ("y", y),
             ])
 
         elif block_type in ("heroes", "jail"):
+            # MP2 monster types: 0xFF means empty slot
+            army_types = [t if t != 0xFF else 0 for t in parsed.get("monsterTypes", [])]
+            army_counts = parsed.get("monsterCounts", [])
+            while len(army_types) < 5:
+                army_types.append(0)
+                army_counts.append(0)
+            # MP2 skills: 0xFF means empty slot
+            skills = [s if s != 0xFF else 0 for s in parsed.get("skills", [])]
+            skill_levels = parsed.get("skillLevels", [])
+            while len(skills) < 8:
+                skills.append(0)
+                skill_levels.append(0)
             hero_metadata[str(obj_id)] = OrderedDict([
                 ("customName", parsed.get("name", "")),
                 ("customPortrait", parsed.get("portrait", 0)),
-                ("armyMonsterType", parsed.get("monsterTypes", [])),
-                ("armyMonsterCount", parsed.get("monsterCounts", [])),
-                ("experience", parsed.get("experience", 0)),
-                ("secondarySkill", parsed.get("skills", [])),
-                ("secondarySkillLevel", parsed.get("skillLevels", [])),
-                ("patrol", parsed.get("patrol", False)),
+                ("armyMonsterType", army_types[:5]),
+                ("armyMonsterCount", army_counts[:5]),
+                ("artifacts", [0] * 14),
+                ("artifactMetadata", [0] * 14),
+                ("availableSpells", []),
+                ("isOnPatrol", parsed.get("patrol", False)),
                 ("patrolRadius", parsed.get("patrolRadius", 0)),
+                ("secondarySkill", skills[:8]),
+                ("secondarySkillLevel", skill_levels[:8]),
+                ("customLevel", -1),
+                ("customExperience", parsed.get("experience", 0)),
+                ("customAttack", -1),
+                ("customDefense", -1),
+                ("customKnowledge", -1),
+                ("customSpellPower", -1),
+                ("magicPoints", -1),
+                ("raceId", 0),
+                ("race", "Random"),
+                # MP2-specific fields kept for reference
+                ("mp2Artifact1", parsed.get("artifact1", 0xFF)),
+                ("mp2Artifact2", parsed.get("artifact2", 0xFF)),
+                ("mp2Artifact3", parsed.get("artifact3", 0xFF)),
                 ("x", x),
                 ("y", y),
             ])

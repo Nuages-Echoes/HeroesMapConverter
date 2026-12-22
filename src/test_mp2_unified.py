@@ -68,10 +68,14 @@ def test_mp2_to_unified_castle():
         # Find the castle entry
         for obj_id, meta in castle_meta.items():
             assert meta["customName"] == "Test Castle", f"Name: {meta['customName']}"
-            assert meta["color"] == "Blue", f"Color: {meta['color']}"
-            assert meta["race"] == "Knight", f"Race: {meta['race']}"
+            assert meta["mp2Color"] == "Blue", f"Color: {meta['mp2Color']}"
+            assert meta["mp2Race"] == "Knight", f"Race: {meta['mp2Race']}"
             assert meta["x"] == 5, f"X: {meta['x']}"
             assert meta["y"] == 5, f"Y: {meta['y']}"
+            # Check FH2M-compatible fields exist
+            assert "builtBuildings" in meta, "Missing builtBuildings"
+            assert "defenderMonsterType" in meta, "Missing defenderMonsterType"
+            assert "defenderMonsterCount" in meta, "Missing defenderMonsterCount"
 
         # Check player details
         player_details = unified.get("playerDetails", [])
