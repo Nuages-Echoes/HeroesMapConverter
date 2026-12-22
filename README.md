@@ -5,7 +5,7 @@ File AGENTS.md will give you links to the projects I had the AI use to understan
 I am using this project as test for vibe coding, so bug may abound.
 
 How it works :
-- the project reads the files in the `input/` directory (`.h3m`, `.fh2m`, `.map`)
+- the project reads the files in the `input/` directory (`.h3m`, `.fh2m`, `.mp2`/`.mx2`, `.map`)
 - each file is parsed to a detailed JSON stored in the `outputjson/` directory
 - the detailed JSON is converted to a common unified JSON stored in the `outputunified/` directory
 - the unified JSON is then converted to each target format and written to the `output/` directory (`.h3m`, `.fh2m` and `.map` by default; use `--target h3m|fh2m|map` to pick a single one)
@@ -24,7 +24,14 @@ python src/main.py --target fh2m    # convert only to fheroes2 (.fh2m) maps
 python src/main.py --target map     # convert only to Olden Era (.map) maps
 python src/verify_roundtrip.py      # check that each output/ file round-trips with its input/
 python src/oe_loop_check.py         # full loop input -> .map (Olden Era) -> original format, with the lost-object-types report (outputs in outputloop/)
+python src/test_mp2decoder.py       # test MP2 parser with synthetic files
+python src/test_mp2_unified.py      # test MP2 -> unified conversion
 ```
+
+Note: `.mp2`/`.mx2` (original Heroes II) files are **input-only** — they are
+parsed by `mp2decoder.py` and converted to the unified format, then output as
+`.fh2m`/`.h3m`/`.map`. There is no MP2 writer. See
+`docs/specs/mp2_description.english.txt` for the format specification.
 
 Layout: Python code in `src/`, runtime data tables (JSON correspondences) in `data/`, format specs and notes in `docs/` (`docs/specs/`, `docs/notes/`, `docs/reports/`, `docs/inventories/`).
 

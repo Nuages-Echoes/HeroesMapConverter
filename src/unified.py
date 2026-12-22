@@ -748,6 +748,531 @@ def convert_fh2m_to_unified(map_data):
     return unified
 
 
+# MP2 (original Heroes II) object type -> unified object group.
+# MP2 uses a flat object type enum; the unified format uses the fh2m
+# group + index model. This table maps the most common MP2 object types
+# to their fh2m equivalents.
+MP2_TO_FH2M_OBJECT_GROUPS = {
+    # Kingdom objects
+    0x23: ("KINGDOM_TOWNS", "castle"),       # OBJN_CASTLE
+    0xA3: ("KINGDOM_TOWNS", "castle"),       # OBJ_CASTLE (action)
+    0x30: ("KINGDOM_TOWNS", "random_town"),  # OBJN_RNDTOWN
+    0xB0: ("KINGDOM_TOWNS", "random_town"),  # OBJ_RNDTOWN (action)
+    0x31: ("KINGDOM_TOWNS", "random_castle"), # OBJN_RNDCASTLE
+    0xB1: ("KINGDOM_TOWNS", "random_castle"), # OBJ_RNDCASTLE (action)
+    0xB7: ("KINGDOM_HEROES", "hero"),        # OBJ_HEROES
+    0xFB: ("KINGDOM_HEROES", "jail"),        # OBJ_JAIL
+    # Mines and capturable objects
+    0x17: ("ADVENTURE_MINES", "mines"),      # OBJN_MINES
+    0x97: ("ADVENTURE_MINES", "mines"),      # OBJ_MINES (action)
+    0x1D: ("ADVENTURE_MINES", "sawmill"),    # OBJN_SAWMILL
+    0x9D: ("ADVENTURE_MINES", "sawmill"),    # OBJ_SAWMILL (action)
+    0x01: ("ADVENTURE_MINES", "alchemist_lab"), # OBJN_ALCHEMYLAB
+    0x81: ("ADVENTURE_MINES", "alchemist_lab"), # OBJ_ALCHEMYLAB (action)
+    0x40: ("ADVENTURE_MINES", "abandoned_mine"), # OBJN_ABANDONEDMINE
+    0xC0: ("ADVENTURE_MINES", "abandoned_mine"), # OBJ_ABANDONEDMINE (action)
+    0x15: ("ADVENTURE_MINES", "lighthouse"), # OBJN_LIGHTHOUSE
+    0x95: ("ADVENTURE_MINES", "lighthouse"), # OBJ_LIGHTHOUSE (action)
+    # Resources and treasures
+    0x9B: ("ADVENTURE_TREASURES", "resource"), # OBJ_RESOURCE (action)
+    0xAE: ("ADVENTURE_TREASURES", "random_resource"), # OBJ_RNDRESOURCE
+    0x86: ("ADVENTURE_TREASURES", "treasure_chest"), # OBJ_TREASURECHEST
+    0x80: ("ADVENTURE_TREASURES", "water_chest"), # OBJ_WATERCHEST
+    0xDA: ("ADVENTURE_TREASURES", "flotsam"), # OBJ_FLOTSAM
+    # Artifacts
+    0xA9: ("ADVENTURE_ARTIFACTS", "artifact"), # OBJ_ARTIFACT
+    0xAC: ("ADVENTURE_ARTIFACTS", "random_ultimate_artifact"), # OBJ_RNDULTIMATEARTIFACT
+    0xAD: ("ADVENTURE_ARTIFACTS", "random_artifact"), # OBJ_RNDARTIFACT
+    0xF4: ("ADVENTURE_ARTIFACTS", "random_artifact_treasure"), # OBJ_RNDARTIFACT1
+    0xF5: ("ADVENTURE_ARTIFACTS", "random_artifact_minor"),  # OBJ_RNDARTIFACT2
+    0xF6: ("ADVENTURE_ARTIFACTS", "random_artifact_major"),  # OBJ_RNDARTIFACT3
+    # Monsters
+    0x98: ("MONSTERS", "monster"),           # OBJ_MONSTER
+    0xAF: ("MONSTERS", "random_monster"),    # OBJ_RNDMONSTER
+    0xB3: ("MONSTERS", "random_monster_weak"),   # OBJ_RNDMONSTER1
+    0xB4: ("MONSTERS", "random_monster_medium"), # OBJ_RNDMONSTER2
+    0xB5: ("MONSTERS", "random_monster_strong"), # OBJ_RNDMONSTER3
+    0xB6: ("MONSTERS", "random_monster_very_strong"), # OBJ_RNDMONSTER4
+    # Dwellings
+    0x0D: ("ADVENTURE_DWELLINGS", "archer_house"),   # OBJN_ARCHERHOUSE
+    0x8D: ("ADVENTURE_DWELLINGS", "archer_house"),   # OBJ_ARCHERHOUSE (action)
+    0x0F: ("ADVENTURE_DWELLINGS", "dwarf_cottage"),  # OBJN_DWARFCOTT
+    0x8F: ("ADVENTURE_DWELLINGS", "dwarf_cottage"),  # OBJ_DWARFCOTT (action)
+    0x10: ("ADVENTURE_DWELLINGS", "peasant_hut"),    # OBJN_PEASANTHUT
+    0x90: ("ADVENTURE_DWELLINGS", "peasant_hut"),    # OBJ_PEASANTHUT (action)
+    0x14: ("ADVENTURE_DWELLINGS", "dragon_city"),    # OBJN_DRAGONCITY
+    0x94: ("ADVENTURE_DWELLINGS", "dragon_city"),    # OBJ_DRAGONCITY (action)
+    0x3B: ("ADVENTURE_DWELLINGS", "tree_house"),     # OBJN_TREEHOUSE
+    0xBB: ("ADVENTURE_DWELLINGS", "tree_house"),     # OBJ_TREEHOUSE (action)
+    0x3C: ("ADVENTURE_DWELLINGS", "tree_city"),      # OBJN_TREECITY
+    0xBC: ("ADVENTURE_DWELLINGS", "tree_city"),      # OBJ_TREECITY (action)
+    0x3E: ("ADVENTURE_DWELLINGS", "fort"),           # OBJN_FORT
+    0xBE: ("ADVENTURE_DWELLINGS", "fort"),           # OBJ_FORT (action)
+    0x3D: ("ADVENTURE_DWELLINGS", "ruins"),          # OBJN_RUINS
+    0xBD: ("ADVENTURE_DWELLINGS", "ruins"),          # OBJ_RUINS (action)
+    0x3A: ("ADVENTURE_DWELLINGS", "watch_tower"),    # OBJN_WATCHTOWER
+    0xBA: ("ADVENTURE_DWELLINGS", "watch_tower"),    # OBJ_WATCHTOWER (action)
+    0x47: ("ADVENTURE_DWELLINGS", "hill_fort"),      # OBJN_HILLFORT
+    0xC7: ("ADVENTURE_DWELLINGS", "hill_fort"),      # OBJ_HILLFORT (action)
+    0x48: ("ADVENTURE_DWELLINGS", "halfling_hole"),  # OBJN_HALFLINGHOLE
+    0xC8: ("ADVENTURE_DWELLINGS", "halfling_hole"),  # OBJ_HALFLINGHOLE (action)
+    0x49: ("ADVENTURE_DWELLINGS", "mercenary_camp"), # OBJN_MERCENARYCAMP
+    0xC9: ("ADVENTURE_DWELLINGS", "mercenary_camp"), # OBJ_MERCENARYCAMP (action)
+    0x4C: ("ADVENTURE_DWELLINGS", "pyramid"),        # OBJN_PYRAMID
+    0xCC: ("ADVENTURE_DWELLINGS", "pyramid"),        # OBJ_PYRAMID (action)
+    0x4D: ("ADVENTURE_DWELLINGS", "city_of_dead"),   # OBJN_CITYDEAD
+    0xCD: ("ADVENTURE_DWELLINGS", "city_of_dead"),   # OBJ_CITYDEAD (action)
+    0x4E: ("ADVENTURE_DWELLINGS", "excavation"),     # OBJN_EXCAVATION
+    0xCE: ("ADVENTURE_DWELLINGS", "excavation"),     # OBJ_EXCAVATION (action)
+    0x05: ("ADVENTURE_DWELLINGS", "daemon_cave"),    # OBJN_DAEMONCAVE
+    0x85: ("ADVENTURE_DWELLINGS", "daemon_cave"),    # OBJ_DAEMONCAVE (action)
+    0x0C: ("ADVENTURE_DWELLINGS", "graveyard"),      # OBJN_GRAVEYARD
+    0x8C: ("ADVENTURE_DWELLINGS", "graveyard"),      # OBJ_GRAVEYARD (action)
+    0x57: ("ADVENTURE_DWELLINGS", "cave"),           # OBJN_CAVE
+    0xD7: ("ADVENTURE_DWELLINGS", "cave"),           # OBJ_CAVE (action)
+    0x22: ("ADVENTURE_DWELLINGS", "desert_tent"),    # OBJN_DESERTTENT
+    0xA2: ("ADVENTURE_DWELLINGS", "desert_tent"),    # OBJ_DESERTTENT (action)
+    0x45: ("ADVENTURE_DWELLINGS", "witch_doctors_hut"), # OBJN_DOCTORHUT
+    0xC5: ("ADVENTURE_DWELLINGS", "witch_doctors_hut"), # OBJ_DOCTORHUT (action)
+    0x55: ("ADVENTURE_DWELLINGS", "witchs_hut"),     # OBJN_WITCHSHUT
+    0xD5: ("ADVENTURE_DWELLINGS", "witchs_hut"),     # OBJ_WITCHSHUT (action)
+    0x56: ("ADVENTURE_DWELLINGS", "xanadu"),         # OBJN_XANADU
+    0xD6: ("ADVENTURE_DWELLINGS", "xanadu"),         # OBJ_XANADU (action)
+    # Power-ups and miscellaneous adventure objects
+    0x07: ("ADVENTURE_POWER_UPS", "faerie_ring"),    # OBJN_FAERIERING
+    0x87: ("ADVENTURE_POWER_UPS", "faerie_ring"),    # OBJ_FAERIERING (action)
+    0x0A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJN_GAZEBO
+    0x8A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJ_GAZEBO (action)
+    0x19: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJN_OBELISK
+    0x99: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJ_OBELISK (action)
+    0x52: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJN_ARTESIANSPRING
+    0xD2: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJ_ARTESIANSPRING (action)
+    0x5E: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJN_MAGICWELL
+    0xDE: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJ_MAGICWELL (action)
+    0xDF: ("ADVENTURE_POWER_UPS", "magic_garden"),   # OBJ_MAGICGARDEN
+    0x44: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJN_TREEKNOWLEDGE
+    0xC4: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJ_TREEKNOWLEDGE (action)
+    0x46: ("ADVENTURE_POWER_UPS", "temple"),         # OBJN_TEMPLE
+    0xC6: ("ADVENTURE_POWER_UPS", "temple"),         # OBJ_TEMPLE (action)
+    0x74: ("ADVENTURE_POWER_UPS", "mermaid"),        # OBJN_MERMAID
+    0xEC: ("ADVENTURE_POWER_UPS", "mermaid"),        # OBJ_MERMAID (action)
+    0x75: ("ADVENTURE_POWER_UPS", "sirens"),         # OBJN_SIRENS
+    0xED: ("ADVENTURE_POWER_UPS", "sirens"),         # OBJ_SIRENS (action)
+    0x76: ("ADVENTURE_POWER_UPS", "hut_of_magi"),    # OBJN_HUTMAGI
+    0xEE: ("ADVENTURE_POWER_UPS", "hut_of_magi"),    # OBJ_HUTMAGI (action)
+    0x77: ("ADVENTURE_POWER_UPS", "eye_of_magi"),    # OBJN_EYEMAGI
+    0xEF: ("ADVENTURE_POWER_UPS", "eye_of_magi"),    # OBJ_EYEMAGI (action)
+    0x1A: ("ADVENTURE_POWER_UPS", "oasis"),          # OBJN_OASIS
+    0x9A: ("ADVENTURE_POWER_UPS", "oasis"),          # OBJ_OASIS (action)
+    0x54: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJN_WATERINGHOLE
+    0xD4: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJ_WATERINGHOLE (action)
+    0x89: ("ADVENTURE_POWER_UPS", "fountain"),       # OBJ_FOUNTAIN
+    0x88: ("ADVENTURE_POWER_UPS", "campfire"),       # OBJ_CAMPFIRE
+    0x84: ("ADVENTURE_POWER_UPS", "skeleton"),       # OBJ_SKELETON
+    0x8B: ("ADVENTURE_POWER_UPS", "genie_lamp"),     # OBJ_ANCIENTLAMP
+    0x9F: ("ADVENTURE_POWER_UPS", "shrine_first_circle"),  # OBJ_SHRINE1
+    0xCA: ("ADVENTURE_POWER_UPS", "shrine_second_circle"), # OBJ_SHRINE2
+    0xCB: ("ADVENTURE_POWER_UPS", "shrine_third_circle"),  # OBJ_SHRINE3
+    0xFC: ("ADVENTURE_POWER_UPS", "fire_altar"),     # OBJ_FIREALTAR
+    0xFD: ("ADVENTURE_POWER_UPS", "air_altar"),      # OBJ_AIRALTAR
+    0xFE: ("ADVENTURE_POWER_UPS", "earth_altar"),    # OBJ_EARTHALTAR
+    0xFF: ("ADVENTURE_POWER_UPS", "water_altar"),    # OBJ_WATERALTAR
+    # Adventure miscellaneous (signs, events, sphinxes, etc.)
+    0x82: ("ADVENTURE_MISCELLANEOUS", "sign"),       # OBJ_SIGN
+    0xDD: ("ADVENTURE_MISCELLANEOUS", "bottle"),     # OBJ_BOTTLE
+    0x93: ("ADVENTURE_MISCELLANEOUS", "event"),      # OBJ_EVENT
+    0xCF: ("ADVENTURE_MISCELLANEOUS", "sphinx"),     # OBJ_SPHINX
+    0x1E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJN_ORACLE
+    0x9E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJ_ORACLE (action)
+    0x20: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJN_SHIPWRECK
+    0xA0: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJ_SHIPWRECK (action)
+    0x5B: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJN_DERELICTSHIP
+    0xDB: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJ_DERELICTSHIP (action)
+    0xDC: ("ADVENTURE_MISCELLANEOUS", "shipwreck_survivor"), # OBJ_SHIPWRECKSURVIROR
+    0x59: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJN_MAGELLANMAPS
+    0xD9: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJ_MAGELLANMAPS (action)
+    0x25: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJN_WAGONCAMP
+    0xA5: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJ_WAGONCAMP (action)
+    0xD0: ("ADVENTURE_MISCELLANEOUS", "wagon"),      # OBJ_WAGON
+    0x28: ("ADVENTURE_MISCELLANEOUS", "windmill"),   # OBJN_WINDMILL
+    0xA8: ("ADVENTURE_MISCELLANEOUS", "windmill"),   # OBJ_WINDMILL (action)
+    0x16: ("ADVENTURE_MISCELLANEOUS", "water_wheel"), # OBJN_WATERWHEEL
+    0x96: ("ADVENTURE_MISCELLANEOUS", "water_wheel"), # OBJ_WATERWHEEL (action)
+    0x3F: ("ADVENTURE_MISCELLANEOUS", "trading_post"), # OBJN_TRADINGPOST
+    0xBF: ("ADVENTURE_MISCELLANEOUS", "trading_post"), # OBJ_TRADINGPOST (action)
+    0x60: ("ADVENTURE_MISCELLANEOUS", "observation_tower"), # OBJN_OBSERVATIONTOWER
+    0xE0: ("ADVENTURE_MISCELLANEOUS", "observation_tower"), # OBJ_OBSERVATIONTOWER (action)
+    0x61: ("ADVENTURE_MISCELLANEOUS", "freemans_foundry"), # OBJN_FREEMANFOUNDRY
+    0xE1: ("ADVENTURE_MISCELLANEOUS", "freemans_foundry"), # OBJ_FREEMANFOUNDRY (action)
+    0x78: ("ADVENTURE_MISCELLANEOUS", "traveller_tent"), # OBJN_TRAVELLERTENT
+    0xF8: ("ADVENTURE_MISCELLANEOUS", "traveller_tent"), # OBJ_TRAVELLERTENT (action)
+    0x53: ("ADVENTURE_MISCELLANEOUS", "troll_bridge"), # OBJN_TROLLBRIDGE
+    0xD3: ("ADVENTURE_MISCELLANEOUS", "troll_bridge"), # OBJ_TROLLBRIDGE (action)
+    0x24: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJN_STONELIGHTS
+    0xA4: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJ_STONELIGHTS (action)
+    0xC2: ("ADVENTURE_MISCELLANEOUS", "standing_stones"), # OBJ_STANDINGSTONES
+    0xC3: ("ADVENTURE_MISCELLANEOUS", "idol"),       # OBJ_IDOL
+    0x72: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJN_ARENA
+    0xF2: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJ_ARENA (action)
+    0x73: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJN_BARROWMOUNDS
+    0xF3: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJ_BARROWMOUNDS (action)
+    0xF7: ("ADVENTURE_MISCELLANEOUS", "barrier"),    # OBJ_BARRIER
+    0xA7: ("ADVENTURE_MISCELLANEOUS", "whirlpool"),  # OBJ_WHIRLPOOL
+    # Water objects
+    0xAB: ("ADVENTURE_WATER", "boat"),        # OBJ_BOAT
+    0x83: ("ADVENTURE_WATER", "buoy"),        # OBJ_BUOY
+    0xE9: ("ADVENTURE_WATER", "reefs"),       # OBJ_REEFS
+    # Roads and streams (detected from ICN type)
+    # Landscape objects
+    0x63: ("LANDSCAPE_TREES", "trees"),       # OBJ_TREES
+    0x64: ("LANDSCAPE_MOUNTAINS", "mountains"), # OBJ_MOUNTS
+    0x65: ("LANDSCAPE_MOUNTAINS", "volcano"), # OBJ_VOLCANO
+    0x66: ("LANDSCAPE_MISCELLANEOUS", "flowers"), # OBJ_FLOWERS
+    0x67: ("LANDSCAPE_ROCKS", "rock"),        # OBJ_STONES
+    0x68: ("LANDSCAPE_WATER", "water_lake"),  # OBJ_WATERLAKE
+    0x69: ("LANDSCAPE_MISCELLANEOUS", "mandrake"), # OBJ_MANDRAKE
+    0x6A: ("LANDSCAPE_TREES", "dead_tree"),   # OBJ_DEADTREE
+    0x6B: ("LANDSCAPE_TREES", "stump"),       # OBJ_STUMP
+    0x6C: ("LANDSCAPE_MISCELLANEOUS", "crater"), # OBJ_CRATER
+    0x6D: ("LANDSCAPE_MISCELLANEOUS", "cactus"), # OBJ_CACTUS
+    0x6E: ("LANDSCAPE_MISCELLANEOUS", "mound"),  # OBJ_MOUND
+    0x6F: ("LANDSCAPE_MISCELLANEOUS", "dune"),   # OBJ_DUNE
+    0x70: ("LANDSCAPE_WATER", "lava_pool"),   # OBJ_LAVAPOOL
+    0x71: ("LANDSCAPE_MISCELLANEOUS", "shrub"),  # OBJ_SHRUB
+    0x38: ("LANDSCAPE_MISCELLANEOUS", "shrub2"), # OBJ_SHRUB2
+    0x51: ("LANDSCAPE_MISCELLANEOUS", "tar_pit"), # OBJ_TARPIT
+    0x1C: ("LANDSCAPE_MISCELLANEOUS", "coast"),  # OBJ_COAST
+}
+
+# MP2 terrain image index ranges -> unified terrain name.
+# Same ranges as FH2M (both derive from the original Heroes II GROUND32.TIL).
+MP2_TERRAIN_INDEX_RANGES = FH2M_TERRAIN_INDEX_RANGES
+
+
+def _mp2_terrain_name(terrain_index):
+    """Convert an MP2 terrain image index to a unified terrain name."""
+    return _fh2m_terrain_name(terrain_index)
+
+
+def _mp2_object_group(obj_type):
+    """Get the unified object group for an MP2 object type."""
+    result = MP2_TO_FH2M_OBJECT_GROUPS.get(obj_type)
+    if result:
+        return result[0]
+    return None
+
+
+def convert_mp2_to_unified(map_data):
+    """
+    Convert the JSON produced by parse_mp2 into the unified format.
+
+    Args:
+        map_data: Dictionary as returned by parse_mp2.
+
+    Returns:
+        OrderedDict: The map in the unified format.
+    """
+    unified = OrderedDict()
+
+    unified["sourceGame"] = "mp2"
+    unified["sourceVersion"] = "1.0"
+    unified["name"] = map_data.get("name", "")
+    unified["description"] = map_data.get("description", "")
+    unified["creatorNotes"] = ""
+    unified["difficulty"] = map_data.get("difficulty", "Normal")
+
+    width = map_data.get("width", 0)
+    height = map_data.get("height", width)
+    unified["mapSize"] = OrderedDict([("width", width), ("height", height)])
+    unified["hasUnderground"] = False
+    unified["mainLanguage"] = 0
+
+    # Players: derived from castle positions
+    # MP2 stores castle positions with color/race info
+    castle_positions = map_data.get("castlePositions", [])
+    available_colors = set()
+    human_colors = set()
+    computer_colors = set()
+    player_races = {}
+    player_main_towns = {}
+
+    for castle in castle_positions:
+        race = castle.get("race", "Random")
+        cx = castle.get("x", 0)
+        cy = castle.get("y", 0)
+        is_castle = castle.get("isCastle", False)
+
+        # In MP2, castle position IDs encode race but not color.
+        # Color comes from the castle data block.
+        # For now, mark all 6 colors as potentially available
+        # (will be refined when castle data blocks are parsed)
+
+    # Find castle data blocks to determine player colors
+    data_blocks = map_data.get("dataBlocks", [])
+    castle_metadata = OrderedDict()
+    hero_metadata = OrderedDict()
+    sign_metadata = OrderedDict()
+    sphinx_metadata = OrderedDict()
+    event_metadata = OrderedDict()
+
+    for block in data_blocks:
+        block_type = block.get("blockType")
+        parsed = block.get("parsed")
+        if not parsed:
+            continue
+
+        tile_index = block.get("tileIndex")
+        if tile_index is None:
+            continue
+
+        tile = map_data["tiles"][tile_index]
+        x = tile["x"]
+        y = tile["y"]
+        obj_id = tile.get("level1ObjectUID", tile_index)
+
+        if block_type in ("castle", "random_town", "random_castle"):
+            color_id = parsed.get("color", 0xFF)
+            if color_id < len(FH2M_PLAYER_COLORS):
+                color = FH2M_PLAYER_COLORS[color_id]
+                available_colors.add(color)
+                player_races[color] = parsed.get("race", "Random")
+                player_main_towns[color] = {"x": x, "y": y, "z": 0}
+            castle_metadata[str(obj_id)] = OrderedDict([
+                ("customName", parsed.get("castleName", "")),
+                ("color", parsed.get("colorName", "Unknown")),
+                ("race", parsed.get("race", "Random")),
+                ("isCastle", parsed.get("isCastle", False)),
+                ("buildings", parsed.get("buildings", 0)),
+                ("dwellings", parsed.get("dwellings", 0)),
+                ("customBuildings", parsed.get("customBuilding", False)),
+                ("defenderMonsterType", parsed.get("monsterTypes", [])),
+                ("defenderMonsterCount", parsed.get("monsterCounts", [])),
+                ("captain", parsed.get("captain", False)),
+                ("x", x),
+                ("y", y),
+            ])
+
+        elif block_type in ("heroes", "jail"):
+            hero_metadata[str(obj_id)] = OrderedDict([
+                ("customName", parsed.get("name", "")),
+                ("customPortrait", parsed.get("portrait", 0)),
+                ("armyMonsterType", parsed.get("monsterTypes", [])),
+                ("armyMonsterCount", parsed.get("monsterCounts", [])),
+                ("experience", parsed.get("experience", 0)),
+                ("secondarySkill", parsed.get("skills", [])),
+                ("secondarySkillLevel", parsed.get("skillLevels", [])),
+                ("patrol", parsed.get("patrol", False)),
+                ("patrolRadius", parsed.get("patrolRadius", 0)),
+                ("x", x),
+                ("y", y),
+            ])
+
+        elif block_type in ("sign", "bottle"):
+            sign_metadata[str(obj_id)] = OrderedDict([
+                ("message", parsed.get("message", "")),
+            ])
+
+        elif block_type == "sphinx":
+            sphinx_metadata[str(obj_id)] = OrderedDict([
+                ("riddle", parsed.get("riddle", "")),
+                ("answers", parsed.get("answers", [])),
+                ("resources", parsed.get("resources", {})),
+                ("artifact", parsed.get("artifact", 0xFFFF)),
+            ])
+
+        elif block_type == "event":
+            event_metadata[str(obj_id)] = OrderedDict([
+                ("message", parsed.get("message", "")),
+                ("resources", parsed.get("resources", {})),
+                ("artifact", parsed.get("artifact", 0xFFFF)),
+                ("allowComputer", parsed.get("allowComputer", False)),
+                ("cancelAfterFirstVisit", parsed.get("cancelAfterFirstVisit", False)),
+                ("blue", parsed.get("blue", False)),
+                ("green", parsed.get("green", False)),
+                ("red", parsed.get("red", False)),
+                ("yellow", parsed.get("yellow", False)),
+                ("orange", parsed.get("orange", False)),
+                ("purple", parsed.get("purple", False)),
+            ])
+
+    # If no castle data blocks were found, use castle positions
+    if not available_colors and castle_positions:
+        # Default: assume standard 6-player setup
+        for color in FH2M_PLAYER_COLORS:
+            available_colors.add(color)
+
+    unified["players"] = OrderedDict([
+        ("availableColors", sorted(available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+        ("humanColors", sorted(human_colors or available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+        ("computerColors", sorted(computer_colors or available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+    ])
+
+    # Player details
+    player_details = []
+    for color in FH2M_PLAYER_COLORS:
+        detail = OrderedDict()
+        detail["color"] = color
+        detail["available"] = color in available_colors
+        race = player_races.get(color, "Random")
+        detail["race"] = FH2M_RACES.get(race)
+        detail["sourceRace"] = race
+        if color in player_main_towns:
+            detail["mainTown"] = OrderedDict([
+                ("generateHero", True),
+                ("x", player_main_towns[color]["x"]),
+                ("y", player_main_towns[color]["y"]),
+                ("z", 0),
+            ])
+        player_details.append(detail)
+    unified["playerDetails"] = player_details
+    unified["hasHero"] = bool(hero_metadata)
+
+    # Teams (MP2 doesn't have explicit alliance data in the same way)
+    unified["teams"] = []
+
+    # Victory/loss conditions (MP2 uses fixed defaults)
+    unified["victoryCondition"] = OrderedDict([
+        ("type", "defeatEveryone"),
+        ("allowNormalVictory", True),
+        ("appliesToAI", True),
+        ("metadata", []),
+    ])
+    unified["lossCondition"] = OrderedDict([
+        ("type", "loseEverything"),
+        ("metadata", []),
+    ])
+
+    # Rumors
+    rumors = []
+    for rumor in map_data.get("rumors", []):
+        rumors.append(OrderedDict([
+            ("name", None),
+            ("text", rumor.get("text", "")),
+        ]))
+    unified["rumors"] = rumors
+
+    # Daily events
+    daily_events = []
+    for event in map_data.get("dailyEvents", []):
+        colors = []
+        for i, color in enumerate(FH2M_PLAYER_COLORS):
+            if event.get(color.lower(), False):
+                colors.append(color)
+        daily_events.append(OrderedDict([
+            ("name", None),
+            ("message", event.get("message", "")),
+            ("humanColors", colors),
+            ("computerColors", colors if event.get("allowComputer") else []),
+            ("firstOccurrenceDay", event.get("firstOccurrenceDay", 1)),
+            ("repeatPeriodInDays", event.get("repeatPeriodDays", 0)),
+            ("resources", event.get("resources", {})),
+        ]))
+    unified["dailyEvents"] = daily_events
+
+    # Terrain grid
+    grid = []
+    tiles = map_data.get("tiles", [])
+    for tile in tiles:
+        cell = OrderedDict([
+            ("x", tile["x"]),
+            ("y", tile["y"]),
+            ("z", 0),
+            ("terrain", _mp2_terrain_name(tile.get("terrainImageIndex", 0))),
+            ("sourceTerrain", "terrain:{}".format(tile.get("terrainImageIndex", 0))),
+            ("flags", tile.get("terrainFlags", 0)),
+        ])
+        grid.append(cell)
+    unified["terrain"] = OrderedDict([
+        ("levels", [OrderedDict([("grid", grid)])]),
+    ])
+
+    # Objects
+    unified["objects"] = _mp2_objects_to_unified(map_data, castle_metadata,
+                                                  hero_metadata, sign_metadata,
+                                                  sphinx_metadata, event_metadata)
+
+    return unified
+
+
+def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
+                            sign_metadata, sphinx_metadata, event_metadata):
+    """
+    Convert MP2 tiles and data blocks into the unified objects section.
+    """
+    tiles = OrderedDict()
+    width = map_data.get("width", 0)
+
+    for tile in map_data.get("tiles", []):
+        x = tile["x"]
+        y = tile["y"]
+        tile_key = "{}_{}_0".format(x, y)
+        objects = []
+
+        obj_type = tile.get("mapObjectType", 0)
+        if obj_type == 0:
+            continue
+
+        group = _mp2_object_group(obj_type)
+        if group is None:
+            # Unknown object type - store as miscellaneous
+            group = "ADVENTURE_MISCELLANEOUS"
+
+        obj_id = tile.get("level1ObjectUID", 0)
+        if obj_id == 0:
+            obj_id = tile.get("level2ObjectUID", 0)
+        if obj_id == 0:
+            obj_id = tile.get("index", 0)
+
+        # Determine the index within the group
+        obj_index = tile.get("bottomIcnImageIndex", 0)
+        if obj_index == 0xFF:
+            obj_index = tile.get("topIcnImageIndex", 0)
+
+        objects.append(OrderedDict([
+            ("id", obj_id),
+            ("group", group),
+            ("index", obj_index),
+            ("mp2ObjectType", obj_type),
+            ("mp2ObjectTypeName", tile.get("mapObjectTypeName", "")),
+        ]))
+
+        # Also add top-level object if present and different
+        obj_type2 = tile.get("objectName2", 0)
+        if obj_type2 and obj_type2 != obj_type:
+            group2 = _mp2_object_group(obj_type2)
+            if group2:
+                obj_id2 = tile.get("level2ObjectUID", 0)
+                if obj_id2 == 0:
+                    obj_id2 = obj_id
+                obj_index2 = tile.get("topIcnImageIndex", 0)
+                objects.append(OrderedDict([
+                    ("id", obj_id2),
+                    ("group", group2),
+                    ("index", obj_index2),
+                    ("mp2ObjectType", obj_type2),
+                    ("mp2ObjectTypeName", ""),
+                ]))
+
+        if objects:
+            tiles[tile_key] = objects
+
+    result = OrderedDict([("tiles", tiles)])
+
+    # Add metadata maps
+    if castle_metadata:
+        result["castleMetadata"] = castle_metadata
+    if hero_metadata:
+        result["heroMetadata"] = hero_metadata
+    if sign_metadata:
+        result["signMetadata"] = sign_metadata
+    if sphinx_metadata:
+        result["sphinxMetadata"] = sphinx_metadata
+    if event_metadata:
+        result["adventureMapEventMetadata"] = event_metadata
+
+    return result
+
+
 # Olden Era (hommoe) player colors: a spawn's colorId indexes this list
 # when >= 0; every sample carries colorId=-1, in which case the spawn
 # order is used instead.
@@ -3591,6 +4116,8 @@ def convert_to_unified(map_data, source_game):
     """
     if source_game == "fh2m":
         return convert_fh2m_to_unified(map_data)
+    if source_game == "mp2":
+        return convert_mp2_to_unified(map_data)
     if source_game == "hommoe":
         return convert_hommoe_to_unified(map_data)
     return convert_h3m_to_unified(map_data)

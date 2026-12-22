@@ -13,14 +13,19 @@ permettre à terme de convertir n'importe quel format vers n'importe quel autre
 ## Entrées
 
 `main.py` scanne le dossier `input/` et traite tout fichier dont l'extension
-est `.h3m`, `.fh2m`, `.mp2` ou `.map` (par ordre alphabétique). Trois formats binaires
-sont supportés :
+est `.h3m`, `.fh2m`, `.mp2`, `.mx2` ou `.map` (par ordre alphabétique). Quatre formats
+binaires sont supportés :
 
 - **H3M (Heroes III)** — fichier gzip ; les variantes d'en-tête RoE (`0x0E`),
   AB (`0x15`) et SoD (`0x1C`) sont reconnues. Parsing : `h3decoder.parse_h3m()`.
-- **FH2M / MP2 (fheroes2, Heroes II / Olden Era)** — magic `h2map\0`, versions
-  de format 2 à 13 ; entiers en big-endian ; paramètres de base en clair, puis
-  une unique section compressée zlib. Parsing : `h2decoder.parse_fh2m()`.
+- **FH2M (fheroes2)** — magic `h2map\0`, versions de format 2 à 13 ; entiers
+  en big-endian ; paramètres de base en clair, puis une unique section
+  compressée zlib. Parsing : `h2decoder.parse_fh2m()`.
+- **MP2 / MX2 (Heroes II original)** — magic `0x5C000000`, entiers en
+  little-endian, non compressé ; tailles fixes (36/72/108/144) ; modèle
+  tuile + addons. Parsing : `mp2decoder.parse_mp2()`. **Entrée uniquement** —
+  pas d'écriture MP2 ; la sortie se fait en `.fh2m`/`.h3m`/`.map`.
+  Spécification : `docs/specs/mp2_description.english.txt`.
 
 Cartes de référence embarquées dans `input/` : 1 carte `.h3m` (`all for one`),
 4 cartes H2 (`4_dimensions.fh2m`, `5Kings1Ring.fh2m`, `Full Backpack.fh2m`,
@@ -128,7 +133,8 @@ input/*.{h3m,fh2m,mp2}
 | Fichier | Rôle |
 |---|---|
 | `src/main.py` | CLI et orchestration du pipeline (input → outputjson → outputunified → output) |
-| `src/h2decoder.py` | lecture/écriture binaire `.fh2m` / `.mp2` (big-endian, zlib) |
+| `src/h2decoder.py` | lecture/écriture binaire `.fh2m` (big-endian, zlib) |
+| `src/mp2decoder.py` | lecture binaire `.mp2` / `.mx2` (little-endian, non compressé, Heroes II original) |
 | `src/h3decoder.py` | lecture/écriture binaire `.h3m` (gzip, RoE/AB/SoD) |
 | `src/hommoedecoder.py` | lecture/écriture binaire `.map` (Olden Era : gzip, blocs JSON préfixés par varint LEB128) |
 | `src/unified.py` | conversions vers/depuis le JSON unifié |

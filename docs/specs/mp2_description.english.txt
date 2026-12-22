@@ -1,0 +1,357 @@
+Description of the MP2 map format for the original Heroes of Might and Magic II
+   ╔╦╦╦════════════════════════════════════════════════════════════════════╦╦╦╗
+   ║║║║  MP2 / MX2 binary format (The Succession Wars / Price of Loyalty)  ║║║║
+   ║║║║  Derived from fheroes2 src/fheroes2/maps/mp2.h and world_loadmap.cpp║║║║
+   ╚╩╩╩════════════════════════════════════════════════════════════════════╩╩╩╝
+
+   The MP2 format is the ORIGINAL map format from Heroes of Might and
+   Magic II (1996). It is fundamentally different from the FH2M format
+   used by the fheroes2 editor.
+
+   Key differences from FH2M:
+   - LITTLE-ENDIAN (FH2M uses big-endian)
+   - NO compression (FH2M uses zlib on everything after the header)
+   - Different magic: 0x5C000000 (FH2M uses "h2map\0")
+   - Tile + addon layer model (FH2M uses object catalog groups)
+   - Fixed map sizes: 36/72/108/144 (FH2M allows arbitrary sizes)
+   - No version field (FH2M has versions 2-13)
+
+   All multi-byte integers are stored in LITTLE ENDIAN byte order.
+
+──────────────────────────────────────────────────────────────────────────────
+ FILE LAYOUT
+──────────────────────────────────────────────────────────────────────────────
+
+ Offset  Size  Description
+ ──────  ────  ──────────────────────────────────────────────────────────────
+ 0       4     Magic: 0x5C000000 (read as big-endian uint32)
+ 4       416   Map info block (name, description, difficulty, etc.)
+ 420     4     Width (LE uint32): 36=Small, 72=Medium, 108=Large, 144=XLarge
+ 424     4     Height (LE uint32): must equal width
+ 428     var   Tiles: width * height * 20 bytes (MP2TileInfo each)
+ var     4     Addon count (LE uint32)
+ var     var   Addons: addon_count * 15 bytes (MP2AddonInfo each)
+ var     216   Castle positions: 72 * 3 bytes (cx, cy, id)
+ var     432   Capture object positions: 144 * 3 bytes (cx, cy, id)
+ var     1     Obelisk count
+ var     var   Data blocks (castles, heroes, events, signs, sphinxes, etc.)
+ var     var   Daily events and rumors
+ EOF-4   4     Unique ID (LE uint32)
+
+──────────────────────────────────────────────────────────────────────────────
+ MP2TileInfo (20 bytes per tile)
+──────────────────────────────────────────────────────────────────────────────
+
+ Offset  Size  Description
+ ──────  ────  ──────────────────────────────────────────────────────────────
+ 0       2     terrainImageIndex (LE uint16) - terrain sprite index
+ 2       1     objectName1 - ground level object type (2 bits) + ICN set (6 bits)
+ 3       1     bottomIcnImageIndex - sprite index for ground object (0xFF=empty)
+ 4       1     quantity1 - layer type (2 bits) + quantity low bits (5 bits)
+ 5       1     quantity2 - quantity high bits (13 bits total with quantity1)
+ 6       1     objectName2 - top level object type (2 bits) + ICN set (6 bits)
+ 7       1     topIcnImageIndex - sprite index for top object (0xFF=empty)
+ 8       1     terrainFlags - terrain shape (2 bits) + beach flags
+ 9       1     mapObjectType - main object type (see object type enum below)
+ 10      2     nextAddonIndex (LE uint16) - next addon in chain (0=last)
+ 12      4     level1ObjectUID (LE uint32) - ground level object unique ID
+ 16      4     level2ObjectUID (LE uint32) - top level object unique ID
+
+──────────────────────────────────────────────────────────────────────────────
+ MP2AddonInfo (15 bytes per addon)
+──────────────────────────────────────────────────────────────────────────────
+
+ Offset  Size  Description
+ ──────  ────  ──────────────────────────────────────────────────────────────
+ 0       2     nextAddonIndex (LE uint16) - next addon in chain (0=last)
+ 2       1     objectNameN1 - level 1.N object type + ICN set
+ 3       1     bottomIcnImageIndex - sprite index (0xFF=empty)
+ 4       1     quantityN - metadata bitfield
+ 5       1     objectNameN2 - level 2.N object type + ICN set
+ 6       1     topIcnImageIndex - sprite index (0xFF=empty)
+ 7       4     level1ObjectUID (LE uint32)
+ 11      4     level2ObjectUID (LE uint32)
+
+──────────────────────────────────────────────────────────────────────────────
+ TERRAIN IMAGE INDEX RANGES
+──────────────────────────────────────────────────────────────────────────────
+
+ The terrainImageIndex uses the same ranges as FH2M (both derive from
+ the original GROUND32.TIL sprite set):
+
+ Range       Terrain
+ ─────       ───────
+ 0-29        Water
+ 30-91       Grass
+ 92-145      Snow
+ 146-207     Swamp
+ 208-261     Lava
+ 262-320     Desert
+ 321-360     Dirt
+ 361-414     Wasteland
+ 415-431     Beach
+ 432+        Rock (invalid in original)
+
+──────────────────────────────────────────────────────────────────────────────
+ CASTLE POSITION ENTRIES (72 * 3 bytes)
+──────────────────────────────────────────────────────────────────────────────
+
+ Each entry is 3 bytes: (cx, cy, id)
+ - cx, cy: tile coordinates (0xFF, 0xFF = empty slot)
+ - id: castle type byte:
+     0x00-0x06: town (tent) of race 0-6
+     0x80-0x86: castle of race 0-6
+   Race codes: 0=Knight, 1=Barbarian, 2=Sorceress, 3=Warlock,
+               4=Wizard, 5=Necromancer, 6=Random
+
+──────────────────────────────────────────────────────────────────────────────
+ CAPTURE OBJECT POSITION ENTRIES (144 * 3 bytes)
+──────────────────────────────────────────────────────────────────────────────
+
+ Each entry is 3 bytes: (cx, cy, id)
+ - cx, cy: tile coordinates (0xFF, 0xFF = empty slot)
+ - id: object type:
+     0x00: Sawmill (wood)
+     0x01: Alchemist Lab (mercury)
+     0x02-0x06: Mines (ore/sulfur/crystal/gems/gold)
+     0x64: Lighthouse
+     0x65: Dragon City
+     0x67: Abandoned Mine
+
+──────────────────────────────────────────────────────────────────────────────
+ DATA BLOCKS
+──────────────────────────────────────────────────────────────────────────────
+
+ After the capture object positions and obelisk count, variable-length
+data blocks follow. The block count is encoded as a sequence of byte
+pairs (lo, hi) where count = 256*hi + lo - 1, terminated by (0, 0).
+
+ Each block starts with a LE uint16 size, followed by the block data.
+ Blocks are matched to tiles via the quantity1/quantity2 fields:
+ orders = (quantity2 << 8) | quantity1; block_index + 1 == orders / 8.
+
+ Block types (by tile's mapObjectType):
+ ──────────────────────────────────────────────────────────────────────
+ mp2castle_t (70 bytes) - for OBJN_CASTLE (0x23), OBJ_CASTLE (0xA3),
+     OBJN_RNDTOWN (0x30), OBJ_RNDTOWN (0xB0), OBJN_RNDCASTLE (0x31),
+     OBJ_RNDCASTLE (0xB1):
+   0   1  color (0-5=Blue..Purple, 0xFF=neutral)
+   1   1  customBuilding flag
+   2   2  buildings bitfield (LE uint16)
+   4   2  dwellings bitfield (LE uint16)
+   6   1  magicTower level
+   7   1  customTroops flag
+   8   5  monster types (5 bytes, 0xFF=empty)
+   13  10 monster counts (5 x LE uint16)
+   23  1  captain flag
+   24  1  customCastleName flag
+   25  13 castle name (null-padded string)
+   38  1  race type (0-6)
+   39  1  isCastle flag
+   40  1  allowCastle flag
+   41  29 unknown/reserved
+
+ mp2heroes_t (76 bytes) - for OBJ_HEROES (0xB7), OBJ_JAIL (0xFB):
+   0   1  unknown
+   1   1  customTroops flag
+   2   5  monster types (5 bytes, 0xFF=empty)
+   7   10 monster counts (5 x LE uint16)
+   17  1  customPortrait flag
+   18  1  portrait id
+   19  3  artifact ids (3 bytes)
+   22  1  unknown2
+   23  4  experience (LE uint32)
+   27  1  customSkill flag
+   28  8  secondary skills (8 bytes, 0xFF=empty)
+   36  8  secondary skill levels (8 bytes)
+   44  1  unknown3
+   45  1  customName flag
+   46  13 hero name (null-padded string)
+   59  1  patrol flag
+   60  1  patrol radius
+   61  15 unknown4/reserved
+
+ mp2info_t (10+ bytes) - for OBJ_SIGN (0x82), OBJ_BOTTLE (0xDD):
+   0   1  id (0x01)
+   1   8  zero padding
+   9   var null-terminated message text
+
+ mp2eventcoord_t (50+ bytes) - for OBJ_EVENT (0x93):
+   0   1  id (0x01)
+   1   28 resources (7 x LE uint32): wood, mercury, ore, sulfur,
+         crystal, gems, gold
+   29  2  artifact (LE uint16, 0xFFFF=none)
+   31  1  allowComputer flag
+   32  1  cancelAfterFirstVisit flag
+   33  10 zero padding
+   43  6  player color flags (blue, green, red, yellow, orange, purple)
+   49  var null-terminated message text
+
+ mp2eventday_t (50+ bytes) - daily/timed events:
+   0   1  id (0x00)
+   1   28 resources (7 x LE uint32)
+   29  2  artifact (LE uint16, always 0xFFFF)
+   31  2  allowComputer (LE uint16)
+   33  2  firstOccurrenceDay (LE uint16)
+   35  2  repeatPeriodDays (LE uint16)
+   37  6  zero padding
+   43  6  player color flags
+   49  var null-terminated message text
+
+ mp2rumor_t (9+ bytes) - rumors:
+   0   1  id (0x00)
+   1   7  zero padding
+   8   var null-terminated rumor text
+
+ mp2riddle_t (138+ bytes) - for OBJ_SPHINX (0xCF):
+   0   1  id (0x00)
+   1   28 resources (7 x LE uint32)
+   29  2  artifact (LE uint16, 0xFFFF=none)
+   31  1  answer count (1-8)
+   32  104 answers (8 x 13-byte null-padded strings)
+   136 var null-terminated riddle text
+
+──────────────────────────────────────────────────────────────────────────────
+ MP2 OBJECT TYPES (mapObjectType byte)
+──────────────────────────────────────────────────────────────────────────────
+
+ The object type byte uses a flat enum where action objects are
+ non-action type + 0x80. Key types:
+
+ 0x00  OBJ_ZERO (no object)
+ 0x01  OBJN_ALCHEMYLAB / 0x81 OBJ_ALCHEMYLAB
+ 0x05  OBJN_DAEMONCAVE / 0x85 OBJ_DAEMONCAVE
+ 0x07  OBJN_FAERIERING / 0x87 OBJ_FAERIERING
+ 0x0A  OBJN_GAZEBO / 0x8A OBJ_GAZEBO
+ 0x0C  OBJN_GRAVEYARD / 0x8C OBJ_GRAVEYARD
+ 0x0D  OBJN_ARCHERHOUSE / 0x8D OBJ_ARCHERHOUSE
+ 0x0F  OBJN_DWARFCOTT / 0x8F OBJ_DWARFCOTT
+ 0x10  OBJN_PEASANTHUT / 0x90 OBJ_PEASANTHUT
+ 0x14  OBJN_DRAGONCITY / 0x94 OBJ_DRAGONCITY
+ 0x15  OBJN_LIGHTHOUSE / 0x95 OBJ_LIGHTHOUSE
+ 0x16  OBJN_WATERWHEEL / 0x96 OBJ_WATERWHEEL
+ 0x17  OBJN_MINES / 0x97 OBJ_MINES
+ 0x19  OBJN_OBELISK / 0x99 OBJ_OBELISK
+ 0x1A  OBJN_OASIS / 0x9A OBJ_OASIS
+ 0x1C  OBJ_COAST
+ 0x1D  OBJN_SAWMILL / 0x9D OBJ_SAWMILL
+ 0x1E  OBJN_ORACLE / 0x9E OBJ_ORACLE
+ 0x20  OBJN_SHIPWRECK / 0xA0 OBJ_SHIPWRECK
+ 0x22  OBJN_DESERTTENT / 0xA2 OBJ_DESERTTENT
+ 0x23  OBJN_CASTLE / 0xA3 OBJ_CASTLE
+ 0x25  OBJN_WAGONCAMP / 0xA5 OBJ_WAGONCAMP
+ 0x28  OBJN_WINDMILL / 0xA8 OBJ_WINDMILL
+ 0x30  OBJN_RNDTOWN / 0xB0 OBJ_RNDTOWN
+ 0x31  OBJN_RNDCASTLE / 0xB1 OBJ_RNDCASTLE
+ 0x3A  OBJN_WATCHTOWER / 0xBA OBJ_WATCHTOWER
+ 0x3B  OBJN_TREEHOUSE / 0xBB OBJ_TREEHOUSE
+ 0x3C  OBJN_TREECITY / 0xBC OBJ_TREECITY
+ 0x3D  OBJN_RUINS / 0xBD OBJ_RUINS
+ 0x3E  OBJN_FORT / 0xBE OBJ_FORT
+ 0x3F  OBJN_TRADINGPOST / 0xBF OBJ_TRADINGPOST
+ 0x40  OBJN_ABANDONEDMINE / 0xC0 OBJ_ABANDONEDMINE
+ 0x44  OBJN_TREEKNOWLEDGE / 0xC4 OBJ_TREEKNOWLEDGE
+ 0x45  OBJN_DOCTORHUT / 0xC5 OBJ_DOCTORHUT
+ 0x46  OBJN_TEMPLE / 0xC6 OBJ_TEMPLE
+ 0x47  OBJN_HILLFORT / 0xC7 OBJ_HILLFORT
+ 0x48  OBJN_HALFLINGHOLE / 0xC8 OBJ_HALFLINGHOLE
+ 0x49  OBJN_MERCENARYCAMP / 0xC9 OBJ_MERCENARYCAMP
+ 0x4C  OBJN_PYRAMID / 0xCC OBJ_PYRAMID
+ 0x4D  OBJN_CITYDEAD / 0xCD OBJ_CITYDEAD
+ 0x4E  OBJN_EXCAVATION / 0xCE OBJ_EXCAVATION
+ 0x4F  OBJN_SPHINX / 0xCF OBJ_SPHINX
+ 0x52  OBJN_ARTESIANSPRING / 0xD2 OBJ_ARTESIANSPRING
+ 0x53  OBJN_TROLLBRIDGE / 0xD3 OBJ_TROLLBRIDGE
+ 0x54  OBJN_WATERINGHOLE / 0xD4 OBJ_WATERINGHOLE
+ 0x55  OBJN_WITCHSHUT / 0xD5 OBJ_WITCHSHUT
+ 0x56  OBJN_XANADU / 0xD6 OBJ_XANADU
+ 0x57  OBJN_CAVE / 0xD7 OBJ_CAVE
+ 0x59  OBJN_MAGELLANMAPS / 0xD9 OBJ_MAGELLANMAPS
+ 0x5B  OBJN_DERELICTSHIP / 0xDB OBJ_DERELICTSHIP
+ 0x5E  OBJN_MAGICWELL / 0xDE OBJ_MAGICWELL
+ 0x60  OBJN_OBSERVATIONTOWER / 0xE0 OBJ_OBSERVATIONTOWER
+ 0x61  OBJN_FREEMANFOUNDRY / 0xE1 OBJ_FREEMANFOUNDRY
+ 0x63  OBJ_TREES
+ 0x64  OBJ_MOUNTS
+ 0x65  OBJ_VOLCANO
+ 0x66  OBJ_FLOWERS
+ 0x67  OBJ_STONES
+ 0x68  OBJ_WATERLAKE
+ 0x69  OBJ_MANDRAKE
+ 0x6A  OBJ_DEADTREE
+ 0x6B  OBJ_STUMP
+ 0x6C  OBJ_CRATER
+ 0x6D  OBJ_CACTUS
+ 0x6E  OBJ_MOUND
+ 0x6F  OBJ_DUNE
+ 0x70  OBJ_LAVAPOOL
+ 0x71  OBJ_SHRUB
+ 0x74  OBJN_MERMAID / 0xEC OBJ_MERMAID
+ 0x75  OBJN_SIRENS / 0xED OBJ_SIRENS
+ 0x76  OBJN_HUTMAGI / 0xEE OBJ_HUTMAGI
+ 0x77  OBJN_EYEMAGI / 0xEF OBJ_EYEMAGI
+ 0x78  OBJN_TRAVELLERTENT / 0xF8 OBJ_TRAVELLERTENT
+ 0x7B  OBJN_JAIL / 0xFB OBJ_JAIL
+ 0x82  OBJ_SIGN
+ 0x83  OBJ_BUOY
+ 0x84  OBJ_SKELETON
+ 0x86  OBJ_TREASURECHEST
+ 0x88  OBJ_CAMPFIRE
+ 0x89  OBJ_FOUNTAIN
+ 0x8B  OBJ_ANCIENTLAMP
+ 0x93  OBJ_EVENT
+ 0x98  OBJ_MONSTER
+ 0x9B  OBJ_RESOURCE
+ 0x9F  OBJ_SHRINE1
+ 0xA7  OBJ_WHIRLPOOL
+ 0xA9  OBJ_ARTIFACT
+ 0xAB  OBJ_BOAT
+ 0xAC  OBJ_RNDULTIMATEARTIFACT
+ 0xAD  OBJ_RNDARTIFACT
+ 0xAE  OBJ_RNDRESOURCE
+ 0xAF  OBJ_RNDMONSTER
+ 0xB3  OBJ_RNDMONSTER1 (weak)
+ 0xB4  OBJ_RNDMONSTER2 (medium)
+ 0xB5  OBJ_RNDMONSTER3 (strong)
+ 0xB6  OBJ_RNDMONSTER4 (very strong)
+ 0xB7  OBJ_HEROES
+ 0xC1  OBJ_THATCHEDHUT
+ 0xC2  OBJ_STANDINGSTONES
+ 0xC3  OBJ_IDOL
+ 0xCA  OBJ_SHRINE2
+ 0xCB  OBJ_SHRINE3
+ 0xD0  OBJ_WAGON
+ 0xD8  OBJ_LEANTO
+ 0xDA  OBJ_FLOTSAM
+ 0xDC  OBJ_SHIPWRECKSURVIROR
+ 0xDD  OBJ_BOTTLE
+ 0xDF  OBJ_MAGICGARDEN
+ 0xE9  OBJ_REEFS
+ 0xF4  OBJ_RNDARTIFACT1 (treasure)
+ 0xF5  OBJ_RNDARTIFACT2 (minor)
+ 0xF6  OBJ_RNDARTIFACT3 (major)
+ 0xF7  OBJ_BARRIER
+ 0xFC  OBJ_FIREALTAR
+ 0xFD  OBJ_AIRALTAR
+ 0xFE  OBJ_EARTHALTAR
+ 0xFF  OBJ_WATERALTAR
+
+ (Full enum with 256 entries in src/mp2decoder.py MP2_OBJECT_TYPES)
+
+──────────────────────────────────────────────────────────────────────────────
+ MP2 vs FH2M SUMMARY
+──────────────────────────────────────────────────────────────────────────────
+
+ Feature           MP2               FH2M
+ ───────           ───               ────
+ Byte order        Little-endian     Big-endian
+ Compression       None              zlib (after header)
+ Magic             0x5C000000        "h2map\0"
+ Map sizes         36/72/108/144     Arbitrary square
+ Version field     No                Yes (2-13)
+ Tile model        Tile + addons     Object catalog (group+index)
+ Object refs       ICN + sprite idx  Group + index + UID
+ Translations      No                Yes (v11+)
+ Creator notes     No                Yes (v9+)
+ Editor support    No (fheroes2)     Yes (native)
+ License           Proprietary       License-free

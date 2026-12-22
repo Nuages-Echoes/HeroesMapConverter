@@ -28,6 +28,7 @@ import zlib
 from h2decoder import parse_fh2m
 from h3decoder import parse_h3m
 from hommoedecoder import parse_hommoe
+from mp2decoder import parse_mp2
 
 
 def normalize_h3m(data):
@@ -129,11 +130,19 @@ def main():
             parse = parse_h3m
             normalize = normalize_h3m
             content_equal = content_equal_h3m
-        elif file_name.lower().endswith((".fh2m", ".mp2")):
+        elif file_name.lower().endswith(".fh2m"):
             kind = "fh2m"
             parse = parse_fh2m
             normalize = normalize_fh2m
             content_equal = content_equal_fh2m
+        elif file_name.lower().endswith((".mp2", ".mx2")):
+            # MP2 is input-only: verify the parse succeeds and the
+            # converted .fh2m output is valid (no byte-level round-trip
+            # since the formats are fundamentally different).
+            kind = "mp2"
+            parse = parse_mp2
+            normalize = normalize_fh2m
+            content_equal = None
         elif file_name.lower().endswith(".map"):
             kind = "hommoe"
             parse = parse_hommoe
@@ -144,6 +153,25 @@ def main():
 
         input_path = os.path.join(input_dir, file_name)
         base_name = os.path.splitext(file_name)[0]
+
+        if kind == "mp2":
+            # For MP2, just verify the input parses and the fh2m output exists
+            try:
+                parse(input_path)
+            except Exception as e:
+                failures.append(f"{file_name}: MP2 parse failed: {e}")
+                continue
+            output_path = os.path.join(output_dir, base_name + ".fh2m")
+            if not os.path.exists(output_path):
+                failures.append(f"{file_name}: missing .fh2m output file")
+                continue
+            try:
+                parse_fh2m(output_path)
+                print(f"{file_name} : MP2 parse OK, .fh2m output valid")
+            except Exception as e:
+                failures.append(f"{file_name}: .fh2m output invalid: {e}")
+            continue
+
         output_ext = {"h3m": ".h3m", "fh2m": ".fh2m", "hommoe": ".map"}[kind]
         output_path = os.path.join(output_dir, base_name + output_ext)
         if not os.path.exists(output_path):
