@@ -4634,6 +4634,14 @@ def unified_to_h3m(unified):
         player["Owned Towns"] = owned_towns
 
         main_town = detail.get("mainTown")
+        if main_town and unified.get("sourceGame") != "h3m":
+            # playerDetails.mainTown stores the town INSTANCE position
+            # for mp2/hommoe sources (same as the unified town tile).
+            # Castle X/Y must be the castle entrance: instance + (-2, 0).
+            # Without this shift the game cannot locate the starting
+            # town entrance and crashes at load (null pointer write).
+            main_town = dict(main_town)
+            main_town["x"] = int(main_town.get("x", 0)) - 2
         if not main_town and fallback_town_tile:
             parts = fallback_town_tile.split("_")
             fallback_x, fallback_y = int(parts[0]), int(parts[1])
