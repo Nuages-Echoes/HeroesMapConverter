@@ -28,6 +28,7 @@ import sys
 from h2decoder import parse_fh2m, write_fh2m
 from h3decoder import parse_h3m, write_h3m
 from hommoedecoder import parse_hommoe, write_hommoe
+from mp2decoder import parse_mp2
 import unified as U
 from unified import convert_to_unified, convert_from_unified
 
@@ -73,8 +74,14 @@ def main():
         lower = file_name.lower()
         if lower.endswith(".h3m"):
             game, parse, write = "h3m", parse_h3m, write_h3m
-        elif lower.endswith((".fh2m", ".mp2")):
+            back_game = "h3m"
+        elif lower.endswith(".fh2m"):
             game, parse, write = "fh2m", parse_fh2m, write_fh2m
+            back_game = "fh2m"
+        elif lower.endswith((".mp2", ".mx2")):
+            # MP2 is input-only: parse with mp2decoder, write back as fh2m
+            game, parse, write = "mp2", parse_mp2, write_fh2m
+            back_game = "fh2m"
         else:
             continue
         if only and not any(o in file_name for o in only):
@@ -98,11 +105,12 @@ def main():
             total_rdw[key] += 1
         u_oe = convert_to_unified(parse_hommoe(os.path.join(LOOP_DIR, base + ".map")),
                                   "hommoe")
-        back_ext = ".h3m" if game == "h3m" else ".fh2m"
-        write(convert_from_unified(u_oe, game),
+        back_ext = ".h3m" if back_game == "h3m" else ".fh2m"
+        back_parse = parse_h3m if back_game == "h3m" else parse_fh2m
+        write(convert_from_unified(u_oe, back_game),
               os.path.join(LOOP_DIR, base + back_ext))
-        u_back = convert_to_unified(parse(os.path.join(LOOP_DIR, base + back_ext)),
-                                    game)
+        u_back = convert_to_unified(back_parse(os.path.join(LOOP_DIR, base + back_ext)),
+                                    back_game)
 
         types_src, refs_src, var_src = inventories(u_src)
         types_back, refs_back, var_back = inventories(u_back)
