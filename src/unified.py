@@ -9387,14 +9387,21 @@ def _oe_hero_sid_to_h3m_type(hero_sid):
         num = int(num_str)
     except ValueError:
         return None
-    # OE faction -> H3 hero class block (first hero type of the block)
+    # OE faction -> H3 hero class block (first hero type of the block).
+    # The H3 hero classes follow the town type order: Castle 0-7,
+    # Rampart 8-15, Tower 16-23, Inferno 24-31, Necropolis 32-39,
+    # Dungeon 40-47, Stronghold 48-55, Fortress 56-63, Conflux 64-71.
+    # OE factions map through UNIFIED_TO_HOMMOE_FACTION_SID inverse:
+    # human->Knight(Castle), nature->Sorceress(Rampart),
+    # dungeon->Warlock(Dungeon), unfrozen->Wizard(Tower),
+    # undead->Necromancer(Necropolis), demons->Inferno(Inferno).
     faction_to_class = {
-        "human": 0,       # Knight class (types 0-7)
-        "nature": 16,     # Ranger class (types 16-23)
-        "dungeon": 32,    # Alchemist class (types 32-39)
-        "unfrozen": 40,   # Wizard class (types 40-47)
-        "undead": 64,     # Death Knight class (types 64-71)
-        "demons": 48,     # Demoniac class (types 48-55)
+        "human": 0,       # Knight (Castle)      types 0-7
+        "nature": 8,      # Sorceress (Rampart)  types 8-15
+        "dungeon": 40,    # Warlock (Dungeon)    types 40-47
+        "unfrozen": 16,   # Wizard (Tower)       types 16-23
+        "undead": 32,     # Necromancer (Necropolis) types 32-39
+        "demons": 24,     # Inferno (Inferno)    types 24-31
     }
     base = faction_to_class.get(faction)
     if base is None:
