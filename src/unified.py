@@ -1318,17 +1318,23 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
     entry as a separate object with its own footprint, so emitting one
     entry per tile fragment would create overlapping duplicates).
 
-    Three categories:
+    Four categories:
     1. Data-block objects (castles, heroes, signs, events, sphinxes,
        bottles, jails): the data block tile IS the anchor. Emit one
        object at that tile; skip all other tiles sharing the UID.
-    2. Landscape objects (trees, mountains, rocks, water): group tiles
+    2. Capturable objects (mines, sawmills, alchemist labs, lighthouses,
+       dragon cities, abandoned mines): the capture object positions
+       table gives the authoritative anchor for each. MP2 mine fragments
+       have DIFFERENT UIDs per tile, so UID grouping fails — use spatial
+       proximity to the capture anchor instead.
+    3. Landscape objects (trees, mountains, rocks, water): group tiles
        by UID, emit one object per group at the top-left tile.
-    3. Single-tile objects (resources, artifacts, monsters): emit one
+    4. Single-tile objects (resources, artifacts, monsters): emit one
        object per tile.
     """
     tiles = OrderedDict()
     width = map_data.get("width", 0)
+    height = map_data.get("height", width)
 
     def _emit(tile, obj_type, obj_id, obj_index=None):
         x = tile["x"]
@@ -1367,7 +1373,68 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             data_block_uids.add(uid)
             _emit(tile, obj_type, uid)
 
-    # --- Category 2: landscape objects (group by UID, one per group) ---
+    # --- Category 2: capturable objects (anchor = capture position) ---
+    # Mines, sawmills, alchemist labs, lighthouses, dragon cities and
+    # abandoned mines are listed in the capture object positions table.
+    # Their tile fragments have different UIDs per tile, so we use the
+    # capture position as the anchor and skip all capturable-type tiles
+    # within the object's footprint (spatial proximity).
+    CAPTURABLE_TYPES = {
+        0x17, 0x97,  # OBJN_MINES, OBJ_MINES
+        0x1D, 0x9D,  # OBJN_SAWMILL, OBJ_SAWMILL
+        0x01, 0x81,  # OBJN_ALCHEMYLAB, OBJ_ALCHEMYLAB
+        0x15, 0x95,  # OBJN_LIGHTHOUSE, OBJ_LIGHTHOUSE
+        0x14, 0x94,  # OBJN_DRAGONCITY, OBJ_DRAGONCITY
+        0x40, 0xC0,  # OBJN_ABANDONEDMINE, OBJ_ABANDONEDMINE
+    }
+
+    # Map capture position ID -> MP2 object type for the anchor tile
+    CAPTURE_ID_TO_OBJ_TYPE = {
+        0x00: 0x9D,  # Sawmill -> OBJ_SAWMILL
+        0x01: 0x81,  # AlchemistLab -> OBJ_ALCHEMYLAB
+        0x02: 0x97,  # Mines (ore) -> OBJ_MINES
+        0x03: 0x97,  # Mines (sulfur) -> OBJ_MINES
+        0x04: 0x97,  # Mines (crystal) -> OBJ_MINES
+        0x05: 0x97,  # Mines (gems) -> OBJ_MINES
+        0x06: 0x97,  # Mines (gold) -> OBJ_MINES
+        0x64: 0x95,  # Lighthouse -> OBJ_LIGHTHOUSE
+        0x65: 0x94,  # DragonCity -> OBJ_DRAGONCITY
+        0x67: 0xC0,  # AbandonedMine -> OBJ_ABANDONEDMINE
+    }
+
+    capturable_anchors = []  # (x, y, obj_type, uid)
+    capturable_covered_tiles = set()  # tile indices covered by capturable objects
+
+    for cp in map_data.get("captureObjectPositions", []):
+        cx, cy = cp["x"], cp["y"]
+        cp_id = cp["id"]
+        obj_type = CAPTURE_ID_TO_OBJ_TYPE.get(cp_id)
+        if obj_type is None:
+            continue
+        # Find the tile at the capture position
+        tile_idx = cy * width + cx
+        if tile_idx >= len(map_data["tiles"]):
+            continue
+        tile = map_data["tiles"][tile_idx]
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if not uid:
+            uid = tile_idx  # fallback to tile index
+        capturable_anchors.append((cx, cy, obj_type, uid, cp_id))
+        # Mark all capturable-type tiles within 2 tiles as covered
+        for ty in range(max(0, cy - 2), min(height, cy + 3)):
+            for tx in range(max(0, cx - 2), min(width, cx + 3)):
+                tidx = ty * width + tx
+                ttile = map_data["tiles"][tidx]
+                if ttile.get("mapObjectType", 0) in CAPTURABLE_TYPES:
+                    capturable_covered_tiles.add(tidx)
+
+    # Emit one object per capture anchor
+    for cx, cy, obj_type, uid, cp_id in capturable_anchors:
+        tile_idx = cy * width + cx
+        tile = map_data["tiles"][tile_idx]
+        _emit(tile, obj_type, uid)
+
+    # --- Category 3: landscape objects (group by UID, one per group) ---
     # Landscape object types: trees, mountains, rocks, water, miscellaneous
     LANDSCAPE_TYPES = {
         0x63,  # OBJ_TREES
@@ -1396,6 +1463,8 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         obj_type = tile.get("mapObjectType", 0)
         if obj_type not in LANDSCAPE_TYPES:
             continue
+        if tile.get("index") in capturable_covered_tiles:
+            continue  # part of a capturable object
         uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
         if not uid or uid in data_block_uids:
             continue
@@ -1419,8 +1488,9 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         if obj_type:
             _emit(anchor, obj_type, uid)
 
-    # --- Category 3: remaining single-tile objects ---
-    # Objects not covered by data blocks or landscape groups
+    # --- Category 4: remaining single-tile objects ---
+    # Objects not covered by data blocks, capturable objects or landscape
+    # groups
     covered_uids = set(data_block_uids) | set(landscape_groups.keys())
     for tile in map_data.get("tiles", []):
         obj_type = tile.get("mapObjectType", 0)
@@ -1428,6 +1498,10 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             continue
         if obj_type in LANDSCAPE_TYPES:
             continue  # already handled
+        if obj_type in CAPTURABLE_TYPES:
+            continue  # already handled via capture positions
+        if tile.get("index") in capturable_covered_tiles:
+            continue  # fragment of a capturable object
         uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
         if uid and uid in covered_uids:
             continue  # already emitted
@@ -7353,6 +7427,28 @@ def unified_to_hommoe(unified):
     # tile, so MONSTERS placements are de-duplicated by node below.
     used_squad_nodes = set()
 
+    # Footprint cells already occupied by placed objects. MP2 sources
+    # allow objects to coexist on the same tile (layered sprites, e.g. a
+    # mine carved into a mountain); OE footprints are exclusive, so we
+    # detect overlaps and resolve by priority (interactive > landscape).
+    # Only enabled for mp2 sources to avoid changing h3m/fh2m/hommoe
+    # round-trip behavior.
+    _mp2_overlap_filter = unified.get("sourceGame") == "mp2"
+    sid_group = {}  # sid -> unified group name, for post-process overlap priority
+    OBJECT_GROUP_PRIORITY = {
+        "KINGDOM_TOWNS": 0, "KINGDOM_HEROES": 0,
+        "ADVENTURE_MINES": 1,
+        "ADVENTURE_DWELLINGS": 2,
+        "ADVENTURE_POWER_UPS": 3, "ADVENTURE_MISCELLANEOUS": 3,
+        "ADVENTURE_TREASURES": 4, "ADVENTURE_ARTIFACTS": 4,
+        "ADVENTURE_WATER": 4,
+        "MONSTERS": 5,
+        "LANDSCAPE_TREES": 6, "LANDSCAPE_MOUNTAINS": 6,
+        "LANDSCAPE_ROCKS": 6, "LANDSCAPE_WATER": 6,
+        "LANDSCAPE_MISCELLANEOUS": 6, "LANDSCAPE_TOWN_BASEMENTS": 6,
+        "LANDSCAPE_FLAGS": 6,
+    }
+
     # Impassable source tiles (x, y, z): terrain that blocks land movement
     # (Water/Lava/Rock) plus every tile covered by another object's h3m
     # def passability mask. User decision: monsters sitting on an
@@ -7884,6 +7980,8 @@ def unified_to_hommoe(unified):
                         groups[_psid]["nodes"].append(_pnode)
                         groups[_psid]["rotations"].append(obj.get("rotation", 0))
                         groups[_psid]["levels"].append(obj.get("level", 0))
+                        if _mp2_overlap_filter:
+                            sid_group.setdefault(_psid, group)
                         _first = False
                     if obj.get("properties"):
                         for table, row in obj["properties"].items():
@@ -8219,9 +8317,103 @@ def unified_to_hommoe(unified):
             groups[sid]["nodes"].append(node)
             groups[sid]["rotations"].append(rotation)
             groups[sid]["levels"].append(level)
+            if _mp2_overlap_filter:
+                sid_group.setdefault(sid, group)
             if obj.get("properties"):
                 for table, row in obj["properties"].items():
                     prop_rows.setdefault(table, []).append(row)
+
+    # --- MP2 post-processing: resolve footprint overlaps by priority ---
+    # Objects are placed in tile order, not priority order, so overlaps
+    # are resolved after all placements: sort by priority (highest first),
+    # then greedily keep objects whose footprint cells don't conflict with
+    # already-kept higher-priority objects. Iterates the final groups
+    # structure plus squads_out so landscape pieces and monster squads
+    # (added via separate code paths) are included. Footprint cell math
+    # uses OE node space where z grows north and footprints grow south
+    # of the node: cell_x = node_x + lx - pivotX,
+    # cell_z = node_z - lz + pivotZ.
+    if _mp2_overlap_filter and (groups or squads_out):
+        obj_cells = []  # (priority, kind, sid, eid, node, cells)
+        for sid in order:
+            g = groups.get(sid)
+            if not g:
+                continue
+            group = sid_group.get(sid, "LANDSCAPE_MISCELLANEOUS")
+            prio = OBJECT_GROUP_PRIORITY.get(group, 6)
+            fp = _oe_sid_footprint(sid)
+            for eid, node in zip(g["ids"], g["nodes"]):
+                if node is None:
+                    continue
+                nx = node % width
+                nz = node // width
+                if fp:
+                    pvx = fp.get("pivotX", 0)
+                    pvz = fp.get("pivotZ", 0)
+                    cells = frozenset(
+                        (nx + c[0] - pvx, nz - c[1] + pvz)
+                        for c in fp.get("cells", [[0, 0]])
+                    )
+                else:
+                    cells = frozenset({(nx, nz)})
+                obj_cells.append((prio, "group", sid, eid, node, cells))
+        for sid, eid, node in squads_out:
+            if node is None:
+                continue
+            nx = node % width
+            nz = node // width
+            obj_cells.append((OBJECT_GROUP_PRIORITY.get("MONSTERS", 5),
+                              "squad", sid, eid, node,
+                              frozenset({(nx, nz)})))
+
+        # Sort by priority (highest first = lowest number); stable sort
+        # keeps placement order within the same priority
+        obj_cells.sort(key=lambda o: o[0])
+
+        # Greedily keep non-conflicting objects
+        kept_cells = set()
+        removed_eids = set()
+        for prio, kind, sid, eid, node, cells in obj_cells:
+            if cells & kept_cells:
+                removed_eids.add(eid)
+                HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                    ("sid", sid),
+                    ("id", eid),
+                    ("reason", "footprint overlap (post-process)"),
+                ]))
+                continue
+            kept_cells |= cells
+
+        if removed_eids:
+            # Rebuild groups without removed objects
+            for sid in list(groups.keys()):
+                g = groups[sid]
+                keep_indices = [i for i, eid in enumerate(g["ids"])
+                                if eid not in removed_eids]
+                if len(keep_indices) != len(g["ids"]):
+                    g["ids"] = [g["ids"][i] for i in keep_indices]
+                    g["nodes"] = [g["nodes"][i] for i in keep_indices]
+                    g["rotations"] = [g["rotations"][i] for i in keep_indices]
+                    g["levels"] = [g["levels"][i] for i in keep_indices]
+            # Remove empty groups
+            for sid in list(groups.keys()):
+                if not groups[sid]["ids"]:
+                    del groups[sid]
+                    order.remove(sid)
+            # Filter squads_out
+            squads_out[:] = [s for s in squads_out
+                             if s[1] not in removed_eids]
+            # Filter prop_rows: drop rows referencing removed objects
+            for table in list(prop_rows.keys()):
+                rows = prop_rows[table]
+                filtered = [r for r in rows
+                            if not (isinstance(r, dict)
+                                    and r.get("id") in removed_eids)]
+                if len(filtered) != len(rows):
+                    prop_rows[table] = filtered
+            import sys as _sys
+            print(f"  OE overlap filter: removed {len(removed_eids)} objects "
+                  f"with footprint conflicts", file=_sys.stderr)
 
     if unified.get("sourceGame") != "hommoe" and taken_hero_sids:
         scenario["spawns"]["takenHeroes"] = list(taken_hero_sids)
