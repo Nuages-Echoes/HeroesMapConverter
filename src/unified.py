@@ -558,6 +558,20 @@ def _h3m_objects_to_unified(map_data):
             for extra in ("sprite", "class", "subclass"):
                 if obj.get(extra) is not None:
                     unified_obj[extra] = obj[extra]
+            # Explicit footprint from the h3m def's passability mask:
+            # blocked cells as [dx, dy] offsets from the anchor (SE corner,
+            # unified coords with y growing south).
+            _cls = obj.get("class")
+            _sprite = (obj.get("sprite") or "").lower() or None
+            if _cls is not None:
+                from correspondence import _h3m_def_body, h3m_passability_cells
+                _body = _h3m_def_body(int(_cls), obj.get("subclass") or 0, _sprite)
+                if _body:
+                    _cells = h3m_passability_cells(_body[1][:12])
+                    if _cells:
+                        unified_obj["footprint"] = [
+                            [dx, dy] for dx, dy in _cells
+                        ]
             unified_objs.append(unified_obj)
         if unified_objs:
             tiles[tile_key] = unified_objs
@@ -1336,7 +1350,7 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
     width = map_data.get("width", 0)
     height = map_data.get("height", width)
 
-    def _emit(tile, obj_type, obj_id, obj_index=None):
+    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None):
         x = tile["x"]
         y = tile["y"]
         tile_key = "{}_{}_0".format(x, y)
@@ -1356,6 +1370,8 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             ("mp2ObjectType", obj_type),
             ("mp2ObjectTypeName", tile.get("mapObjectTypeName", "")),
         ])
+        if footprint is not None:
+            entry["footprint"] = footprint
         if tile_key not in tiles:
             tiles[tile_key] = []
         tiles[tile_key].append(entry)
@@ -1486,7 +1502,13 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
                 type_counts[t_type] = type_counts.get(t_type, 0) + 1
         obj_type = max(type_counts, key=type_counts.get) if type_counts else anchor.get("mapObjectType", 0)
         if obj_type:
-            _emit(anchor, obj_type, uid)
+            # Footprint: offsets of all UID-group tiles from the anchor
+            # (top-left), in unified coords (y grows south)
+            ax, ay = anchor["x"], anchor["y"]
+            fp_cells = sorted(
+                [t["x"] - ax, t["y"] - ay] for t in group_tiles
+            )
+            _emit(anchor, obj_type, uid, footprint=fp_cells)
 
     # --- Category 4: remaining single-tile objects ---
     # Objects not covered by data blocks, capturable objects or landscape
@@ -2904,6 +2926,16 @@ def _h3m_footprint_nw(ref):
     return (min(dx for dx, _ in cells), min(dy for _, dy in cells))
 
 
+def _footprint_nw(cells):
+    """(min_dx, min_dy) of explicit footprint cells relative to the source
+    anchor. Same contract as _h3m_footprint_nw but reads the unified
+    object's "footprint" field instead of deriving cells from an h3m def.
+    Returns (0, 0) for empty/missing cells."""
+    if not cells:
+        return (0, 0)
+    return (min(c[0] for c in cells), min(c[1] for c in cells))
+
+
 def _h3m_footprint_sw(ref):
     """(min_dx, max_dy) of an h3m def's blocked cells relative to the
     h3m-convention anchor - the footprint's SW corner (unified y grows
@@ -2985,25 +3017,34 @@ def _oe_landscape_family(sid):
     return out
 
 
-def _oe_landscape_pieces(sid, ref):
+def _oe_landscape_pieces(sid, ref, source_cells=None):
     """Split a landscape object into OE pieces covering the same footprint
     and passability, like the H2/H3 forest conversion: a single exact-size
     object when one exists in the catalog, otherwise a combination of
     smaller same-family objects tiling the source blocked cells.
 
+    source_cells: optional explicit footprint cells as [dx, dy] offsets
+    from the source anchor (unified coords). When provided, used instead
+    of deriving cells from the h3m def passability mask. This lets MP2
+    sources carry their exact UID-group footprint through the unified
+    format.
+
     Returns a list of (sid, dx, dy) - the piece's occupied-bbox NW corner
     relative to the source anchor - or None to keep the single placement
     of the resolved sid."""
-    if not ref:
-        return None
     from correspondence import _h3m_def_body, h3m_passability_cells, \
         _normalized_cells
-    body = _h3m_def_body(ref[0], ref[1], ref[2])
-    if not body:
-        return None
-    cells = h3m_passability_cells(body[1][:12])
-    if not cells:
-        return None
+    if source_cells:
+        cells = [tuple(c) for c in source_cells]
+    else:
+        if not ref:
+            return None
+        body = _h3m_def_body(ref[0], ref[1], ref[2])
+        if not body:
+            return None
+        cells = h3m_passability_cells(body[1][:12])
+        if not cells:
+            return None
     src = set(cells)
     src_norm = _normalized_cells(cells)
     me = _oe_sid_footprint(sid)
@@ -6451,7 +6492,8 @@ def unified_to_fh2m(unified):
                         fh2m_tile_terrains.get((x, y, z)))
                 restored = OrderedDict((k, v) for k, v in obj.items()
                                        if k not in ("anchorShift",
-                                                    "sourceOrder"))
+                                                    "sourceOrder",
+                                                    "footprint"))
                 if shift:
                     target = (x - shift[0], y - shift[1])
                 else:
@@ -7951,7 +7993,8 @@ def unified_to_hommoe(unified):
                     _lx, _ly, _lz = (int(p) for p in tile_key.split("_"))
                 except (ValueError, IndexError):
                     _lx = _ly = 0
-                _pieces = _oe_landscape_pieces(sid, ref)
+                _pieces = _oe_landscape_pieces(sid, ref,
+                                               source_cells=obj.get("footprint"))
                 if _pieces:
                     _first = True
                     for (_psid, _pdx, _pdy) in _pieces:
@@ -8030,7 +8073,11 @@ def unified_to_hommoe(unified):
                         if _ref is None:
                             _ref = _unified_obj_h3m_ref(
                                 obj, terrain_by_pos.get((int(x), int(y)), "Grass"))
-                        _sdx, _sdy = _h3m_footprint_nw(_ref)
+                        _explicit_fp = obj.get("footprint")
+                        if _explicit_fp:
+                            _sdx, _sdy = _footprint_nw(_explicit_fp)
+                        else:
+                            _sdx, _sdy = _h3m_footprint_nw(_ref)
                         if _fp:
                             _minlx, _minlz, _, _ = _oe_fp_bbox(_fp)
                             _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
