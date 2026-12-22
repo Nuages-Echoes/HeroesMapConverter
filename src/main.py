@@ -98,26 +98,20 @@ def main():
                 json.dump(result, json_file, indent=4, ensure_ascii=False)
             print(f"JSON écrit dans '{json_file_path}'")
 
-            # Étape 1b : conversion au format unifié dans le dossier outputunified
-            if is_mp2_map:
-                source_game = "mp2"
-            elif is_fh2m_map:
-                source_game = "fh2m"
-            elif is_oe_map:
-                source_game = "hommoe"
-            else:
-                source_game = "h3m"
-            unified_result = convert_to_unified(result, source_game)
-            unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
-            with open(unified_file_path, "w", encoding="utf-8") as json_file:
-                json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
-            print(f"JSON unifié écrit dans '{unified_file_path}'")
-
             if is_oe_map:
-                # Olden Era (.map) passthrough: regenerate the .map from the
-                # raw parsed data (not from unified) for lossless round-trip.
-                # h3m/fh2m targets are still produced below from the unified
-                # JSON like other source formats.
+                # Olden Era (.map) maps go through the unified JSON like the
+                # other formats; the binary output is still regenerated from
+                # the detailed JSON. Cross-format conversion (.map -> h3m/fh2m)
+                # is NOT supported: the h3m object encoder and fh2m writer
+                # assume fh2m-style object indices and castleMetadata, which
+                # hommoe sources don't have (they use sequential indices and
+                # OE properties for ownership). Enabling it produces files
+                # that crash the game on load.
+                unified_result = convert_to_unified(result, "hommoe")
+                unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
+                with open(unified_file_path, "w", encoding="utf-8") as json_file:
+                    json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
+                print(f"JSON unifié écrit dans '{unified_file_path}'")
                 output_path = os.path.join(OUTPUT_DIR, f"{base_name}.map")
                 write_hommoe(result, output_path)
                 # The scenario sidecar .json is the editor's own file, kept
@@ -134,6 +128,20 @@ def main():
                     if sidecar:
                         print(f"HOMMOE sidecar written to {sidecar}")
                 print(f"HOMMOE file written to {output_path}")
+                continue
+
+            # Étape 1b : conversion au format unifié dans le dossier outputunified
+            if is_mp2_map:
+                source_game = "mp2"
+            elif is_fh2m_map:
+                source_game = "fh2m"
+            else:
+                source_game = "h3m"
+            unified_result = convert_to_unified(result, source_game)
+            unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
+            with open(unified_file_path, "w", encoding="utf-8") as json_file:
+                json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
+            print(f"JSON unifié écrit dans '{unified_file_path}'")
 
             # Étape 2 : lecture du JSON unifié et écriture des fichiers cibles
             with open(unified_file_path, "r", encoding="utf-8") as json_file:
@@ -149,10 +157,6 @@ def main():
 
             if args.target is not None:
                 targets = [{"map": "hommoe"}.get(args.target, args.target)]
-            elif is_oe_map:
-                # .map passthrough already wrote the .map output above;
-                # only produce h3m/fh2m as additional targets
-                targets = ["h3m", "fh2m"]
             elif is_mp2_map:
                 # MP2 is input-only: convert to fh2m, h3m and hommoe
                 targets = ["h3m", "fh2m", "hommoe"]
