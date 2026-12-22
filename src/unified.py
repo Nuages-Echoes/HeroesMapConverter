@@ -6994,7 +6994,7 @@ def _hommoe_event_actions(event, obj_id):
     return actions, unconverted
 
 
-def _hommoe_generate_scripts(unified, width):
+def _hommoe_generate_scripts(unified, width, removed_oids=None, oid_to_eid=None):
     """Generate the commentAiData scripting block for h2/h3-sourced maps.
 
     Converts the unified event patterns into Olden Era quest triggers:
@@ -7023,8 +7023,14 @@ def _hommoe_generate_scripts(unified, width):
     for oid, event in sorted(event_meta.items()):
         if oid not in obj_by_id:
             continue
+        if removed_oids and oid in removed_oids:
+            continue  # object removed by the overlap filter
         entity_sid = "event_{}".format(oid)
-        prop_entities.append(OrderedDict([("type", 0), ("id", oid), ("sid", entity_sid)]))
+        # propEntities id must be the emitted OE object id (eid), not the
+        # unified object id (oid): when oid != eid (id collision in source
+        # data), referencing the oid produces a dangling reference.
+        eid = (oid_to_eid or {}).get(oid, oid)
+        prop_entities.append(OrderedDict([("type", 0), ("id", eid), ("sid", entity_sid)]))
         actions, unconverted = _hommoe_event_actions(event, oid)
         trigger = OrderedDict([
             ("comment", "converted event (unconverted without OE sids: {})".format(", ".join(unconverted)) if unconverted else ""),
@@ -7454,6 +7460,7 @@ def unified_to_hommoe(unified):
     prop_rows = {}
     next_free = 1
     oid_to_eid = {}  # unified object id -> emitted OE object id
+    eid_to_oid = {}  # emitted OE object id -> unified object id (no overwrite on duplicate oids)
     town_oid_to_eid = {}  # KINGDOM_TOWNS unified id -> emitted OE object id
                           # (fh2m reuses one id for the town + its basement
                           # flag on the same tile, so keep towns separately)
@@ -7469,14 +7476,26 @@ def unified_to_hommoe(unified):
     # tile, so MONSTERS placements are de-duplicated by node below.
     used_squad_nodes = set()
 
-    # Footprint cells already occupied by placed objects. MP2 sources
-    # allow objects to coexist on the same tile (layered sprites, e.g. a
-    # mine carved into a mountain); OE footprints are exclusive, so we
-    # detect overlaps and resolve by priority (interactive > landscape).
-    # Only enabled for mp2 sources to avoid changing h3m/fh2m/hommoe
-    # round-trip behavior.
-    _mp2_overlap_filter = unified.get("sourceGame") == "mp2"
+    # Footprint overlap filter: MP2 sources allow objects to coexist on
+    # the same tile (layered sprites, e.g. a mine carved into a mountain);
+    # OE footprints are exclusive, so we detect overlaps and resolve by
+    # priority (interactive > landscape).
+    #
+    # Configurable via unified["options"]["overlapFilter"]:
+    #   - true:  always filter overlaps
+    #   - false: never filter overlaps
+    #   - absent: default (true for mp2, false for other sources)
+    # fh2m/h3m sources can opt in by setting the option in their unified
+    # JSON; hommoe passthrough is always excluded (lossless round-trip).
+    _overlap_opt = (unified.get("options") or {}).get("overlapFilter")
+    if _overlap_opt is not None:
+        _overlap_filter = bool(_overlap_opt)
+    else:
+        _overlap_filter = unified.get("sourceGame") == "mp2"
+    if unified.get("sourceGame") == "hommoe":
+        _overlap_filter = False  # lossless passthrough, never filter
     sid_group = {}  # sid -> unified group name, for post-process overlap priority
+    removed_oids = set()  # unified object ids removed by the overlap filter
     OBJECT_GROUP_PRIORITY = {
         "KINGDOM_TOWNS": 0, "KINGDOM_HEROES": 0,
         "ADVENTURE_MINES": 1,
@@ -7547,6 +7566,7 @@ def unified_to_hommoe(unified):
             if oid is None:
                 oid = eid
             oid_to_eid[oid] = eid
+            eid_to_oid[eid] = oid
             group = obj.get("group")
             if group == "KINGDOM_TOWNS":
                 town_oid_to_eid[oid] = eid
@@ -8023,7 +8043,7 @@ def unified_to_hommoe(unified):
                         groups[_psid]["nodes"].append(_pnode)
                         groups[_psid]["rotations"].append(obj.get("rotation", 0))
                         groups[_psid]["levels"].append(obj.get("level", 0))
-                        if _mp2_overlap_filter:
+                        if _overlap_filter:
                             sid_group.setdefault(_psid, group)
                         _first = False
                     if obj.get("properties"):
@@ -8364,13 +8384,13 @@ def unified_to_hommoe(unified):
             groups[sid]["nodes"].append(node)
             groups[sid]["rotations"].append(rotation)
             groups[sid]["levels"].append(level)
-            if _mp2_overlap_filter:
+            if _overlap_filter:
                 sid_group.setdefault(sid, group)
             if obj.get("properties"):
                 for table, row in obj["properties"].items():
                     prop_rows.setdefault(table, []).append(row)
 
-    # --- MP2 post-processing: resolve footprint overlaps by priority ---
+    # --- Post-processing: resolve footprint overlaps by priority ---
     # Objects are placed in tile order, not priority order, so overlaps
     # are resolved after all placements: sort by priority (highest first),
     # then greedily keep objects whose footprint cells don't conflict with
@@ -8380,7 +8400,7 @@ def unified_to_hommoe(unified):
     # uses OE node space where z grows north and footprints grow south
     # of the node: cell_x = node_x + lx - pivotX,
     # cell_z = node_z - lz + pivotZ.
-    if _mp2_overlap_filter and (groups or squads_out):
+    if _overlap_filter and (groups or squads_out):
         obj_cells = []  # (priority, kind, sid, eid, node, cells)
         for sid in order:
             g = groups.get(sid)
@@ -8432,6 +8452,10 @@ def unified_to_hommoe(unified):
             kept_cells |= cells
 
         if removed_eids:
+            # Map removed eids back to unified oids for script generation
+            removed_oids.update(
+                eid_to_oid[e] for e in removed_eids if e in eid_to_oid
+            )
             # Rebuild groups without removed objects
             for sid in list(groups.keys()):
                 g = groups[sid]
@@ -8459,7 +8483,8 @@ def unified_to_hommoe(unified):
                 if len(filtered) != len(rows):
                     prop_rows[table] = filtered
             import sys as _sys
-            print(f"  OE overlap filter: removed {len(removed_eids)} objects "
+            print(f"  OE overlap filter ({unified.get('sourceGame', '?')}): "
+                  f"removed {len(removed_eids)} objects "
                   f"with footprint conflicts", file=_sys.stderr)
 
     if unified.get("sourceGame") != "hommoe" and taken_hero_sids:
@@ -8550,7 +8575,8 @@ def unified_to_hommoe(unified):
         ])
         has_scripts = True  # the source .map had a block 4: keep the shape
     else:
-        scripting, extra_prop_entities = _hommoe_generate_scripts(unified, width)
+        scripting, extra_prop_entities = _hommoe_generate_scripts(
+            unified, width, removed_oids=removed_oids, oid_to_eid=oid_to_eid)
         dialog_quest = OrderedDict([
             ("dialogs", OrderedDict([("lines", [])])),
             ("quests", OrderedDict([("quests", [])])),

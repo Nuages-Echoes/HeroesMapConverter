@@ -56,6 +56,11 @@ def main():
     parser.add_argument("--target", choices=["h3m", "fh2m"], default=None,
                         help="Format cible unique de la conversion. Par défaut, "
                              "toutes les cartes sont converties vers les deux formats (H2 et H3).")
+    parser.add_argument("--overlap-filter", choices=["auto", "on", "off"], default="auto",
+                        help="Filtre de chevauchement des footprints pour la conversion OE. "
+                             "auto: activé pour MP2 uniquement (défaut). "
+                             "on: activé pour toutes les sources. "
+                             "off: désactivé pour toutes les sources.")
     args = parser.parse_args()
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -136,6 +141,14 @@ def main():
             # Étape 2 : lecture du JSON unifié et écriture des fichiers cibles
             with open(unified_file_path, "r", encoding="utf-8") as json_file:
                 unified_data = json.load(json_file)
+
+            # Inject the overlap filter option if explicitly set via CLI
+            if args.overlap_filter != "auto":
+                if "options" not in unified_data:
+                    unified_data["options"] = {}
+                unified_data["options"]["overlapFilter"] = (
+                    args.overlap_filter == "on"
+                )
 
             if args.target is not None:
                 targets = [{"map": "hommoe"}.get(args.target, args.target)]
