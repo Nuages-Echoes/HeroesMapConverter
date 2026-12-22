@@ -1,0 +1,52 @@
+﻿{
+	"quests": [
+		{
+			"sid": "daily_event_0",
+			"activeOnStart": true,
+			"comment": "converted H2 daily event 0",
+			"hidden": true,
+			"sharing": "Clone",
+			"subQuests": [
+				{
+					"sid": "1",
+					"activeOnStart": true,
+					"triggers": [
+						{
+							"conditions": [
+								{
+									"p": [
+										"1",
+										"1"
+									],
+									"c": "StartTurn"
+								}
+							],
+							"actions": [
+								{
+									"p": [
+										"In the oasis that you and your enemy setteled at, the waterlevel began to sink and a blazing mountain rose."
+									],
+									"a": "Print"
+								},
+								{
+									"p": [
+										"crystals",
+										"5"
+									],
+									"a": "GiveRes"
+								},
+								{
+									"p": [
+										"gemstones",
+										"5"
+									],
+									"a": "GiveRes"
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}
