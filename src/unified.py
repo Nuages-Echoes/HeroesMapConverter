@@ -397,6 +397,12 @@ def convert_h3m_to_unified(map_data):
             ("resources", OrderedDict((name, value) for name, value in event.get("Resources", {}).items())),
         ]))
     unified["dailyEvents"] = daily_events
+    # Raw timed-events section bytes (h3m only), for a byte-perfect
+    # round-trip: the binary writer re-encodes them verbatim when
+    # present instead of rebuilding from dailyEvents.
+    _events_raw = events_section.get("Raw Data", "")
+    if _events_raw:
+        unified["eventsRawData"] = _events_raw
 
     # Terrain
     levels = []
@@ -5404,13 +5410,22 @@ def unified_to_h3m(unified):
             # of inside the file (write_h3m ignores this key).
             data["fh2mRoadIndex"] = road_index_side
 
-    # Timed events: rebuild the h3m global events table from the unified
-    # daily events. The players mask is the union of the human and
-    # computer color lists; the applies-to-human byte exists in SoD and
-    # later only. The unified firstOccurrenceDay is 1-based, the h3m
-    # field is 0-based.
+    # Timed events: raw passthrough when the source carried the original
+    # bytes (h3m round-trip), else rebuild the h3m global events table
+    # from the unified daily events. The players mask is the union of the
+    # human and computer color lists; the applies-to-human byte exists in
+    # SoD and later only. The unified firstOccurrenceDay is 1-based, the
+    # h3m field is 0-based.
+    _events_raw = unified.get("eventsRawData") or ""
     daily_events = unified.get("dailyEvents") or []
-    if daily_events:
+    if _events_raw:
+        data["Events"] = OrderedDict([
+            ("Number of Events", len(daily_events)),
+            ("Events", []),
+            ("Human Flag Present", version_sod),
+            ("Raw Data", _events_raw),
+        ])
+    elif daily_events:
         h3m_events = []
         for index, daily in enumerate(daily_events):
             mask = 0
@@ -5418,7 +5433,7 @@ def unified_to_h3m(unified):
                 if color in H3M_PLAYER_COLORS:
                     mask |= 1 << H3M_PLAYER_COLORS.index(color)
             event = OrderedDict([
-                ("Name", daily.get("name") or "Event%d" % (index + 1)),
+                ("Name", daily.get("name") or ""),
                 ("Message", daily.get("message") or ""),
                 ("Resources", OrderedDict(
                     (res, int((daily.get("resources") or {}).get(res, 0)))
