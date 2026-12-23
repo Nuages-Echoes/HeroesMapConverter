@@ -4841,6 +4841,15 @@ def unified_to_h3m(unified):
     fh2m_road_index = {}
     fh2m_river_tiles = set()
     fh2m_river_index = {}
+    # hommoe source: roads are per-cell sourceRoadIndex in the terrain
+    # grid, not ROADS objects.
+    hommoe_road_tiles = set()
+    if unified.get("sourceGame") == "hommoe":
+        for level in unified.get("terrain", {}).get("levels", []):
+            for cell in level.get("grid", []):
+                if cell.get("sourceRoadIndex"):
+                    hommoe_road_tiles.add((cell.get("x", 0), cell.get("y", 0),
+                                           cell.get("z", 0)))
     if is_fh2m_source:
         for tile_key, obj_list in (unified.get("objects") or {}).get("tiles", {}).items():
             parts = tile_key.split("_")
@@ -5320,6 +5329,25 @@ def unified_to_h3m(unified):
                         hit = ROAD_LINK.get(rkey)
                         if hit is None:
                             hit = ROAD_LINK.get("-")
+                        if hit:
+                            road_props = hit["props"]
+                            mirror_bits |= int(hit["mirror"], 16) & 0x30
+                elif (x, y, z) in hommoe_road_tiles:
+                    # hommoe source: per-cell sourceRoadIndex flags a road
+                    # tile; pick the H3 road sprite from the cardinal
+                    # neighbor mask, same as the game editor does.
+                    road = "Dirt"
+                    from correspondence import h3m_line_pattern_sprite
+                    _sprite, _mbits = h3m_line_pattern_sprite(
+                        lambda nx, ny: (nx, ny, z) in hommoe_road_tiles,
+                        x, y)
+                    if _sprite is not None:
+                        road_props = _sprite
+                        mirror_bits |= _mbits
+                    else:
+                        rkey = "".join(d for d, dx, dy in _ROAD_DIRS
+                                       if (x + dx, y + dy, z) in hommoe_road_tiles)
+                        hit = ROAD_LINK.get(rkey) or ROAD_LINK.get("-")
                         if hit:
                             road_props = hit["props"]
                             mirror_bits |= int(hit["mirror"], 16) & 0x30
