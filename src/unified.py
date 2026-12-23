@@ -3764,9 +3764,10 @@ def _hommoe_objects_to_unified(adventure, width, height=0):
             if not hero_sid or hero_sid == "random" or not row.get("isDefined"):
                 continue
             hm = OrderedDict([("sourceHeroSid", hero_sid)])
-            bits_hex = _h3_hero_spells_bitfield(hero_sid)
-            if bits_hex:
-                hm["spells"] = bits_hex
+            # Do not carry OE startMagics into the h3m spells bitfield:
+            # the random spell mapping produces bitfields the HD mod
+            # crashes on during hero initialization. Heroes get their
+            # class default spells instead.
             hero_metadata[str(entry.get("id"))] = hm
     # Prop rows whose id matches no placed object/squad/marker ("orphan"
     # rows, e.g. left over from deleted objects): kept raw under
@@ -4273,6 +4274,10 @@ def convert_hommoe_to_unified(map_data):
             available.append(color)
         if spawn_type == 0:
             human.append(color)
+            # H3 convention: human-playable slots also allow AI takeover
+            # (AI Playable=1). Without this the HD mod crashes at load
+            # during player initialization (null pointer write).
+            computer.append(color)
         elif spawn_type == 1:
             computer.append(color)
         faction_sid = spawn.get("factionSid") or ""
