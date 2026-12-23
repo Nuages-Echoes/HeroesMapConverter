@@ -3764,10 +3764,9 @@ def _hommoe_objects_to_unified(adventure, width, height=0):
             if not hero_sid or hero_sid == "random" or not row.get("isDefined"):
                 continue
             hm = OrderedDict([("sourceHeroSid", hero_sid)])
-            # Do not carry OE startMagics into the h3m spells bitfield:
-            # the random spell mapping produces bitfields the HD mod
-            # crashes on during hero initialization. Heroes get their
-            # class default spells instead.
+            bits_hex = _h3_hero_spells_bitfield(hero_sid)
+            if bits_hex:
+                hm["spells"] = bits_hex
             hero_metadata[str(entry.get("id"))] = hm
     # Prop rows whose id matches no placed object/squad/marker ("orphan"
     # rows, e.g. left over from deleted objects): kept raw under
@@ -4274,10 +4273,6 @@ def convert_hommoe_to_unified(map_data):
             available.append(color)
         if spawn_type == 0:
             human.append(color)
-            # H3 convention: human-playable slots also allow AI takeover
-            # (AI Playable=1). Without this the HD mod crashes at load
-            # during player initialization (null pointer write).
-            computer.append(color)
         elif spawn_type == 1:
             computer.append(color)
         faction_sid = spawn.get("factionSid") or ""
@@ -4408,17 +4403,6 @@ def convert_hommoe_to_unified(map_data):
     _hommoe_owners_to_unified(unified)
     _hommoe_quests_to_events(unified)
 
-    # hasHero: True when the map has any hero objects (KINGDOM_HEROES
-    # group). The h3m writer uses this for the Basic Parameters flag;
-    # without it the game skips hero loading and crashes on maps with
-    # heroes placed on the adventure map.
-    _has_heroes = any(
-        obj.get("group") == "KINGDOM_HEROES"
-        for obj_list in (unified["objects"].get("tiles") or {}).values()
-        for obj in obj_list
-    )
-    unified["hasHero"] = _has_heroes
-
     return unified
 
 
@@ -4506,25 +4490,6 @@ def unified_to_h3m(unified):
         OrderedDict: The map in the h3decoder.py format.
     """
     from h3decoder import write_h3m  # noqa: F401  (documentation of the output)
-
-    # Seed the RNG for deterministic output: the terrain border picture
-    # selection and road sprite selection use _random, and an unseeded
-    # RNG produces different (sometimes invalid) binaries on each run.
-    _random.seed(0x48334D)
-
-    # Normalize town/hero ownership so both the player attributes below
-    # and the object encoder read semantic data regardless of source
-    # format. Works on a shallow copy: the input dict is never mutated
-    # (the fh2m writer expects the original castleMetadata shape).
-    if unified.get("sourceGame") != "h3m":
-        _norm_castle, _norm_hero = _normalize_h3m_ownership(unified)
-        unified = dict(unified)
-        _objects = dict(unified.get("objects") or {})
-        if _norm_castle:
-            _objects["castleMetadata"] = _norm_castle
-        if _norm_hero:
-            _objects["heroMetadata"] = _norm_hero
-        unified["objects"] = _objects
 
     data = OrderedDict()
 
@@ -4838,15 +4803,6 @@ def unified_to_h3m(unified):
     fh2m_road_index = {}
     fh2m_river_tiles = set()
     fh2m_river_index = {}
-    # hommoe source: roads are per-cell sourceRoadIndex in the terrain
-    # grid, not ROADS objects.
-    hommoe_road_tiles = set()
-    if unified.get("sourceGame") == "hommoe":
-        for level in unified.get("terrain", {}).get("levels", []):
-            for cell in level.get("grid", []):
-                if cell.get("sourceRoadIndex"):
-                    hommoe_road_tiles.add((cell.get("x", 0), cell.get("y", 0),
-                                           cell.get("z", 0)))
     if is_fh2m_source:
         for tile_key, obj_list in (unified.get("objects") or {}).get("tiles", {}).items():
             parts = tile_key.split("_")
@@ -5326,25 +5282,6 @@ def unified_to_h3m(unified):
                         hit = ROAD_LINK.get(rkey)
                         if hit is None:
                             hit = ROAD_LINK.get("-")
-                        if hit:
-                            road_props = hit["props"]
-                            mirror_bits |= int(hit["mirror"], 16) & 0x30
-                elif (x, y, z) in hommoe_road_tiles:
-                    # hommoe source: per-cell sourceRoadIndex flags a road
-                    # tile; pick the H3 road sprite from the cardinal
-                    # neighbor mask, same as the game editor does.
-                    road = "Dirt"
-                    from correspondence import h3m_line_pattern_sprite
-                    _sprite, _mbits = h3m_line_pattern_sprite(
-                        lambda nx, ny: (nx, ny, z) in hommoe_road_tiles,
-                        x, y)
-                    if _sprite is not None:
-                        road_props = _sprite
-                        mirror_bits |= _mbits
-                    else:
-                        rkey = "".join(d for d, dx, dy in _ROAD_DIRS
-                                       if (x + dx, y + dy, z) in hommoe_road_tiles)
-                        hit = ROAD_LINK.get(rkey) or ROAD_LINK.get("-")
                         if hit:
                             road_props = hit["props"]
                             mirror_bits |= int(hit["mirror"], 16) & 0x30
@@ -9193,260 +9130,6 @@ def _fh2m_objects_to_unified(map_data):
 
     return result
 
-
-def _normalize_h3m_ownership(unified):
-    """Compute normalized town/hero ownership and type from whatever data
-    the source format provides. Returns (castle_meta, hero_meta) dicts
-    keyed by object id string, without modifying the input.
-
-    Each source format stores ownership differently:
-    - fh2m: castleMetadata.ownerColor/raceName (towns), index=color*7+race
-      (heroes)
-    - mp2: playerDetails.mainTown positions + sourceRace (towns), hero
-      positions near main towns (heroes)
-    - hommoe: properties.propSpawns/propOwners.owner (OE player index) +
-      propCities.factionSid / propHeroes.heroSid, mapped through
-      playerDetails color order
-    - h3m: not needed (rawData passthrough)
-
-    The returned castle_meta entries carry ownerColor (H3 color name) and
-    raceName (H3 race name); hero_meta entries carry owner (H3 color
-    index) and type (H3 hero type index). Existing metadata fields are
-    preserved (merged, not replaced).
-    """
-    objects = unified.get("objects") or {}
-    tiles = objects.get("tiles") or {}
-    # Copy existing metadata so we never mutate the input dict.
-    castle_meta = {k: dict(v) for k, v in (objects.get("castleMetadata") or {}).items()}
-    hero_meta = {k: dict(v) for k, v in (objects.get("heroMetadata") or {}).items()}
-    player_details = unified.get("playerDetails") or []
-    source_game = unified.get("sourceGame")
-
-    if source_game == "h3m":
-        return castle_meta, hero_meta  # rawData passthrough, no encoding needed
-
-    # --- Build lookup maps from playerDetails ---
-    # position (x,y) -> color name, from mainTown
-    pos_to_color = {}
-    # color name -> H3 race name (from sourceRace)
-    color_to_race = {}
-    # OE owner index -> H3 color name (playerDetails order for hommoe)
-    oe_owner_to_color = {}
-    # color name -> H3 color index
-    color_to_h3m_index = {}
-
-    for idx, detail in enumerate(player_details):
-        color = detail.get("color")
-        if not color:
-            continue
-        # Map to H3 color (handle fh2m color aliases like Yellow)
-        h3m_color = FH2M_TO_H3M_COLOR_ALIAS.get(color, color)
-        if h3m_color in H3M_PLAYER_COLORS:
-            color_to_h3m_index[color] = H3M_PLAYER_COLORS.index(h3m_color)
-            oe_owner_to_color[idx] = h3m_color
-        else:
-            oe_owner_to_color[idx] = color
-        mt = detail.get("mainTown")
-        if mt:
-            pos_to_color[(mt.get("x", 0), mt.get("y", 0))] = color
-        race = detail.get("sourceRace")
-        if race:
-            color_to_race[color] = race
-
-    # OE faction sid/display -> H3 race name mapping
-    oe_faction_to_h3m_race = {}
-    for _race, _sid in UNIFIED_TO_HOMMOE_FACTION_SID.items():
-        if not _sid or _sid in oe_faction_to_h3m_race:
-            continue
-        oe_faction_to_h3m_race[_sid] = _race
-    for _sid, _display in HOMMOE_FACTION_NAMES.items():
-        if _sid in oe_faction_to_h3m_race:
-            oe_faction_to_h3m_race[_display] = oe_faction_to_h3m_race[_sid]
-
-    # H3 race name -> H3 town type index (first match)
-    race_to_town_type = {}
-    for _idx, _fh2m_race in H3M_TOWN_TYPE_TO_FH2M_RACE.items():
-        if _fh2m_race not in race_to_town_type:
-            race_to_town_type[_fh2m_race] = _idx
-
-    # --- Normalize towns ---
-    for tile_key, obj_list in tiles.items():
-        parts = tile_key.split("_")
-        if len(parts) != 3:
-            continue
-        tx, ty = int(parts[0]), int(parts[1])
-        for obj in obj_list:
-            if obj.get("group") != "KINGDOM_TOWNS":
-                continue
-            obj_id = str(obj.get("id"))
-            meta = castle_meta.get(obj_id) or {}
-            props = obj.get("properties") or {}
-            index = obj.get("index", 0)
-
-            # Owner color
-            owner_color = meta.get("ownerColor")
-            if not owner_color:
-                # Try position match against playerDetails.mainTown
-                owner_color = pos_to_color.get((tx, ty))
-            if not owner_color:
-                # Try OE properties (hommoe): propSpawns.owner or propOwners.owner
-                spawns = props.get("propSpawns") or {}
-                owners = props.get("propOwners") or {}
-                oe_owner = spawns.get("owner")
-                if oe_owner is None:
-                    oe_owner = owners.get("owner")
-                if oe_owner is not None and oe_owner >= 0:
-                    owner_color = oe_owner_to_color.get(oe_owner)
-            if owner_color:
-                meta["ownerColor"] = owner_color
-
-            # Race name
-            race_name = meta.get("raceName")
-            if not race_name:
-                # Try playerDetails.sourceRace via owner color
-                if owner_color:
-                    race_name = color_to_race.get(owner_color)
-                    # Map OE faction sids/display names to H3 race names
-                    if race_name:
-                        race_name = oe_faction_to_h3m_race.get(race_name, race_name)
-            if not race_name:
-                # Try OE properties (hommoe): propCities.factionSid
-                cities = props.get("propCities") or {}
-                fsid = cities.get("factionSid")
-                if fsid:
-                    race_name = oe_faction_to_h3m_race.get(fsid)
-            if not race_name and source_game == "fh2m":
-                # fh2m: decode from index (race * 2)
-                from correspondence import FH2M_TOWN_RACE_ORDER
-                if index in (12, 13):
-                    race_name = "Random"
-                else:
-                    race_id = index // 2
-                    if 0 <= race_id < len(FH2M_TOWN_RACE_ORDER):
-                        race_name = FH2M_TOWN_RACE_ORDER[race_id]
-            if race_name:
-                meta["raceName"] = race_name
-
-            if meta:
-                castle_meta[obj_id] = meta
-
-    # --- Normalize heroes ---
-    from correspondence import FH2M_TO_H3M_HERO_RACE
-
-    for tile_key, obj_list in tiles.items():
-        parts = tile_key.split("_")
-        if len(parts) != 3:
-            continue
-        tx, ty = int(parts[0]), int(parts[1])
-        for obj in obj_list:
-            if obj.get("group") != "KINGDOM_HEROES":
-                continue
-            obj_id = str(obj.get("id"))
-            meta = hero_meta.get(obj_id) or {}
-            props = obj.get("properties") or {}
-            index = obj.get("index", 0)
-
-            # Owner (H3 color index)
-            owner = meta.get("owner")
-            if owner is None:
-                # Try OE properties (hommoe): propOwners.owner
-                owners = props.get("propOwners") or {}
-                oe_owner = owners.get("owner")
-                if oe_owner is not None and oe_owner >= 0:
-                    color = oe_owner_to_color.get(oe_owner)
-                    if color:
-                        h3m_color = FH2M_TO_H3M_COLOR_ALIAS.get(color, color)
-                        if h3m_color in H3M_PLAYER_COLORS:
-                            owner = H3M_PLAYER_COLORS.index(h3m_color)
-                # Try position match: hero near a player's mainTown
-                if owner is None:
-                    for (px, py), color in pos_to_color.items():
-                        if abs(px - tx) <= 3 and abs(py - ty) <= 3:
-                            h3m_color = FH2M_TO_H3M_COLOR_ALIAS.get(color, color)
-                            if h3m_color in H3M_PLAYER_COLORS:
-                                owner = H3M_PLAYER_COLORS.index(h3m_color)
-                            break
-                # fh2m: decode from index (color * 7 + race)
-                if owner is None and source_game == "fh2m":
-                    owner_color_id = index // 7
-                    if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
-                        color = FH2M_PLAYER_COLORS[owner_color_id]
-                        h3m_color = FH2M_TO_H3M_COLOR_ALIAS.get(color, color)
-                        if h3m_color in H3M_PLAYER_COLORS:
-                            owner = H3M_PLAYER_COLORS.index(h3m_color)
-            if owner is not None:
-                meta["owner"] = owner
-
-            # Hero type
-            hero_type = meta.get("type")
-            if hero_type is None:
-                # Try OE properties (hommoe): propHeroes.heroSid
-                heroes_prop = props.get("propHeroes") or {}
-                hero_sid = heroes_prop.get("heroSid")
-                if hero_sid:
-                    hero_type = _oe_hero_sid_to_h3m_type(hero_sid)
-                # fh2m: decode from index (color * 7 + race)
-                if hero_type is None and source_game == "fh2m":
-                    race = index % 7
-                    hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
-                # mp2: try to derive from playerDetails sourceRace
-                if hero_type is None and source_game == "mp2":
-                    _race_to_hero_race_idx = {"Knight": 0, "Barbarian": 1, "Sorceress": 2,
-                                              "Warlock": 3, "Wizard": 4, "Necromancer": 5}
-                    for (px, py), color in pos_to_color.items():
-                        if abs(px - tx) <= 3 and abs(py - ty) <= 3:
-                            race_name = color_to_race.get(color)
-                            if race_name:
-                                race_idx = _race_to_hero_race_idx.get(race_name)
-                                if race_idx is not None:
-                                    hero_type = FH2M_TO_H3M_HERO_RACE.get(race_idx)
-                            break
-            if hero_type is not None:
-                meta["type"] = hero_type
-
-            if meta:
-                hero_meta[obj_id] = meta
-
-    return castle_meta, hero_meta
-
-
-def _oe_hero_sid_to_h3m_type(hero_sid):
-    """Map an OE hero sid (e.g. 'human_hero_15', 'unfrozen_hero_5') to an
-    H3 hero type index. OE hero sids follow the pattern
-    '<faction>_hero_<n>'; the faction maps to an H3 hero class block and
-    n selects within the block."""
-    if not hero_sid:
-        return None
-    parts = hero_sid.rsplit("_hero_", 1)
-    if len(parts) != 2:
-        return None
-    faction, num_str = parts
-    try:
-        num = int(num_str)
-    except ValueError:
-        return None
-    # OE faction -> H3 hero class block (first hero type of the block).
-    # The H3 hero classes follow the town type order: Castle 0-7,
-    # Rampart 8-15, Tower 16-23, Inferno 24-31, Necropolis 32-39,
-    # Dungeon 40-47, Stronghold 48-55, Fortress 56-63, Conflux 64-71.
-    # OE factions map through UNIFIED_TO_HOMMOE_FACTION_SID inverse:
-    # human->Knight(Castle), nature->Sorceress(Rampart),
-    # dungeon->Warlock(Dungeon), unfrozen->Wizard(Tower),
-    # undead->Necromancer(Necropolis), demons->Inferno(Inferno).
-    faction_to_class = {
-        "human": 0,       # Knight (Castle)      types 0-7
-        "nature": 8,      # Sorceress (Rampart)  types 8-15
-        "dungeon": 40,    # Warlock (Dungeon)    types 40-47
-        "unfrozen": 16,   # Wizard (Tower)       types 16-23
-        "undead": 32,     # Necromancer (Necropolis) types 32-39
-        "demons": 24,     # Inferno (Inferno)    types 24-31
-    }
-    base = faction_to_class.get(faction)
-    if base is None:
-        return None
-    return base + (num % 8)
-
-
 def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
     """
     Encode the unified objects (from an fh2m source map) into the h3m
@@ -9622,30 +9305,28 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
             elif group == "ADVENTURE_MISCELLANEOUS" and index == 0:
                 entry = ("sign", (x, y, z), (91, 0), None)
             elif group == "KINGDOM_HEROES":
-                # A hero: ownership and type come from the normalized
-                # heroMetadata (populated by _normalize_h3m_ownership from
-                # whatever the source format provides: fh2m index encoding,
-                # OE propOwners/propHeroes, mp2 playerDetails, ...).
-                # Fall back to fh2m index math when normalization did not
-                # populate the fields (backward compatibility).
+                # A hero: the object index is color * 7 + race. The
+                # hero type comes from the hero pairing: the first
+                # h3m hero paired to the Heroes II race. The color
+                # (index // 7) converts to the h3m owner byte so the
+                # playable players keep their starting heroes.
                 hero_meta = (objects_section.get("heroMetadata") or {}).get(str(obj_id)) or {}
                 hero_payload = dict(hero_meta)
-                hero_type = hero_payload.get("type")
+                from correspondence import FH2M_TO_H3M_HERO_RACE
+                race = index % 7
+                hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
                 if hero_type is None:
-                    from correspondence import FH2M_TO_H3M_HERO_RACE
-                    race = index % 7
-                    hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
-                    if hero_type is None:
-                        hero_type = 0
-                    hero_payload["type"] = hero_type
-                if hero_payload.get("owner") is None:
-                    owner_color_id = index // 7
-                    if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
-                        owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
-                            FH2M_PLAYER_COLORS[owner_color_id],
-                            FH2M_PLAYER_COLORS[owner_color_id])
-                        if owner_color in H3M_PLAYER_COLORS:
-                            hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
+                    # A random race (6) or an unmapped race: encode
+                    # a random hero (type 0xFF, sprite AH0000).
+                    hero_type = 0
+                hero_payload["type"] = hero_type
+                owner_color_id = index // 7
+                if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
+                    owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
+                        FH2M_PLAYER_COLORS[owner_color_id],
+                        FH2M_PLAYER_COLORS[owner_color_id])
+                    if owner_color in H3M_PLAYER_COLORS:
+                        hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
                 # The hero template carries the hero CLASS (the first
                 # hero of each block of 8 heroes: 0-7 knight, 8-15
                 # cleric, 16-23 ranger... 136-143 elementalist), not
@@ -9655,36 +9336,28 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 hero_class = (hero_type or 0) // 8
                 entry = ("hero", (x, y, z), (34, hero_class), hero_payload)
             elif group == "KINGDOM_TOWNS":
-                # A town: race and ownership come from the normalized
-                # castleMetadata (populated by _normalize_h3m_ownership).
-                # Fall back to fh2m index math (race * 2, random 12/13)
-                # when normalization did not populate raceName.
+                # A town: the object index encodes the race (race * 2
+                # for a castle); the indices 12/13 are the H2 random
+                # town (12 with the castle built); the castleMetadata
+                # carries the defenders.
                 castle_meta = (objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {}
                 town_type = None
                 random_key = None
-                race_name = castle_meta.get("raceName")
-                if race_name == "Random" or (not race_name and index in (12, 13)):
+                if index in (12, 13):
                     # The h3m random town: its own class 77 (subclass
-                    # 0, the AVCranx0.def sprite of the real maps).
+                    # 0, the AVCranx0.def sprite of the real maps);
+                    # the castle status converts through the building
+                    # flags like for the regular towns.
                     random_key = (77, 0)
                 else:
-                    if race_name:
-                        # Normalized path: map H3 race name to town type
+                    from correspondence import FH2M_TOWN_RACE_ORDER
+                    race_id = index // 2
+                    if 0 <= race_id < len(FH2M_TOWN_RACE_ORDER):
                         from correspondence import H3M_TOWN_TYPE_TO_FH2M_RACE
                         for tt, race in H3M_TOWN_TYPE_TO_FH2M_RACE.items():
-                            if race == race_name:
+                            if race == FH2M_TOWN_RACE_ORDER[race_id]:
                                 town_type = tt
                                 break
-                    else:
-                        # Fallback: fh2m index math (race * 2)
-                        from correspondence import FH2M_TOWN_RACE_ORDER
-                        race_id = index // 2
-                        if 0 <= race_id < len(FH2M_TOWN_RACE_ORDER):
-                            from correspondence import H3M_TOWN_TYPE_TO_FH2M_RACE
-                            for tt, race in H3M_TOWN_TYPE_TO_FH2M_RACE.items():
-                                if race == FH2M_TOWN_RACE_ORDER[race_id]:
-                                    town_type = tt
-                                    break
                 if town_type is not None or random_key is not None:
                     # The fh2m town tile is the castle entrance (the
                     # gate part of the sprite sits on it, the flags on
