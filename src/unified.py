@@ -4418,6 +4418,11 @@ def convert_to_unified(map_data, source_game):
     Returns:
         OrderedDict: The map in the unified format.
     """
+    # Seed the RNG for deterministic output: the hommoe conversion uses
+    # _random for faction/skill/spell/sid-variant fallbacks, and an
+    # unseeded RNG produces different (sometimes invalid) files on each
+    # run — some of which the game/editor cannot open.
+    _random.seed(0x48334D)
     if source_game == "fh2m":
         return convert_fh2m_to_unified(map_data)
     if source_game == "mp2":
@@ -8767,6 +8772,7 @@ def convert_from_unified(unified, source_game):
     Returns:
         OrderedDict: The map in the game-specific format.
     """
+    _random.seed(0x48334D)
     if source_game == "fh2m":
         return unified_to_fh2m(unified)
     if source_game == "hommoe":
