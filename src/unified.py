@@ -4457,6 +4457,17 @@ def convert_hommoe_to_unified(map_data):
     _hommoe_owners_to_unified(unified)
     _hommoe_quests_to_events(unified)
 
+    # hasHero: True when the map has any hero objects (KINGDOM_HEROES
+    # group). The h3m writer uses this for the Basic Parameters flag;
+    # without it HasHero=0 makes the game skip hero loading entirely,
+    # and with GenerateHero=0 the game finds no starting hero and
+    # crashes on a null pointer.
+    unified["hasHero"] = any(
+        obj.get("group") == "KINGDOM_HEROES"
+        for obj_list in (unified["objects"].get("tiles") or {}).values()
+        for obj in obj_list
+    )
+
     return unified
 
 
