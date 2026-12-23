@@ -161,16 +161,20 @@ def parse_h3m_events(raw, has_human_affected=True):
 
 
 def write_h3m_events(buffer, events_section):
-    """Write the timed events section (raw passthrough when available)."""
+    """Write the timed events section (raw passthrough when available).
+
+    Always writes at least the u32 event count — the game reads this
+    after the object instances and crashes on buffer underrun when it
+    is missing (0-event maps)."""
     raw = events_section.get('Raw Data', '')
     if raw:
         buffer.write(bytes.fromhex(raw))
         return
     events = events_section.get('Events', [])
-    if not events:
-        return
     has_human = events_section.get('Human Flag Present', True)
     buffer.write(struct.pack('<I', events_section.get('Number of Events', len(events))))
+    if not events:
+        return
     for event in events:
         name_bytes = event.get('Name', '').encode('cp1252', errors='replace')
         msg_bytes = event.get('Message', '').encode('cp1252', errors='replace')
@@ -1001,9 +1005,12 @@ def write_h3m(map_data, output_path):
         buffer.write(struct.pack('<I', 0))  # instance count
 
     # === Timed events ===
-    events_section = map_data.get('Events')
-    if events_section:
-        write_h3m_events(buffer, events_section)
+    # Always write at least the u32 event count — the game reads this
+    # after the object instances and crashes when it is missing.
+    events_section = map_data.get('Events') or {
+        'Number of Events': 0, 'Events': [], 'Raw Data': '',
+    }
+    write_h3m_events(buffer, events_section)
 
     all_data = buffer.getvalue()
 
