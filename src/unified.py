@@ -5489,6 +5489,10 @@ def unified_to_h3m(unified):
     # h3m field is 0-based.
     _events_raw = unified.get("eventsRawData") or ""
     daily_events = unified.get("dailyEvents") or []
+    # DIAGNOSTIC: skip events for hommoe to test if Day-1 event causes crash
+    if unified.get("sourceGame") == "hommoe":
+        daily_events = []
+        _events_raw = ""
     if _events_raw:
         data["Events"] = OrderedDict([
             ("Number of Events", len(daily_events)),
