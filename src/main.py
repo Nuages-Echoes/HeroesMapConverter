@@ -111,6 +111,13 @@ def main():
                     if sidecar:
                         print(f"HOMMOE sidecar written to {sidecar}")
                 print(f"HOMMOE file written to {output_path}")
+                # Enable .map -> h3m/fh2m conversion from the unified JSON
+                for target_game in (["h3m", "fh2m"] if args.target is None
+                                   else [{"map": "hommoe"}.get(args.target, args.target)]):
+                    try:
+                        write_target(unified_result, target_game, base_name)
+                    except Exception as e:
+                        print(f"Erreur lors de la conversion vers {target_game.upper()}: {e}")
                 continue
 
             # Étape 1b : conversion au format unifié dans le dossier outputunified
