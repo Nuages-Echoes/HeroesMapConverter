@@ -4507,6 +4507,11 @@ def unified_to_h3m(unified):
     """
     from h3decoder import write_h3m  # noqa: F401  (documentation of the output)
 
+    # Seed the RNG for deterministic output: the terrain border picture
+    # selection and road sprite selection use _random, and an unseeded
+    # RNG produces different (sometimes invalid) binaries on each run.
+    _random.seed(0x48334D)
+
     # Normalize town/hero ownership so both the player attributes below
     # and the object encoder read semantic data regardless of source
     # format. Works on a shallow copy: the input dict is never mutated
