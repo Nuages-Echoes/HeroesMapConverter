@@ -1599,6 +1599,57 @@ UNIFIED_TO_HOMMOE_FACTION_SID = {
 for _sid, _display in HOMMOE_FACTION_NAMES.items():
     UNIFIED_TO_HOMMOE_FACTION_SID[_display] = _sid
 
+# OE faction sid -> primary H3 town type name. Used by unified_to_h3m to
+# set the player's owned-towns bitfield and starting town faction when
+# the source is hommoe (whose playerDetails.sourceRace carries the OE
+# sid, not an H3 town type name).
+HOMMOE_FACTION_TO_H3_TOWN = {
+    "human": "Castle",
+    "nature": "Rampart",
+    "unfrozen": "Tower",
+    "demons": "Inferno",
+    "undead": "Necropolis",
+    "dungeon": "Dungeon",
+    "neutral": "Castle",
+}
+
+# OE faction sid -> first H3 hero type of the class block (8 heroes per
+# class: Castle 0-7, Rampart 8-15, Tower 16-23, Inferno 24-31,
+# Necropolis 32-39, Dungeon 40-47, Stronghold 48-55, Fortress 56-63,
+# Conflux 64-71). Used to map OE hero sids (e.g. "unfrozen_hero_5") to
+# an H3 hero type for hommoe sources.
+HOMMOE_FACTION_TO_H3_HERO_BASE = {
+    "human": 0,
+    "nature": 8,
+    "unfrozen": 16,
+    "demons": 24,
+    "undead": 32,
+    "dungeon": 40,
+}
+
+
+def _hommoe_hero_sid_to_h3_type(hero_sid):
+    """OE hero sid (e.g. "human_hero_15") -> H3 hero type index.
+
+    The sid format is "{faction}_hero_{number}"; the faction selects the
+    H3 class block and the number picks the hero within the block
+    (mod 8). Returns None when the sid is unrecognised.
+    """
+    if not hero_sid or not isinstance(hero_sid, str):
+        return None
+    parts = hero_sid.rsplit("_hero_", 1)
+    if len(parts) != 2:
+        return None
+    faction, num_str = parts
+    base = HOMMOE_FACTION_TO_H3_HERO_BASE.get(faction)
+    if base is None:
+        return None
+    try:
+        num = int(num_str)
+    except ValueError:
+        return None
+    return base + (num % 8)
+
 # Olden Era tilesMap biome id -> unified terrain (biome ids from Core.zip
 # DB/map/tiles/tiles.json: 1=Grass, 2=Sand, 3=Deathland, 4=Snow, 5=Autumn,
 # 6=Lava, 7=Dirt; see /workspace/references/map-editor-json-tool/src/lib/map-grid/terrain-colors.ts).
@@ -4273,6 +4324,9 @@ def convert_hommoe_to_unified(map_data):
             available.append(color)
         if spawn_type == 0:
             human.append(color)
+            # H3 convention: human-playable slots also allow AI takeover
+            # (all working h3m maps have AI Playable=1 for human slots).
+            computer.append(color)
         elif spawn_type == 1:
             computer.append(color)
         faction_sid = spawn.get("factionSid") or ""
@@ -4580,6 +4634,14 @@ def unified_to_h3m(unified):
             player["Has Defined Towns"] = True
         elif source_race in owned_towns:
             owned_towns[source_race] = True
+            player["Has Defined Towns"] = True
+        elif unified.get("sourceGame") == "hommoe" and \
+                source_race in HOMMOE_FACTION_TO_H3_TOWN:
+            # hommoe source: sourceRace carries the OE faction sid
+            # (e.g. "human", "unfrozen"), not an H3 town type name.
+            # Map it to the primary H3 town type for the owned-towns
+            # bitfield instead of falling through to "all towns".
+            owned_towns[HOMMOE_FACTION_TO_H3_TOWN[source_race]] = True
             player["Has Defined Towns"] = True
         else:
             player["Has Defined Towns"] = False
@@ -9168,6 +9230,54 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
     artifact_meta = objects_section.get("artifactMetadata") or {}
     map_width = (unified.get("mapSize") or {}).get("width", 72)
 
+    # hommoe sources carry ownership in OE propOwners rows (owner is the
+    # OE player index, mapped to an H3 color through playerDetails order)
+    # instead of the fh2m index encoding. Build the lookup once.
+    # Towns that are a player's main town may lack a propOwners row;
+    # match them by position against playerDetails.mainTown.
+    # Town faction comes from propCities.factionSid.
+    is_hommoe = unified.get("sourceGame") == "hommoe"
+    hommoe_owner_by_id = {}
+    hommoe_town_type_by_id = {}
+    if is_hommoe:
+        player_details = unified.get("playerDetails") or []
+        main_town_color_by_pos = {}
+        for pd in player_details:
+            mt = pd.get("mainTown")
+            if mt and pd.get("color") in H3M_PLAYER_COLORS:
+                pos = (int(mt.get("x", 0)), int(mt.get("y", 0)),
+                       int(mt.get("z", 0)))
+                main_town_color_by_pos[pos] = pd["color"]
+        for tile_key, obj_list in tiles.items():
+            parts = tile_key.split("_")
+            if len(parts) != 3:
+                continue
+            tx, ty, tz = int(parts[0]), int(parts[1]), int(parts[2])
+            for obj in obj_list:
+                props = obj.get("properties") or {}
+                po = props.get("propOwners") or {}
+                owner_idx = po.get("owner")
+                obj_id = obj.get("id")
+                if owner_idx is not None and isinstance(owner_idx, int) \
+                        and 0 <= owner_idx < len(player_details):
+                    owner_color = player_details[owner_idx].get("color")
+                    if owner_color in H3M_PLAYER_COLORS:
+                        hommoe_owner_by_id[obj_id] = \
+                            H3M_PLAYER_COLORS.index(owner_color)
+                elif obj.get("group") == "KINGDOM_TOWNS" and \
+                        (tx, ty, tz) in main_town_color_by_pos:
+                    # Main town without a propOwners row: owned by the
+                    # player whose mainTown matches this position.
+                    hommoe_owner_by_id[obj_id] = H3M_PLAYER_COLORS.index(
+                        main_town_color_by_pos[(tx, ty, tz)])
+                # Town type from propCities.factionSid
+                if obj.get("group") == "KINGDOM_TOWNS":
+                    pc = props.get("propCities") or {}
+                    faction_sid = pc.get("factionSid") or ""
+                    if faction_sid in HOMMOE_FACTION_TO_H3_TOWN:
+                        hommoe_town_type_by_id[obj_id] = \
+                            HOMMOE_FACTION_TO_H3_TOWN[faction_sid]
+
     # --- Collect the instances to encode, in tile order ---
     # The unified anchors already follow the h3m convention (the
     # fh2m -> unified conversion applied the anchor shifts), so the
@@ -9316,23 +9426,36 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # h3m hero paired to the Heroes II race. The color
                 # (index // 7) converts to the h3m owner byte so the
                 # playable players keep their starting heroes.
+                # hommoe sources override the owner with the OE
+                # propOwners row (the fh2m index math produces wrong
+                # owners for hommoe's sequential indices).
                 hero_meta = (objects_section.get("heroMetadata") or {}).get(str(obj_id)) or {}
                 hero_payload = dict(hero_meta)
                 from correspondence import FH2M_TO_H3M_HERO_RACE
-                race = index % 7
-                hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
-                if hero_type is None:
-                    # A random race (6) or an unmapped race: encode
-                    # a random hero (type 0xFF, sprite AH0000).
-                    hero_type = 0
+                if is_hommoe:
+                    # hommoe: hero type from the OE hero sid faction
+                    # (the fh2m race index math gives wrong types).
+                    h3_type = _hommoe_hero_sid_to_h3_type(
+                        hero_meta.get("sourceHeroSid"))
+                    hero_type = h3_type if h3_type is not None else 0
+                else:
+                    race = index % 7
+                    hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
+                    if hero_type is None:
+                        # A random race (6) or an unmapped race: encode
+                        # a random hero (type 0xFF, sprite AH0000).
+                        hero_type = 0
                 hero_payload["type"] = hero_type
-                owner_color_id = index // 7
-                if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
-                    owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
-                        FH2M_PLAYER_COLORS[owner_color_id],
-                        FH2M_PLAYER_COLORS[owner_color_id])
-                    if owner_color in H3M_PLAYER_COLORS:
-                        hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
+                if is_hommoe and obj_id in hommoe_owner_by_id:
+                    hero_payload["owner"] = hommoe_owner_by_id[obj_id]
+                else:
+                    owner_color_id = index // 7
+                    if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
+                        owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
+                            FH2M_PLAYER_COLORS[owner_color_id],
+                            FH2M_PLAYER_COLORS[owner_color_id])
+                        if owner_color in H3M_PLAYER_COLORS:
+                            hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
                 # The hero template carries the hero CLASS (the first
                 # hero of each block of 8 heroes: 0-7 knight, 8-15
                 # cleric, 16-23 ranger... 136-143 elementalist), not
@@ -9346,10 +9469,20 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # for a castle); the indices 12/13 are the H2 random
                 # town (12 with the castle built); the castleMetadata
                 # carries the defenders.
-                castle_meta = (objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {}
+                castle_meta = dict((objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {})
+                if is_hommoe and obj_id in hommoe_owner_by_id:
+                    # hommoe: set ownerColor from the OE propOwners row
+                    # (castleMetadata is empty for hommoe sources).
+                    castle_meta["ownerColor"] = \
+                        H3M_PLAYER_COLORS[hommoe_owner_by_id[obj_id]]
                 town_type = None
                 random_key = None
-                if index in (12, 13):
+                if is_hommoe and obj_id in hommoe_town_type_by_id:
+                    # hommoe: town type from propCities.factionSid
+                    type_name = hommoe_town_type_by_id[obj_id]
+                    if type_name in H3M_TOWN_TYPES:
+                        town_type = H3M_TOWN_TYPES.index(type_name)
+                elif index in (12, 13):
                     # The h3m random town: its own class 77 (subclass
                     # 0, the AVCranx0.def sprite of the real maps);
                     # the castle status converts through the building
