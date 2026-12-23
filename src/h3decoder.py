@@ -993,8 +993,12 @@ def write_h3m(map_data, output_path):
     if raw_data:
         buffer.write(bytes.fromhex(raw_data))
     else:
-        num_objects = objects.get('Number of Objects', 0)
-        buffer.write(struct.pack('<I', num_objects))
+        # Empty objects section: catalog count + instance count (both 0).
+        # Writing only a single u32 here causes the events section that
+        # follows to be misread as object instances with invalid catalog
+        # indices, crashing the game/editor.
+        buffer.write(struct.pack('<I', 0))  # catalog count
+        buffer.write(struct.pack('<I', 0))  # instance count
 
     # === Timed events ===
     events_section = map_data.get('Events')
