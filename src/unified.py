@@ -10297,13 +10297,6 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 buffer.write(struct.pack("<B", 0xFF))
             buffer.write(b"\x00\x00\x00")  # trailing 3 bytes
 
-    # --- Global events section ---
-    # Events are written separately by write_h3m_events via the Events
-    # section in map_data. Do NOT write them here: embedding them in the
-    # objects raw data causes the game to see two events sections and
-    # crash with a null pointer read.
-    buffer.write(struct.pack("<I", 0))
-
     return buffer.getvalue().hex()
 
 
