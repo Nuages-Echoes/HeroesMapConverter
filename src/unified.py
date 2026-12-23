@@ -3815,9 +3815,11 @@ def _hommoe_objects_to_unified(adventure, width, height=0):
             if not hero_sid or hero_sid == "random" or not row.get("isDefined"):
                 continue
             hm = OrderedDict([("sourceHeroSid", hero_sid)])
-            bits_hex = _h3_hero_spells_bitfield(hero_sid)
-            if bits_hex:
-                hm["spells"] = bits_hex
+            # DIAGNOSTIC: custom hero spells cause a read access violation
+            # in H3 HD during gameplay. All working maps have spells=None.
+            # bits_hex = _h3_hero_spells_bitfield(hero_sid)
+            # if bits_hex:
+            #     hm["spells"] = bits_hex
             hero_metadata[str(entry.get("id"))] = hm
     # Prop rows whose id matches no placed object/squad/marker ("orphan"
     # rows, e.g. left over from deleted objects): kept raw under
