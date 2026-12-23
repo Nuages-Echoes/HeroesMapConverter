@@ -4703,7 +4703,14 @@ def unified_to_h3m(unified):
             ])
         if main_town:
             player["Main Town"] = True
-            player["Generate Hero At Main Town"] = bool(main_town.get("generateHero", True))
+            # hommoe sources carry OE's spawnHero flag, but H3's map-scan
+            # for starting heroes (gen=0 + heroType=0xFF) crashes with a
+            # null pointer write when no hero is linked. Force gen=1 so
+            # the game generates a starting hero at the main town.
+            if unified.get("sourceGame") == "hommoe":
+                player["Generate Hero At Main Town"] = True
+            else:
+                player["Generate Hero At Main Town"] = bool(main_town.get("generateHero", True))
             # The game locates the starting town at its entrance cell,
             # which in every real map is the town instance coords shifted
             # by (-2, 0) (bottom-right corner of the 6x6 town minus 2 in
