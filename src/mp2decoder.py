@@ -455,7 +455,11 @@ def parse_mp2_addon(buffer):
     """Parse a single 15-byte MP2 addon structure."""
     addon = OrderedDict()
     addon["nextAddonIndex"] = read_u16(buffer)
-    addon["objectNameN1"] = read_u8(buffer)
+    # fheroes2 (mp2_helper.cpp loadAddon) multiplies this byte by 2:
+    # the file byte packs the ICN type in its upper 7 bits (low bit =
+    # animated flag), so objectNameN1 >> 2 yields the ObjectIcnType
+    # only after the doubling, like for the tile layers.
+    addon["objectNameN1"] = read_u8(buffer) * 2
     addon["bottomIcnImageIndex"] = read_u8(buffer)
     addon["quantityN"] = read_u8(buffer)
     addon["objectNameN2"] = read_u8(buffer)

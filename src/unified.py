@@ -982,6 +982,99 @@ def _mp2_object_group(obj_type):
     return None
 
 
+# MP2/fh2m object equivalence catalog (data/mp2_object_catalog.json,
+# generated from fheroes2's map_object_info.cpp by
+# src/generate_mp2_catalog.py). MP2 references object pieces as
+# (ICN file, image index) while fh2m references them as
+# (group, catalog position); the catalog maps between the two.
+_MP2_CATALOG_REV = None
+
+
+def _mp2_catalog_rev():
+    """Multi-map (icn_type_id, image_index) -> [(group, object_index, part)]."""
+    global _MP2_CATALOG_REV
+    if _MP2_CATALOG_REV is not None:
+        return _MP2_CATALOG_REV
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "..", "data", "mp2_object_catalog.json")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    icn_id = {name: i for i, name in enumerate(data["icnTypes"])}
+    rev = {}
+    for group, objects in data["catalog"].items():
+        for object_index, obj in enumerate(objects):
+            for part in obj["parts"]:
+                key = (icn_id[part["icn"]], part["index"])
+                rev.setdefault(key, []).append((group, object_index, part))
+    _MP2_CATALOG_REV = rev
+    return rev
+
+
+def _mp2_pieces(tile):
+    """Yield (icn_type_id, image_index) for every object piece of an MP2 tile."""
+    for name_key, index_key in (("objectName1", "bottomIcnImageIndex"),
+                                ("objectName2", "topIcnImageIndex")):
+        icn = tile.get(name_key, 0) >> 2
+        index = tile.get(index_key, 0xFF)
+        if icn and index != 0xFF:
+            yield icn, index
+    for addon in tile.get("addons", []):
+        # parse_mp2_addon stores objectNameN1 doubled (fheroes2
+        # multiplies the raw byte by 2), so >> 2 recovers the ICN type.
+        icn = addon.get("objectNameN1", 0) >> 2
+        index = addon.get("bottomIcnImageIndex", 0xFF)
+        if icn and index != 0xFF:
+            yield icn, index
+        icn = addon.get("objectNameN2", 0) >> 2
+        index = addon.get("topIcnImageIndex", 0xFF)
+        if icn and index != 0xFF:
+            yield icn, index
+
+
+def _mp2_catalog_index(tiles, expected_group):
+    """Resolve MP2 pieces to the fh2m catalog index within expected_group.
+
+    Template matching: every piece votes for the alignments
+    (object, anchor position) that place one of its catalog parts on
+    the piece's tile; the alignment supported by the most distinct
+    pieces wins. Pieces that match no part of the expected group
+    (basements, flags, shadows of other groups, uncataloged
+    original-editor sprites) are ignored, and the score is measured
+    against the resolvable pieces only. A piece can belong to several
+    objects (mine sprites share ICN images with landscape mountains),
+    so the group restriction and the alignment vote are what
+    disambiguate. Returns None when no alignment covers at least half
+    of the resolvable pieces.
+    """
+    rev = _mp2_catalog_rev()
+    pieces = []
+    for tile in tiles:
+        for icn, img in _mp2_pieces(tile):
+            pieces.append((tile["x"], tile["y"], icn, img))
+    if not pieces:
+        return None
+    votes = {}
+    resolvable = 0
+    for pi, (px, py, icn, img) in enumerate(pieces):
+        matched = False
+        for group, object_index, part in rev.get((icn, img), ()):
+            if group != expected_group:
+                continue
+            matched = True
+            key = (object_index, px - part["dx"], py - part["dy"])
+            votes.setdefault(key, set()).add(pi)
+        if matched:
+            resolvable += 1
+    if not votes or not resolvable:
+        return None
+    (object_index, _ax, _ay), matched = max(votes.items(), key=lambda kv: len(kv[1]))
+    if len(matched) < max(1, resolvable // 2):
+        return None
+    return object_index
+
+
 # MP2 castle building bitfield -> FH2M building ID.
 # MP2 stores buildings as a 16-bit bitfield; FH2M uses individual
 # building IDs (bit values from FH2M_BUILDING_NAMES).
@@ -1148,6 +1241,11 @@ def convert_mp2_to_unified(map_data):
                 ("mustHaveSpells", OrderedDict()),
                 ("bannedSpells", []),
                 ("availableToHireMonsterCount", [-1, -1, -1, -1, -1, -1]),
+                # Owner and race in the unified vocabulary (the MP2
+                # color order matches the fh2m one; "Unknown" encodes
+                # as neutral downstream)
+                ("ownerColor", parsed.get("colorName", "Unknown")),
+                ("raceName", parsed.get("race", "Random")),
                 # MP2-specific fields kept for reference
                 ("mp2Color", parsed.get("colorName", "Unknown")),
                 ("mp2Race", parsed.get("race", "Random")),
@@ -1356,7 +1454,16 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
     width = map_data.get("width", 0)
     height = map_data.get("height", width)
 
-    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None):
+    # Tiles sharing an object UID (used as the piece set for catalog
+    # resolution; capturable fragments carry different UIDs per tile
+    # and are handled by spatial proximity instead).
+    uid_tiles = {}
+    for tile in map_data.get("tiles", []):
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if uid:
+            uid_tiles.setdefault(uid, []).append(tile)
+
+    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None, piece_tiles=None):
         x = tile["x"]
         y = tile["y"]
         tile_key = "{}_{}_0".format(x, y)
@@ -1364,11 +1471,19 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         if group is None:
             group = "ADVENTURE_MISCELLANEOUS"
         if obj_index is None:
-            obj_index = tile.get("bottomIcnImageIndex", 0)
-            if obj_index == 0xFF:
-                obj_index = tile.get("topIcnImageIndex", 0)
-            if obj_index == 0xFF:
-                obj_index = 0
+            # Refine the raw MP2 image index to the fh2m catalog
+            # position through the equivalence catalog (the raw index
+            # only matches the catalog position for a few groups like
+            # heroes and monsters).
+            catalog_index = _mp2_catalog_index(piece_tiles or [tile], group)
+            if catalog_index is not None:
+                obj_index = catalog_index
+            else:
+                obj_index = tile.get("bottomIcnImageIndex", 0)
+                if obj_index == 0xFF:
+                    obj_index = tile.get("topIcnImageIndex", 0)
+                if obj_index == 0xFF:
+                    obj_index = 0
         entry = OrderedDict([
             ("id", obj_id),
             ("group", group),
@@ -1393,7 +1508,7 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         obj_type = tile.get("mapObjectType", 0)
         if uid and obj_type:
             data_block_uids.add(uid)
-            _emit(tile, obj_type, uid)
+            _emit(tile, obj_type, uid, piece_tiles=uid_tiles.get(uid, [tile]))
 
     # --- Category 2: capturable objects (anchor = capture position) ---
     # Mines, sawmills, alchemist labs, lighthouses, dragon cities and
@@ -1454,7 +1569,12 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
     for cx, cy, obj_type, uid, cp_id in capturable_anchors:
         tile_idx = cy * width + cx
         tile = map_data["tiles"][tile_idx]
-        _emit(tile, obj_type, uid)
+        # Capturable fragments carry different UIDs per tile: vote
+        # from the spatial neighborhood of the capture anchor.
+        nearby = [map_data["tiles"][ty * width + tx]
+                  for ty in range(max(0, cy - 2), min(height, cy + 3))
+                  for tx in range(max(0, cx - 2), min(width, cx + 3))]
+        _emit(tile, obj_type, uid, piece_tiles=nearby)
 
     # --- Category 3: landscape objects (group by UID, one per group) ---
     # Landscape object types: trees, mountains, rocks, water, miscellaneous
@@ -1514,7 +1634,7 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             fp_cells = sorted(
                 [t["x"] - ax, t["y"] - ay] for t in group_tiles
             )
-            _emit(anchor, obj_type, uid, footprint=fp_cells)
+            _emit(anchor, obj_type, uid, footprint=fp_cells, piece_tiles=group_tiles)
 
     # --- Category 4: remaining single-tile objects ---
     # Objects not covered by data blocks, capturable objects or landscape
@@ -1539,7 +1659,7 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         if obj_type == 0x23:
             continue
         obj_id = uid if uid else tile.get("index", 0)
-        _emit(tile, obj_type, obj_id)
+        _emit(tile, obj_type, obj_id, piece_tiles=uid_tiles.get(uid, [tile]) if uid else [tile])
 
     result = OrderedDict([("tiles", tiles)])
 
