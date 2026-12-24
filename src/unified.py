@@ -4577,7 +4577,15 @@ def unified_to_h3m(unified):
     basic["Version"] = version_name
     basic["Has Hero"] = False
     map_size = unified.get("mapSize", {}).get("width", 72)
-    basic["Map Size"] = map_size
+    src_height = unified.get("mapSize", {}).get("height", map_size)
+    # The H3 engine only accepts the standard square map sizes (36, 72,
+    # 108, ... multiples of 36); any other size crashes the game and the
+    # editor at load. Round the output size up to the next multiple of
+    # 36 and pad the terrain grid by replicating the edge cells. The
+    # source-space math below (tile ids, road stubs, object clamping)
+    # keeps using map_size; only the header and the grid use out_size.
+    out_size = max(36, ((map_size + 35) // 36) * 36)
+    basic["Map Size"] = out_size
     has_underground = bool(unified.get("hasUnderground", False))
     basic["Map Level"] = "Two-level" if has_underground else "Single-level"
     basic["Has Underground"] = has_underground
@@ -5406,10 +5414,15 @@ def unified_to_h3m(unified):
     def build_section(z):
         level_grid = terrain_by_level[z] if z < len(terrain_by_level) else {}
         cells = []
-        for y in range(map_size):
-            for x in range(map_size):
+        for y in range(out_size):
+            for x in range(out_size):
+                # Cells beyond the source map replicate the nearest edge
+                # cell so the padded border keeps the map's terrain
+                # (water stays water, etc.) instead of a dirt frame.
+                gx = min(x, map_size - 1)
+                gy = min(y, src_height - 1)
                 cell_z, terrain_name, picture, mirroring, road, road_props, river, river_props = level_grid.get(
-                    (x, y), (z, "Dirt", 0, "0x00", "None", 0, "None", 0))
+                    (gx, gy), (z, "Dirt", 0, "0x00", "None", 0, "None", 0))
                 cells.append(OrderedDict([
                     ("X", x), ("Y", y), ("Z", cell_z),
                     ("Terrain Type", terrain_name),
@@ -5419,8 +5432,8 @@ def unified_to_h3m(unified):
                     ("Mirroring", mirroring),
                 ]))
         return OrderedDict([
-            ("Size", map_size * map_size * 7),
-            ("Raw Data Length", map_size * map_size * 7),
+            ("Size", out_size * out_size * 7),
+            ("Raw Data Length", out_size * out_size * 7),
             ("Grid", cells),
         ])
 
