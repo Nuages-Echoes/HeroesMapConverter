@@ -987,14 +987,19 @@ def _mp2_object_group(obj_type):
 # src/generate_mp2_catalog.py). MP2 references object pieces as
 # (ICN file, image index) while fh2m references them as
 # (group, catalog position); the catalog maps between the two.
-_MP2_CATALOG_REV = None
+_MP2_CATALOG = None
 
 
-def _mp2_catalog_rev():
-    """Multi-map (icn_type_id, image_index) -> [(group, object_index, part)]."""
-    global _MP2_CATALOG_REV
-    if _MP2_CATALOG_REV is not None:
-        return _MP2_CATALOG_REV
+def _mp2_catalog():
+    """Load the MP2/fh2m equivalence catalog.
+
+    Returns (rev, data, icn_id) where rev is the multi-map
+    (icn_type_id, image_index) -> [(group, object_index, part)], data is
+    the raw catalog dict and icn_id maps ICN names to their type ids.
+    """
+    global _MP2_CATALOG
+    if _MP2_CATALOG is not None:
+        return _MP2_CATALOG
     import json
     import os
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1008,8 +1013,13 @@ def _mp2_catalog_rev():
             for part in obj["parts"]:
                 key = (icn_id[part["icn"]], part["index"])
                 rev.setdefault(key, []).append((group, object_index, part))
-    _MP2_CATALOG_REV = rev
-    return rev
+    _MP2_CATALOG = (rev, data, icn_id)
+    return _MP2_CATALOG
+
+
+def _mp2_catalog_rev():
+    """Multi-map (icn_type_id, image_index) -> [(group, object_index, part)]."""
+    return _mp2_catalog()[0]
 
 
 def _mp2_pieces(tile):
@@ -1073,6 +1083,82 @@ def _mp2_catalog_index(tiles, expected_group):
     if len(matched) < max(1, resolvable // 2):
         return None
     return object_index
+
+
+# MP2 road handling. Roads are drawn as ROAD ICN (id 30) pieces on the
+# tiles they cross, one piece per tile; the piece image is a sprite
+# fragment, not an identifier, so the fh2m ROADS index (8-direction
+# neighbor bitmask + 256 * variant) must be recomputed from the road
+# tile graph. Bit numbering matches fh2m: NW=1, N=2, NE=4, E=8, SE=16,
+# S=32, SW=64, W=128. Index 512 is the castle entrance road (fheroes2
+# returns it when the tile north of the road tile contains a town).
+_MP2_ROAD_ICN = 30
+_MP2_ROAD_DIRS = [(-1, -1, 1), (0, -1, 2), (1, -1, 4), (1, 0, 8),
+                  (1, 1, 16), (0, 1, 32), (-1, 1, 64), (-1, 0, 128)]
+
+
+def _mp2_road_tiles(map_data):
+    """{(x, y): [road piece images]} for MP2 tiles carrying ROAD ICN pieces."""
+    road = {}
+    for tile in map_data.get("tiles", []):
+        images = [img for icn, img in _mp2_pieces(tile) if icn == _MP2_ROAD_ICN]
+        if images:
+            road[(tile["x"], tile["y"])] = images
+    return road
+
+
+def _mp2_town_tiles(map_data):
+    """{(x, y)} of MP2 tiles carrying a castle/town data block."""
+    tiles = map_data.get("tiles", [])
+    out = set()
+    for block in map_data.get("dataBlocks", []):
+        if block.get("blockType") not in ("castle", "random_town", "random_castle"):
+            continue
+        ti = block.get("tileIndex")
+        if ti is not None and ti < len(tiles):
+            out.add((tiles[ti]["x"], tiles[ti]["y"]))
+    return out
+
+
+def _mp2_road_indexes(map_data, town_tiles=()):
+    """{tile: fh2m ROADS index} for every MP2 road tile.
+
+    The bitfield comes from the 8-direction neighborhood over the road
+    tile set. A road tile directly south of a town data-block tile gets
+    index 512 (castle entrance road), mirroring fheroes2's
+    getRoadObjectIndex. Otherwise the original visual variant is
+    preserved when the tile's own piece image matches the (0,0) part of
+    a catalog ROADS object with the same bitfield (lowest index first,
+    which prefers variant 0); the tile image alone cannot determine the
+    bitfield because (0,0) images are shared across many objects.
+    """
+    road = _mp2_road_tiles(map_data)
+    if not road:
+        return {}
+    _rev, catalog, _icn_id = _mp2_catalog()
+    by_bits = {}
+    for oi, obj in enumerate(catalog.get("ROADS") or []):
+        if oi == 512:
+            continue
+        zero = next((p["index"] for p in obj["parts"]
+                     if p["dx"] == 0 and p["dy"] == 0 and not p.get("top")), None)
+        by_bits.setdefault(oi & 0xFF, []).append((oi, zero))
+    indexes = {}
+    for (x, y), images in road.items():
+        if (x, y - 1) in town_tiles:
+            indexes[(x, y)] = 512
+            continue
+        bits = 0
+        for dx, dy, bit in _MP2_ROAD_DIRS:
+            if (x + dx, y + dy) in road:
+                bits |= bit
+        index = bits
+        for oi, zero in by_bits.get(bits, ()):
+            if zero in images:
+                index = oi
+                break
+        indexes[(x, y)] = index
+    return indexes
 
 
 # MP2 castle building bitfield -> FH2M building ID.
@@ -1403,6 +1489,7 @@ def convert_mp2_to_unified(map_data):
     # Terrain grid
     grid = []
     tiles = map_data.get("tiles", [])
+    road_indexes = _mp2_road_indexes(map_data, _mp2_town_tiles(map_data))
     for tile in tiles:
         cell = OrderedDict([
             ("x", tile["x"]),
@@ -1412,6 +1499,9 @@ def convert_mp2_to_unified(map_data):
             ("sourceTerrain", "terrain:{}".format(tile.get("terrainImageIndex", 0))),
             ("flags", tile.get("terrainFlags", 0)),
         ])
+        road_index = road_indexes.get((tile["x"], tile["y"]))
+        if road_index is not None:
+            cell["sourceRoadIndex"] = road_index
         grid.append(cell)
     unified["terrain"] = OrderedDict([
         ("levels", [OrderedDict([("grid", grid)])]),
@@ -1449,6 +1539,8 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
        by UID, emit one object per group at the top-left tile.
     4. Single-tile objects (resources, artifacts, monsters): emit one
        object per tile.
+    5. Roads: one ROADS object per tile carrying a ROAD ICN piece, with
+       the fh2m index recomputed from the road tile graph.
     """
     tiles = OrderedDict()
     width = map_data.get("width", 0)
@@ -1660,6 +1752,18 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             continue
         obj_id = uid if uid else tile.get("index", 0)
         _emit(tile, obj_type, obj_id, piece_tiles=uid_tiles.get(uid, [tile]) if uid else [tile])
+
+    # --- Category 5: roads (ROAD ICN pieces, one object per road tile) ---
+    # Inserted first in the tile's object list, matching the h3m-source
+    # road path; the h3m/fh2m/OE writers pick ROADS objects up from there.
+    road_counter = 0
+    for (x, y), index in sorted(_mp2_road_indexes(map_data, _mp2_town_tiles(map_data)).items()):
+        road_counter += 1
+        tile_key = "{}_{}_0".format(x, y)
+        entry = OrderedDict([("id", 900000 + road_counter),
+                             ("group", "ROADS"),
+                             ("index", index)])
+        tiles.setdefault(tile_key, []).insert(0, entry)
 
     result = OrderedDict([("tiles", tiles)])
 
