@@ -10210,10 +10210,15 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
             patrol = meta.get("isOnPatrol")
             radius = meta.get("patrolRadius") or 0
             buffer.write(struct.pack("<B", radius if patrol else 0xFF))
-            buffer.write(b"\x00" * 16)
             if version_ab:
                 # AB/SoD hero trailer: biography flag, gender, spells
-                # and primary skills flags (all unset: the defaults).
+                # and (SoD only) the primary skills flag. The 16 unknown
+                # bytes are written LAST, after these fields: the reference
+                # h3mlib reader (parse_od_hero.c) reads unknown2[16] at the
+                # very end of the hero object, and writing them here, right
+                # after the patrol radius, misaligns the whole object stream
+                # whenever a hero carries post-patrol content (custom spells,
+                # biography, primary skills).
                 buffer.write(struct.pack("<B", 0))  # no custom biography
                 buffer.write(struct.pack("<B", 0xFF))  # default gender
                 spells_hex = meta.get("spells")
@@ -10234,7 +10239,9 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                         buffer.write(struct.pack("<B", spells_hex & 0xFF))
                     else:
                         buffer.write(struct.pack("<B", 0))  # AB spells byte
-                buffer.write(struct.pack("<B", 0))  # no custom primary skills
+                if version_sod:
+                    buffer.write(struct.pack("<B", 0))  # no custom primary skills
+            buffer.write(b"\x00" * 16)
         elif kind_name == "town":
             # RoE town layout: owner, name, creatures (7 slots),
             # formation, buildings flags, spell bitfields and events.

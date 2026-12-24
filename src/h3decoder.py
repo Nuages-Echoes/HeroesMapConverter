@@ -1030,6 +1030,7 @@ def write_h3m(map_data, output_path):
 # reference h3m2json implementation, used to know how to decode each object's
 # data. Classes not listed here have no per-object data ('none').
 OBJECT_CLASS_KINDS = {
+
     # ground events and pandora boxes
     6: 'pandoraBox', 26: 'event',
     # mines and dwellings (ownable)
@@ -1874,8 +1875,6 @@ def _parse_h3m_hero_object(buffer, level_ab, artifact_id_bytes,
         meta['artifactBag'] = bag
 
     meta['patrolRadius'] = safe_read(buffer, 1)[0]
-    # 16 trailing unknown bytes close the hero object (default 0s).
-    safe_read(buffer, 16)
 
     if level_ab:
         if safe_read(buffer, 1)[0]:
@@ -1888,8 +1887,16 @@ def _parse_h3m_hero_object(buffer, level_ab, artifact_id_bytes,
                 meta['spells'] = safe_read(buffer, 9).hex()
         else:
             meta['spells'] = safe_read(buffer, 1)[0]
-        if safe_read(buffer, 1)[0]:
-            meta['primarySkills'] = list(struct.unpack('<4B', safe_read(buffer, 4)))
+        if level_sod:
+            if safe_read(buffer, 1)[0]:
+                meta['primarySkills'] = list(struct.unpack('<4B', safe_read(buffer, 4)))
+
+    # 16 unknown bytes close the hero object (default 0s). The reference
+    # h3mlib reader (parse_od_hero.c) reads them LAST, after the AB/SOD
+    # fields -- reading them here, right after the patrol radius, misaligns
+    # the object stream whenever a hero carries post-patrol content
+    # (custom spells, biography, primary skills).
+    safe_read(buffer, 16)
 
     return meta
 
