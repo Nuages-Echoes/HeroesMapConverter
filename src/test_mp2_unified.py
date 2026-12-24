@@ -86,11 +86,16 @@ def test_mp2_to_unified_castle():
 
         # Check objects tiles
         tiles = objects.get("tiles", {})
-        castle_tile_key = "5_5_0"
+        # The town object follows the unified (h3m) anchor convention:
+        # entrance (the MP2 data block tile, 5,5) + (2, 0), with the
+        # applied shift stored so the writers restore the source tile.
+        castle_tile_key = "7_5_0"
         assert castle_tile_key in tiles, f"Castle tile {castle_tile_key} not in {list(tiles.keys())}"
         castle_objs = tiles[castle_tile_key]
         assert len(castle_objs) > 0, "No objects on castle tile"
         assert castle_objs[0]["group"] == "KINGDOM_TOWNS", f"Group: {castle_objs[0]['group']}"
+        assert castle_objs[0].get("anchorShift") == [2, 0], \
+            f"anchorShift: {castle_objs[0].get('anchorShift')}"
 
         print("  PASSED")
         return True, unified

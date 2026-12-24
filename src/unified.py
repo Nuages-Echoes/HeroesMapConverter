@@ -1555,10 +1555,10 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         if uid:
             uid_tiles.setdefault(uid, []).append(tile)
 
-    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None, piece_tiles=None):
+    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None, piece_tiles=None,
+              anchor_shift=None):
         x = tile["x"]
         y = tile["y"]
-        tile_key = "{}_{}_0".format(x, y)
         group = _mp2_object_group(obj_type)
         if group is None:
             group = "ADVENTURE_MISCELLANEOUS"
@@ -1585,6 +1585,14 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         ])
         if footprint is not None:
             entry["footprint"] = footprint
+        if anchor_shift:
+            # The unified anchors follow the h3m convention; store the
+            # applied shift so the writers can restore the source tile
+            # (same mechanism as the fh2m -> unified conversion).
+            entry["anchorShift"] = [anchor_shift[0], anchor_shift[1]]
+            x += anchor_shift[0]
+            y += anchor_shift[1]
+        tile_key = "{}_{}_0".format(x, y)
         if tile_key not in tiles:
             tiles[tile_key] = []
         tiles[tile_key].append(entry)
@@ -1600,7 +1608,18 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         obj_type = tile.get("mapObjectType", 0)
         if uid and obj_type:
             data_block_uids.add(uid)
-            _emit(tile, obj_type, uid, piece_tiles=uid_tiles.get(uid, [tile]))
+            # Towns follow the unified (h3m) anchor convention: the
+            # instance sits at the castle entrance + (2, 0), the same
+            # shift the fh2m -> unified conversion applies. The MP2
+            # data block tile is the castle entrance (fheroes2's
+            # UpdateCastleSprite calls the castle position the
+            # entranceTile; the fh2m town anchor is the same position),
+            # so MP2 towns need the shift too. playerDetails.mainTown
+            # keeps the entrance position (the h3m Castle X/Y
+            # convention) and is not shifted.
+            anchor_shift = (2, 0) if _mp2_object_group(obj_type) == "KINGDOM_TOWNS" else None
+            _emit(tile, obj_type, uid, piece_tiles=uid_tiles.get(uid, [tile]),
+                  anchor_shift=anchor_shift)
 
     # --- Category 2: capturable objects (anchor = capture position) ---
     # Mines, sawmills, alchemist labs, lighthouses, dragon cities and
