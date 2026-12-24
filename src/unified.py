@@ -9160,8 +9160,13 @@ def _fh2m_objects_to_unified(map_data):
                 if expected_group is None:
                     return None
                 return (objects_by_id.get(str(obj_id)) or {}).get(expected_group)
+            # The unified format keys the metadata maps by the object
+            # id as a string (JSON object keys); parse_fh2m returns
+            # int keys, which every consumer looks up through
+            # .get(str(oid)) — keep the string form here so the
+            # lookups (town owners, main towns, hero payloads) hit.
             entries = OrderedDict(
-                (obj_id, _fh2m_metadata_to_unified(key, metadata, _lookup(obj_id)))
+                (str(obj_id), _fh2m_metadata_to_unified(key, metadata, _lookup(obj_id)))
                 for obj_id, metadata in value_map.items()
             )
             if key == "castleMetadata":
