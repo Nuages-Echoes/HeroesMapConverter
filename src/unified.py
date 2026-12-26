@@ -8785,7 +8785,21 @@ def unified_to_hommoe(unified):
     # of the node: cell_x = node_x + lx - pivotX,
     # cell_z = node_z - lz + pivotZ.
     if _overlap_filter and (groups or squads_out):
-        obj_cells = []  # (priority, kind, sid, eid, node, cells)
+        # OE reference semantics (mimiasei/map-editor-json-tool
+        # passability.ts): a template's occupied cells split into pure
+        # solid cells (block movement) and walkable interaction cells
+        # (value 2 - a hero stands there to interact). The footprint
+        # JSON stores them as "cells" (all occupied) plus "interact"
+        # (the walkable subset), so pure solid = cells - interact.
+        # Blocked tiles come from pure solid cells only, and an
+        # interactable object stays engageable while at least one
+        # access cell is free - the conflict test for interactable
+        # objects is "are ALL access cells covered", not "does any
+        # cell touch". random-squad / random-res / random-item are
+        # walked onto anywhere and block nothing at all
+        # (NON_BLOCKING_SPAWNER_SIDS upstream).
+        OE_NONBLOCKING_SIDS = {"random-squad", "random-res", "random-item"}
+        obj_cells = []  # (priority, kind, sid, eid, node, solid, access)
         for sid in order:
             g = groups.get(sid)
             if not g:
@@ -8801,13 +8815,21 @@ def unified_to_hommoe(unified):
                 if fp:
                     pvx = fp.get("pivotX", 0)
                     pvz = fp.get("pivotZ", 0)
-                    cells = frozenset(
+                    occupied = frozenset(
                         (nx + c[0] - pvx, nz - c[1] + pvz)
                         for c in fp.get("cells", [[0, 0]])
                     )
+                    access = frozenset(
+                        (nx + c[0] - pvx, nz - c[1] + pvz)
+                        for c in fp.get("interact", [])
+                    )
                 else:
-                    cells = frozenset({(nx, nz)})
-                obj_cells.append((prio, "group", sid, eid, node, cells))
+                    occupied = frozenset({(nx, nz)})
+                    access = frozenset()
+                solid = occupied - access
+                if sid in OE_NONBLOCKING_SIDS:
+                    solid = frozenset()
+                obj_cells.append((prio, "group", sid, eid, node, solid, access))
         for sid, eid, node in squads_out:
             if node is None:
                 continue
@@ -8815,7 +8837,7 @@ def unified_to_hommoe(unified):
             nz = node // width
             obj_cells.append((OBJECT_GROUP_PRIORITY.get("MONSTERS", 5),
                               "squad", sid, eid, node,
-                              frozenset({(nx, nz)})))
+                              frozenset({(nx, nz)}), frozenset()))
 
         # Sort by priority (highest first = lowest number); stable sort
         # keeps placement order within the same priority
@@ -8824,8 +8846,13 @@ def unified_to_hommoe(unified):
         # Greedily keep non-conflicting objects
         kept_cells = set()
         removed_eids = set()
-        for prio, kind, sid, eid, node, cells in obj_cells:
-            if cells & kept_cells:
+        for prio, kind, sid, eid, node, solid, access in obj_cells:
+            # Interactable objects are removed only when EVERY access
+            # cell is covered (they stay engageable through any free
+            # one); pure scenery is removed on any solid conflict.
+            test = access if access else solid
+            conflict = test & kept_cells
+            if conflict and (not access or conflict == test):
                 removed_eids.add(eid)
                 HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
                     ("sid", sid),
@@ -8833,7 +8860,7 @@ def unified_to_hommoe(unified):
                     ("reason", "footprint overlap (post-process)"),
                 ]))
                 continue
-            kept_cells |= cells
+            kept_cells |= solid
 
         if removed_eids:
             # Map removed eids back to unified oids for script generation
