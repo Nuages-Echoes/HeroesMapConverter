@@ -7876,7 +7876,14 @@ def unified_to_hommoe(unified):
     impassable_tiles = set()
     for _level in (unified.get("terrain") or {}).get("levels", []):
         for _cell in _level.get("grid", []):
-            if _cell.get("terrain") in ("Water", "Lava", "Rock"):
+            # Only Water blocks by terrain in Olden Era: the reference
+            # map-editor (mimiasei/map-editor-json-tool passability.ts,
+            # confirmed against real sample maps and in-game tests)
+            # builds the blocked-tile set from object footprints,
+            # elevation walls and waterMap !== 0 only - the tilesMap
+            # biome is never consulted, so Lava (biome 6) and Rock
+            # (emitted as Dirt biome 7) are walkable.
+            if _cell.get("terrain") == "Water":
                 impassable_tiles.add((int(_cell.get("x", 0)),
                                      int(_cell.get("y", 0)),
                                      int(_cell.get("z", 0))))
@@ -8592,11 +8599,13 @@ def unified_to_hommoe(unified):
                 ]))
                 continue
             if group == "MONSTERS":
-                # User decision: a monster on an impassable tile (water,
-                # lava, rock terrain, or covered by another object's def
-                # passability mask) is dropped - H3 tolerates such stacked
-                # monsters, OE does not (squads are keyed by node and the
-                # tile is unreachable anyway).
+                # User decision: a monster on an impassable tile (water
+                # terrain, or covered by another object's def passability
+                # mask) is dropped - H3 tolerates such stacked monsters,
+                # OE does not (squads are keyed by node). Lava and rock
+                # are NOT impassable in OE (walkable biomes, see the
+                # impassable_tiles construction above), so monsters on
+                # lava are kept.
                 try:
                     _pk = tile_key.split("_")
                     _mx, _my, _mz = int(_pk[0]), int(_pk[1]), int(_pk[2]) if len(_pk) > 2 else 0
