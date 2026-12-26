@@ -8843,23 +8843,80 @@ def unified_to_hommoe(unified):
         # keeps placement order within the same priority
         obj_cells.sort(key=lambda o: o[0])
 
-        # Greedily keep non-conflicting objects
+        # Greedily keep non-conflicting objects. Protected state:
+        # kept_cells = pure solid cells of kept objects (they block
+        # movement and drive the interactable removal test);
+        # free_access = eid -> still-free access cells of each kept
+        # interactable / guard squad. Any object whose solid cells
+        # would cover EVERY remaining free access cell of some earlier
+        # kept object is removed instead (the later, lower-priority
+        # object yields) - solid overlap alone is tolerated: the OE
+        # reference loads such maps (its validator flags solid overlaps
+        # but its fixes relocate rather than delete), reachability is
+        # what matters, and the original MP2 stacks landscape visually
+        # on 81% of its landscape tiles.
         kept_cells = set()
+        free_access = {}       # eid -> set of still-free access cells
+        access_index = {}      # access cell -> [eids] (candidate lookup)
         removed_eids = set()
+
+        def _remove(eid, sid):
+            removed_eids.add(eid)
+            HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                ("sid", sid),
+                ("id", eid),
+                ("reason", "footprint overlap (post-process)"),
+            ]))
+
+        def _unreachable_by(solid):
+            """True when `solid` would cover every remaining free access
+            cell of some kept object (making it unreachable)."""
+            candidates = set()
+            for c in solid:
+                candidates.update(access_index.get(c, ()))
+            for eid in candidates:
+                free = free_access.get(eid)
+                if free and free <= solid:
+                    return True
+            return False
+
         for prio, kind, sid, eid, node, solid, access in obj_cells:
-            # Interactable objects are removed only when EVERY access
-            # cell is covered (they stay engageable through any free
-            # one); pure scenery is removed on any solid conflict.
-            test = access if access else solid
-            conflict = test & kept_cells
-            if conflict and (not access or conflict == test):
-                removed_eids.add(eid)
-                HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
-                    ("sid", sid),
-                    ("id", eid),
-                    ("reason", "footprint overlap (post-process)"),
-                ]))
+            if access:
+                # Interactable: removed only when EVERY access cell is
+                # already covered by kept solid cells (it stays
+                # engageable through any free one).
+                if access <= kept_cells:
+                    _remove(eid, sid)
+                    continue
+            elif kind == "squad":
+                # Guard squad: its single walked-onto cell must be free
+                # of kept solid cells.
+                if solid & kept_cells:
+                    _remove(eid, sid)
+                    continue
+            # Any kept object must not make an earlier kept object
+            # unreachable: if its solid cells would cover every
+            # remaining free access cell of some kept object, the later
+            # (lower-priority) object yields.
+            if solid and _unreachable_by(solid):
+                _remove(eid, sid)
                 continue
+            # Keep: previously kept objects' free access shrinks by this
+            # object's solid cells (own group registered afterwards so
+            # it is never reduced by its own solid). The stored sets must
+            # be mutable: `free -= solid` on a frozenset would rebind the
+            # loop variable and leave the dict entry unchanged.
+            for other_eid, free in free_access.items():
+                if other_eid != eid:
+                    free -= solid
+            if access:
+                free_access[eid] = set(access - kept_cells)
+            elif kind == "squad":
+                # A guard's node is its own access cell.
+                free_access[eid] = set(solid)
+            if access or kind == "squad":
+                for c in free_access[eid]:
+                    access_index.setdefault(c, []).append(eid)
             kept_cells |= solid
 
         if removed_eids:
