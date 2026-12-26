@@ -7887,6 +7887,14 @@ def unified_to_hommoe(unified):
                 impassable_tiles.add((int(_cell.get("x", 0)),
                                      int(_cell.get("y", 0)),
                                      int(_cell.get("z", 0))))
+    # MP2 sources store each landscape object's true UID-group cells as
+    # an explicit footprint; the h3m def mask applied at the unified
+    # (top-left) anchor would throw phantom blocks off the object onto
+    # free tiles (anchor convention mismatch), dropping monsters that
+    # stand on free ground in the original file. h3m sources carry
+    # footprints derived from def masks at correct anchors, so the
+    # preference is scoped to MP2 sources only.
+    _prefer_explicit_fp = unified.get("sourceGame") == "mp2"
     for _tk, _ol in (objects.get("tiles") or {}).items():
         for _o in _ol:
             if _o.get("group") in ("MONSTERS", "ROADS", "STREAMS", "MAP_EXTRAS"):
@@ -7896,6 +7904,11 @@ def unified_to_hommoe(unified):
                 _ox, _oy = int(_p[0]), int(_p[1])
                 _oz = int(_p[2]) if len(_p) > 2 else 0
             except (ValueError, IndexError):
+                continue
+            _fp = _o.get("footprint")
+            if _prefer_explicit_fp and _fp:
+                for _dx, _dy in _fp:
+                    impassable_tiles.add((_ox + int(_dx), _oy + int(_dy), _oz))
                 continue
             _ref = _unified_obj_h3m_ref(
                 _o, terrain_by_pos.get((_ox, _oy), "Grass"))
