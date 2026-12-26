@@ -1556,9 +1556,12 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
        proximity to the capture anchor instead.
     3. Landscape objects (trees, mountains, rocks, water): group tiles
        by UID, emit one object per group at the top-left tile.
-    4. Remaining objects (resources, artifacts, monsters, dwellings,
-       miscellaneous): group fragment tiles by UID and emit one object
-       per group (single-tile objects stay one per tile).
+    3b. Dwellings: spatial clusters of dwelling-typed tiles, one object
+       per action-form (entrance) tile - fragment UIDs are per-tile, so
+       UID grouping cannot reconstruct them (same problem as mines).
+    4. Remaining objects (resources, artifacts, monsters, miscellaneous):
+       group fragment tiles by UID and emit one object per group
+       (single-tile objects stay one per tile).
     5. Roads: one ROADS object per tile carrying a ROAD ICN piece, with
        the fh2m index recomputed from the road tile graph.
     """
@@ -1767,18 +1770,94 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             )
             _emit(anchor, obj_type, uid, footprint=fp_cells, piece_tiles=group_tiles)
 
-    # --- Category 4: remaining objects (one per UID group) ---
-    # Objects not covered by data blocks, capturable objects or landscape
-    # groups. Multi-tile objects share one UID across their fragment
-    # tiles (e.g. HEROES.MP2's whirlpool at (6,3)-(8,4): six tiles, one
-    # UID, six OBJNWATR fragments of a single catalog object), so emit
-    # ONE object per UID group at the top-left tile with the group's
-    # footprint - emitting one entry per fragment tile would duplicate
-    # the object on every tile it covers. Tiles whose types disagree
-    # beyond the non-action/action (0x80) pair share a UID number by
-    # collision rather than object identity, so they split into
-    # separate groups by base type.
+    # --- Category 3b: dwellings (spatial clusters, one per entrance) ---
+    # Same treatment as capturable mines (category 2): dwelling fragment
+    # tiles carry DIFFERENT UIDs per tile (40 of HEROES.MP2's 44 dwelling
+    # clusters have distinct uid1 values on every tile), so UID grouping
+    # cannot reconstruct them - each typed fragment would become its own
+    # object (duplicated dwellings), and fragments whose UID collides
+    # with a landscape UID would be skipped entirely (missing dwellings).
+    # Instead, cluster dwelling-typed tiles by 8-adjacency and emit ONE
+    # object per action-form tile (type & 0x80 - the entrance heroes
+    # interact with, the authoritative anchor like the capture position
+    # for mines); N-form fragments attach to the nearest action tile of
+    # their cluster. Clusters without any action tile emit one object at
+    # the top-left tile. UID collisions are ignored for membership (that
+    # is what made dwellings disappear); the object id falls back to the
+    # tile index when the anchor UID is already claimed.
+    DWELLING_TYPES = {
+        t for t, v in MP2_TO_FH2M_OBJECT_GROUPS.items()
+        if v[0] == "ADVENTURE_DWELLINGS"
+    } - CAPTURABLE_TYPES
     covered_uids = set(data_block_uids) | set(landscape_groups.keys())
+
+    dwell_tiles = [
+        t for t in map_data.get("tiles", [])
+        if t.get("mapObjectType", 0) in DWELLING_TYPES
+        and t.get("index") not in capturable_covered_tiles
+    ]
+    dwell_parent = {t["index"]: t["index"] for t in dwell_tiles}
+
+    def _dwell_find(i):
+        while dwell_parent[i] != i:
+            dwell_parent[i] = dwell_parent[dwell_parent[i]]
+            i = dwell_parent[i]
+        return i
+
+    dwell_pos = {(t["x"], t["y"]): t["index"] for t in dwell_tiles}
+    for t in dwell_tiles:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = dwell_pos.get((t["x"] + dx, t["y"] + dy))
+                if n is not None:
+                    dwell_parent[_dwell_find(t["index"])] = _dwell_find(n)
+    dwell_clusters = OrderedDict()
+    for t in dwell_tiles:
+        dwell_clusters.setdefault(_dwell_find(t["index"]), []).append(t)
+
+    dwelling_covered_tiles = set()
+    for cluster in dwell_clusters.values():
+        cluster.sort(key=lambda t: t["index"])
+        action_tiles = [t for t in cluster if t["mapObjectType"] & 0x80]
+        if action_tiles:
+            # One building per entrance; fragments attach to the nearest
+            # entrance (ties broken by tile index for determinism).
+            buildings = [(a, [a]) for a in action_tiles]
+            for t in cluster:
+                if t["mapObjectType"] & 0x80:
+                    continue
+                best = min(
+                    range(len(action_tiles)),
+                    key=lambda i: ((t["x"] - action_tiles[i]["x"]) ** 2
+                                   + (t["y"] - action_tiles[i]["y"]) ** 2,
+                                  action_tiles[i]["index"]),
+                )
+                buildings[best][1].append(t)
+        else:
+            anchor = min(cluster, key=lambda t: (t["y"], t["x"]))
+            buildings = [(anchor, list(cluster))]
+        for anchor, b_tiles in buildings:
+            dwelling_covered_tiles.update(t["index"] for t in b_tiles)
+            uid = (anchor.get("level1ObjectUID", 0)
+                   or anchor.get("level2ObjectUID", 0))
+            obj_id = uid if (uid and uid not in covered_uids) else anchor["index"]
+            obj_type = anchor["mapObjectType"]
+            ax, ay = anchor["x"], anchor["y"]
+            fp_cells = sorted([t["x"] - ax, t["y"] - ay] for t in b_tiles)
+            _emit(anchor, obj_type, obj_id, footprint=fp_cells,
+                  piece_tiles=b_tiles)
+
+    # --- Category 4: remaining objects (one per UID group) ---
+    # Objects not covered by data blocks, capturable objects, dwellings
+    # or landscape groups. Multi-tile objects share one UID across their
+    # fragment tiles (e.g. HEROES.MP2's whirlpool at (6,3)-(8,4): six
+    # tiles, one UID, six OBJNWATR fragments of a single catalog object),
+    # so emit ONE object per UID group at the top-left tile with the
+    # group's footprint - emitting one entry per fragment tile would
+    # duplicate the object on every tile it covers. Tiles whose types
+    # disagree beyond the non-action/action (0x80) pair share a UID
+    # number by collision rather than object identity, so they split
+    # into separate groups by base type.
     cat4_groups = OrderedDict()  # (uid, base type) -> fragment tiles
     for tile in map_data.get("tiles", []):
         obj_type = tile.get("mapObjectType", 0)
@@ -1788,8 +1867,12 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             continue  # already handled
         if obj_type in CAPTURABLE_TYPES:
             continue  # already handled via capture positions
+        if obj_type in DWELLING_TYPES:
+            continue  # already handled via spatial clusters
         if tile.get("index") in capturable_covered_tiles:
             continue  # fragment of a capturable object
+        if tile.get("index") in dwelling_covered_tiles:
+            continue  # fragment of a dwelling
         uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
         if uid and uid in covered_uids:
             continue  # already emitted
