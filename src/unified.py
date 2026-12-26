@@ -1092,17 +1092,36 @@ def _mp2_catalog_index(tiles, expected_group):
 # tile graph. Bit numbering matches fh2m: NW=1, N=2, NE=4, E=8, SE=16,
 # S=32, SW=64, W=128. Index 512 is the castle entrance road (fheroes2
 # returns it when the tile north of the road tile contains a town).
+#
+# Only some ROAD images mark a tile as a road cell (fheroes2
+# maps_tiles.cpp isSpriteRoad allowedIndecies). The remaining images
+# are sprite fragments that spill onto neighbouring tiles from a road
+# object's multi-tile sprite (e.g. HEROES.MP2 images 1, 8, 10, 11, 15,
+# 22, 23, 24, 25, 27); tiles carrying only those are not road cells -
+# marking them as road too would double the road width and pollute the
+# neighbor bitmask graph.
 _MP2_ROAD_ICN = 30
+_MP2_ROAD_ALLOWED_IMAGES = frozenset({
+    0, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21, 26, 28, 29,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+    48,
+})
 _MP2_ROAD_DIRS = [(-1, -1, 1), (0, -1, 2), (1, -1, 4), (1, 0, 8),
                   (1, 1, 16), (0, 1, 32), (-1, 1, 64), (-1, 0, 128)]
 
 
 def _mp2_road_tiles(map_data):
-    """{(x, y): [road piece images]} for MP2 tiles carrying ROAD ICN pieces."""
+    """{(x, y): [road piece images]} for MP2 tiles marked as road cells.
+
+    A tile counts only when it carries a ROAD piece whose image is in
+    _MP2_ROAD_ALLOWED_IMAGES (fheroes2 isSpriteRoad semantics); tiles
+    carrying only spill-over fragments of a neighbouring road object's
+    sprite are excluded.
+    """
     road = {}
     for tile in map_data.get("tiles", []):
         images = [img for icn, img in _mp2_pieces(tile) if icn == _MP2_ROAD_ICN]
-        if images:
+        if any(img in _MP2_ROAD_ALLOWED_IMAGES for img in images):
             road[(tile["x"], tile["y"])] = images
     return road
 
@@ -1137,7 +1156,7 @@ def _mp2_road_indexes(map_data, town_tiles=()):
         return {}
     _rev, catalog, _icn_id = _mp2_catalog()
     by_bits = {}
-    for oi, obj in enumerate(catalog.get("ROADS") or []):
+    for oi, obj in enumerate((catalog.get("catalog") or {}).get("ROADS") or []):
         if oi == 512:
             continue
         zero = next((p["index"] for p in obj["parts"]
