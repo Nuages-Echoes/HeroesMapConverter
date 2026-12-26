@@ -8563,6 +8563,12 @@ def unified_to_hommoe(unified):
                         # z-1 in OE), so shift the whole object after the
                         # gate alignment
                         _by += 1
+                    if group == "KINGDOM_TOWNS":
+                        # user decision: OE castles sit one square WEST of
+                        # their H3 position (west = -x in unified coords,
+                        # same x in OE), so shift the whole object after
+                        # the gate alignment
+                        _bx -= 1
                     if _fp:
                         _pivx, _pivz = _fp["pivotX"], _fp["pivotZ"]
                         _minlx, _minlz, _maxlx, _maxlz = _oe_fp_bbox(_fp)
