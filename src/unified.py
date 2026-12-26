@@ -798,7 +798,7 @@ MP2_TO_FH2M_OBJECT_GROUPS = {
     0xAE: ("ADVENTURE_TREASURES", "random_resource"), # OBJ_RNDRESOURCE
     0x86: ("ADVENTURE_TREASURES", "treasure_chest"), # OBJ_TREASURECHEST
     0x80: ("ADVENTURE_TREASURES", "water_chest"), # OBJ_WATERCHEST
-    0xDA: ("ADVENTURE_TREASURES", "flotsam"), # OBJ_FLOTSAM
+    0xDA: ("ADVENTURE_WATER", "flotsam"), # OBJ_FLOTSAM (catalog group)
     # Artifacts
     0xA9: ("ADVENTURE_ARTIFACTS", "artifact"), # OBJ_ARTIFACT
     0xAC: ("ADVENTURE_ARTIFACTS", "random_ultimate_artifact"), # OBJ_RNDULTIMATEARTIFACT
@@ -863,13 +863,13 @@ MP2_TO_FH2M_OBJECT_GROUPS = {
     0x87: ("ADVENTURE_POWER_UPS", "faerie_ring"),    # OBJ_FAERIERING (action)
     0x0A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJN_GAZEBO
     0x8A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJ_GAZEBO (action)
-    0x19: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJN_OBELISK
-    0x99: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJ_OBELISK (action)
+    0x19: ("ADVENTURE_MISCELLANEOUS", "obelisk"),   # OBJN_OBELISK (catalog group)
+    0x99: ("ADVENTURE_MISCELLANEOUS", "obelisk"),   # OBJ_OBELISK (action, catalog group)
     0x52: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJN_ARTESIANSPRING
     0xD2: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJ_ARTESIANSPRING (action)
     0x5E: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJN_MAGICWELL
     0xDE: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJ_MAGICWELL (action)
-    0xDF: ("ADVENTURE_POWER_UPS", "magic_garden"),   # OBJ_MAGICGARDEN
+    0xDF: ("ADVENTURE_MISCELLANEOUS", "magic_garden"), # OBJ_MAGICGARDEN (catalog group)
     0x44: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJN_TREEKNOWLEDGE
     0xC4: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJ_TREEKNOWLEDGE (action)
     0x46: ("ADVENTURE_POWER_UPS", "temple"),         # OBJN_TEMPLE
@@ -887,8 +887,8 @@ MP2_TO_FH2M_OBJECT_GROUPS = {
     0x54: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJN_WATERINGHOLE
     0xD4: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJ_WATERINGHOLE (action)
     0x89: ("ADVENTURE_POWER_UPS", "fountain"),       # OBJ_FOUNTAIN
-    0x88: ("ADVENTURE_POWER_UPS", "campfire"),       # OBJ_CAMPFIRE
-    0x84: ("ADVENTURE_POWER_UPS", "skeleton"),       # OBJ_SKELETON
+    0x88: ("ADVENTURE_TREASURES", "campfire"),       # OBJ_CAMPFIRE (catalog group)
+    0x84: ("ADVENTURE_MISCELLANEOUS", "skeleton"),   # OBJ_SKELETON (catalog group)
     0x8B: ("ADVENTURE_POWER_UPS", "genie_lamp"),     # OBJ_ANCIENTLAMP
     0x9F: ("ADVENTURE_POWER_UPS", "shrine_first_circle"),  # OBJ_SHRINE1
     0xCA: ("ADVENTURE_POWER_UPS", "shrine_second_circle"), # OBJ_SHRINE2
@@ -904,13 +904,13 @@ MP2_TO_FH2M_OBJECT_GROUPS = {
     0xCF: ("ADVENTURE_MISCELLANEOUS", "sphinx"),     # OBJ_SPHINX
     0x1E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJN_ORACLE
     0x9E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJ_ORACLE (action)
-    0x20: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJN_SHIPWRECK
-    0xA0: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJ_SHIPWRECK (action)
-    0x5B: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJN_DERELICTSHIP
-    0xDB: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJ_DERELICTSHIP (action)
-    0xDC: ("ADVENTURE_MISCELLANEOUS", "shipwreck_survivor"), # OBJ_SHIPWRECKSURVIROR
-    0x59: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJN_MAGELLANMAPS
-    0xD9: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJ_MAGELLANMAPS (action)
+    0x20: ("ADVENTURE_WATER", "shipwreck"),  # OBJN_SHIPWRECK (catalog group)
+    0xA0: ("ADVENTURE_WATER", "shipwreck"),  # OBJ_SHIPWRECK (action, catalog group)
+    0x5B: ("ADVENTURE_WATER", "derelict_ship"), # OBJN_DERELICTSHIP (catalog group)
+    0xDB: ("ADVENTURE_WATER", "derelict_ship"), # OBJ_DERELICTSHIP (action, catalog group)
+    0xDC: ("ADVENTURE_WATER", "shipwreck_survivor"), # OBJ_SHIPWRECKSURVIROR (catalog group)
+    0x59: ("ADVENTURE_WATER", "magellans_maps"), # OBJN_MAGELLANMAPS (catalog group)
+    0xD9: ("ADVENTURE_WATER", "magellans_maps"), # OBJ_MAGELLANMAPS (action, catalog group)
     0x25: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJN_WAGONCAMP
     0xA5: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJ_WAGONCAMP (action)
     0xD0: ("ADVENTURE_MISCELLANEOUS", "wagon"),      # OBJ_WAGON
@@ -930,14 +930,14 @@ MP2_TO_FH2M_OBJECT_GROUPS = {
     0xD3: ("ADVENTURE_MISCELLANEOUS", "troll_bridge"), # OBJ_TROLLBRIDGE (action)
     0x24: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJN_STONELIGHTS
     0xA4: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJ_STONELIGHTS (action)
-    0xC2: ("ADVENTURE_MISCELLANEOUS", "standing_stones"), # OBJ_STANDINGSTONES
+    0xC2: ("ADVENTURE_POWER_UPS", "standing_stones"), # OBJ_STANDINGSTONES (catalog group)
     0xC3: ("ADVENTURE_MISCELLANEOUS", "idol"),       # OBJ_IDOL
     0x72: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJN_ARENA
     0xF2: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJ_ARENA (action)
     0x73: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJN_BARROWMOUNDS
     0xF3: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJ_BARROWMOUNDS (action)
     0xF7: ("ADVENTURE_MISCELLANEOUS", "barrier"),    # OBJ_BARRIER
-    0xA7: ("ADVENTURE_MISCELLANEOUS", "whirlpool"),  # OBJ_WHIRLPOOL
+    0xA7: ("ADVENTURE_WATER", "whirlpool"),  # OBJ_WHIRLPOOL (catalog group)
     # Water objects
     0xAB: ("ADVENTURE_WATER", "boat"),        # OBJ_BOAT
     0x83: ("ADVENTURE_WATER", "buoy"),        # OBJ_BUOY
