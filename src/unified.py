@@ -1556,8 +1556,9 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
        proximity to the capture anchor instead.
     3. Landscape objects (trees, mountains, rocks, water): group tiles
        by UID, emit one object per group at the top-left tile.
-    4. Single-tile objects (resources, artifacts, monsters): emit one
-       object per tile.
+    4. Remaining objects (resources, artifacts, monsters, dwellings,
+       miscellaneous): group fragment tiles by UID and emit one object
+       per group (single-tile objects stay one per tile).
     5. Roads: one ROADS object per tile carrying a ROAD ICN piece, with
        the fh2m index recomputed from the road tile graph.
     """
@@ -1766,10 +1767,19 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
             )
             _emit(anchor, obj_type, uid, footprint=fp_cells, piece_tiles=group_tiles)
 
-    # --- Category 4: remaining single-tile objects ---
+    # --- Category 4: remaining objects (one per UID group) ---
     # Objects not covered by data blocks, capturable objects or landscape
-    # groups
+    # groups. Multi-tile objects share one UID across their fragment
+    # tiles (e.g. HEROES.MP2's whirlpool at (6,3)-(8,4): six tiles, one
+    # UID, six OBJNWATR fragments of a single catalog object), so emit
+    # ONE object per UID group at the top-left tile with the group's
+    # footprint - emitting one entry per fragment tile would duplicate
+    # the object on every tile it covers. Tiles whose types disagree
+    # beyond the non-action/action (0x80) pair share a UID number by
+    # collision rather than object identity, so they split into
+    # separate groups by base type.
     covered_uids = set(data_block_uids) | set(landscape_groups.keys())
+    cat4_groups = OrderedDict()  # (uid, base type) -> fragment tiles
     for tile in map_data.get("tiles", []):
         obj_type = tile.get("mapObjectType", 0)
         if not obj_type:
@@ -1788,8 +1798,28 @@ def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
         # was already emitted via its data block
         if obj_type == 0x23:
             continue
-        obj_id = uid if uid else tile.get("index", 0)
-        _emit(tile, obj_type, obj_id, piece_tiles=uid_tiles.get(uid, [tile]) if uid else [tile])
+        key = (uid if uid else tile.get("index", 0), obj_type & 0x7F)
+        cat4_groups.setdefault(key, []).append(tile)
+
+    for (obj_id, _base_type), group_tiles in cat4_groups.items():
+        if len(group_tiles) == 1:
+            tile = group_tiles[0]
+            uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+            _emit(tile, tile.get("mapObjectType", 0), obj_id,
+                  piece_tiles=uid_tiles.get(uid, [tile]) if uid else [tile])
+            continue
+        anchor = min(group_tiles, key=lambda t: (t["y"], t["x"]))
+        type_counts = {}
+        for t in group_tiles:
+            t_type = t.get("mapObjectType", 0)
+            type_counts[t_type] = type_counts.get(t_type, 0) + 1
+        # Most common type wins; on ties prefer the action form (the
+        # 0x80 bit carries the gameplay semantics).
+        obj_type = max(type_counts, key=lambda t: (type_counts[t], t))
+        ax, ay = anchor["x"], anchor["y"]
+        fp_cells = sorted([t["x"] - ax, t["y"] - ay] for t in group_tiles)
+        _emit(anchor, obj_type, obj_id, footprint=fp_cells,
+              piece_tiles=group_tiles)
 
     # --- Category 5: roads (ROAD ICN pieces, one object per road tile) ---
     # Inserted first in the tile's object list, matching the h3m-source
