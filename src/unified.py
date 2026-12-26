@@ -8250,8 +8250,20 @@ def unified_to_hommoe(unified):
                         _idx = obj.get("index")
                         if _idx is not None and 0 <= int(_idx) < 7 * len(FH2M_PLAYER_COLORS):
                             _hcolor = FH2M_PLAYER_COLORS[int(_idx) // 7]
-                    _hcolor = FH2M_TO_H3M_COLOR_ALIAS.get(_hcolor, _hcolor) if _hcolor else None
-                    _howner = color_owner.get(_hcolor) if _hcolor else None
+                    _howner = None
+                    if _hcolor:
+                        # color_owner is keyed by the unified player color
+                        # names, which follow the SOURCE convention (fh2m
+                        # "Yellow" for mp2/fh2m sources, h3m "Tan" for h3m).
+                        # Try the source name first, then its H3 alias:
+                        # aliasing before the lookup made the fh2m/MP2
+                        # "Yellow" hero search for "Tan", miss, and fall
+                        # back to neutral owner -1 (user-reported: the
+                        # necropolis player started with no hero).
+                        _howner = color_owner.get(_hcolor)
+                        if _howner is None:
+                            _howner = color_owner.get(
+                                FH2M_TO_H3M_COLOR_ALIAS.get(_hcolor, _hcolor))
                     # Faction-matched hero sid (this branch only runs for
                     # h2/h3 sources): a placed hero gets a hero of its
                     # player's castle faction instead of "random"
