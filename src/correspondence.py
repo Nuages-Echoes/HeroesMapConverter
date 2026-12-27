@@ -4068,20 +4068,20 @@ FH2M_TO_H3M_MISC = {
     # (subclass 0, green) so the whole family stays one monolith
     # family, as in H2 where all liths are interlinked.
     "MISC_35": (45, 0),   # Stone Liths, generic -> two-way monolith (green)
-    "MISC_36": (45, 0),   # Stone Liths, generic 2 -> two-way monolith (green)
-    "MISC_37": (45, 0),   # Stone Liths, Resurrection variant -> two-way monolith (green)
+    "MISC_36": (45, 0),   # Stone Liths, variant -> two-way monolith (green)
+    "MISC_37": (45, 0),   # Stone Liths, variant 2 -> two-way monolith (green)
+    "MISC_38": (45, 0),   # Stone Liths, Resurrection variant -> two-way monolith (green)
     # The Observation Tower converts to the h3m Redwood Observatory
     # (class 58, AvXRedW.def) - the inverse of the h3m -> fh2m
     # pairing; the class 99 is the Trading Post, not a lookout tower.
-    # The fh2m indices of the 4 tower variants differ between the
-    # fheroes2 catalog versions: the open-source catalog puts them
-    # at 41-44, the Olden Era editor at 42-45 (one extra object
-    # before the family), so the whole 41-45 range converts.
-    "MISC_41": (58, 0),   # Observation Tower, grass (open-source catalog)
-    "MISC_42": (58, 0),   # Observation Tower, generic (open) / grass (Olden Era)
-    "MISC_43": (58, 0),   # Observation Tower, desert (open) / generic (Olden Era)
-    "MISC_44": (58, 0),   # Observation Tower, snow (open) / desert (Olden Era)
-    "MISC_45": (58, 0),   # Observation Tower, snow (Olden Era catalog)
+    # In the fh2m v13 catalog (the ordering this repo reads and
+    # writes) the four tower variants sit at 42-45; index 41 is the
+    # Magic Garden, which converts to the h3m mystical garden (55).
+    "MISC_41": (55, 0),   # Magic Garden -> mystical garden
+    "MISC_42": (58, 0),   # Observation Tower, grass
+    "MISC_43": (58, 0),   # Observation Tower, generic
+    "MISC_44": (58, 0),   # Observation Tower, desert
+    "MISC_45": (58, 0),   # Observation Tower, snow
     # POWER_UPS: the Gazebo (index 11) maps to the h3m learning
     # stone (100 - the inverse pairing: the h3m learning stone
     # converts to the Heroes II Gazebo); the other power-ups stay
@@ -4155,7 +4155,7 @@ FH2M_TO_H3M_MISC = {
 H3M_TO_FH2M_INTERACTIVE = {
     45: ("ADVENTURE_MISCELLANEOUS", 35),   # two-way monolith -> Stone Liths
     49: ("ADVENTURE_POWER_UPS", 7),        # magic well -> Magic Well
-    55: ("ADVENTURE_MISCELLANEOUS", 40),   # mystical garden -> Magic Garden
+    55: ("ADVENTURE_MISCELLANEOUS", 41),   # mystical garden -> Magic Garden
     58: ("ADVENTURE_MISCELLANEOUS", 43),   # redwood observatory -> Observation Tower (generic variant)
     100: ("ADVENTURE_POWER_UPS", 11),      # learning stone -> Gazebo
     109: ("ADVENTURE_MISCELLANEOUS", 24),  # water wheel -> Water Wheel
@@ -4176,7 +4176,7 @@ H3M_TO_FH2M_INTERACTIVE = {
     # Additional pairings (per user decision): the h3m editor-only
     # and PoL classes map to their Heroes II counterparts.
     8: ("ADVENTURE_WATER", 4),             # boat -> Boat
-    27: ("ADVENTURE_MISCELLANEOUS", 49),    # eye of the magi -> Eye of the Magi
+    27: ("ADVENTURE_MISCELLANEOUS", 50),    # eye of the magi -> Eye of the Magi
     78: ("ADVENTURE_DWELLINGS", 17),        # refugee camp -> Wagon Camp
     105: ("ADVENTURE_MISCELLANEOUS", 25),   # wagon -> Wagon
     39: ("ADVENTURE_MISCELLANEOUS", 16),    # lean-to -> Lean-to, snow terrain
@@ -4191,10 +4191,10 @@ H3M_TO_FH2M_INTERACTIVE = {
     7: ("ADVENTURE_MISCELLANEOUS", 32),      # black market -> Trading Post
     60: ("ADVENTURE_MISCELLANEOUS", 43),     # pillar of fire -> Observation Tower (generic variant)
     4: ("ADVENTURE_POWER_UPS", 22),           # arena -> Arena
-    94: ("ADVENTURE_MISCELLANEOUS", 46),     # stables -> Stables
-    106: ("ADVENTURE_MISCELLANEOUS", 39),    # war machine factory -> Freeman's Foundry
+    94: ("ADVENTURE_MISCELLANEOUS", 47),     # stables -> Stables
+    106: ("ADVENTURE_MISCELLANEOUS", 40),    # war machine factory -> Freeman's Foundry
     64: ("ADVENTURE_POWER_UPS", 1),           # rally flag -> Watering Hole
-    37: ("ADVENTURE_MISCELLANEOUS", 48),     # hut of the magi -> Hut of the Magi
+    37: ("ADVENTURE_MISCELLANEOUS", 49),     # hut of the magi -> Hut of the Magi
     14: ("ADVENTURE_POWER_UPS", 17),          # swan pond -> Idol
     52: ("ADVENTURE_WATER", 10),              # mermaid -> Mermaid
     107: ("ADVENTURE_POWER_UPS", 22),         # school of war -> Arena

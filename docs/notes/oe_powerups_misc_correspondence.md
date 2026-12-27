@@ -76,19 +76,18 @@ shows what the converter uses now.
 | 35 | Stone Liths | 45:0 |  | Monolith Two Way |  | portal_1 |
 | 36 | Stone Liths (variant) | 45:0 |  | Monolith Two Way |  | portal_2 |
 | 37 | Stone Liths (Resurrection) | 45:0 |  | Monolith Two Way |  | portal_3 |
-| 38 | Event | - |  |  |  |  |
-| 39 | Freeman's Foundry | - |  |  |  | Pit of Glory |
-| 40 | Magic Garden | - |  |  |  | Magic Garden |
-| 41 | Observation Tower (grass) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 42 | Observation Tower (generic) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 43 | Observation Tower (desert) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 44 | Observation Tower (snow) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 45 | Observation Tower (extra variant) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
-| 46 | Stables | - |  |  |  | Stables |
-| 47 | Jail | - |  |  |  | Hero Cage |
-| 48 | Hut of the Magi | - |  |  |  | World Mirror |
-| 49 | Eye of the Magi | - |  |  |  | World Mirror |
-| 50 | ? (doc conflict: Eye of the Magi vs Black Cat) | - |  |  |  |  |
+| 39 | Event | - |  |  |  |  |
+| 40 | Freeman's Foundry | - |  |  |  | Pit of Glory |
+| 41 | Magic Garden | - |  |  |  | Magic Garden |
+| 42 | Observation Tower (grass) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
+| 43 | Observation Tower (generic) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
+| 44 | Observation Tower (desert) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
+| 45 | Observation Tower (snow) | 58:0 |  | Redwood Observatory | Redwood Observatory | Redwood Observatory |
+| 46 | Alchemist Tower | - |  |  |  |  |
+| 47 | Stables | - |  |  |  | Stables |
+| 48 | Jail | - |  |  |  | Hero Cage |
+| 49 | Hut of the Magi | - |  |  |  | World Mirror |
+| 50 | Eye of the Magi | - |  |  |  | World Mirror |
 | 51 | Barrier (Blue) | 9:1 |  | Border Guard |  |  |
 | 52 | Barrier (Green) | 9:3 |  | Border Guard |  |  |
 | 53 | Barrier (Red) | 9:0 |  | Border Guard |  |  |
@@ -141,7 +140,7 @@ shows what the converter uses now.
 | 45:0 | avxptw_3.def | Monolith Two Way | Stone Liths | portal_1 | portal_1 |
 | 6:0 |  | Pandora Box |  | Pandora’s Box | Pandora’s Box |
 | 7:0 |  | Black Market | Trading Post | item_markets | Forge of the Second Man |
-| 13:0 |  | Cartographer | Observation Tower (desert) | Wind Rose | Wind Rose |
+| 13:0 |  | Cartographer | Observation Tower (generic) | Wind Rose | Wind Rose |
 | 22:0 |  | Corpse | Skeleton | Forgotten Remains | Forgotten Remains |
 | 26:0 |  | Event |  |  |  |
 | 27:0 |  | Eye of the Magi | Eye of the Magi | World Mirror | World Mirror |
@@ -156,7 +155,7 @@ shows what the converter uses now.
 | 47:0 |  | School of Magic | Witch's Hut | Four Scholars Observatory | Four Scholars Observatory |
 | 55:0 |  | Mystical Garden | Magic Garden | Magic Garden | Magic Garden |
 | 59:0 |  | Ocean Bottle |  |  |  |
-| 60:0 |  | Pillar of Fire | Observation Tower (desert) | Redwood Observatory | Redwood Observatory |
+| 60:0 |  | Pillar of Fire | Observation Tower (generic) | Redwood Observatory | Redwood Observatory |
 | 63:0 |  | Pyramid | Pyramid | Ancient Crypt | Altar of insight |
 | 64:0 |  | Rally Flag | Watering Hole | Quix’s Altar | Quix’s Altar |
 | 80:0 |  | Sanctuary | Temple | Nightshade Shrine | Town Gate |

@@ -754,7 +754,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 38,
+   "fh2m_index": 39,
    "h2_name": "Event",
    "h3": null,
    "oe_name_current": null,
@@ -762,7 +762,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 39,
+   "fh2m_index": 40,
    "h2_name": "Freeman's Foundry",
    "h3": null,
    "oe_name_current": null,
@@ -770,7 +770,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 40,
+   "fh2m_index": 41,
    "h2_name": "Magic Garden",
    "h3": null,
    "oe_name_current": null,
@@ -778,7 +778,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 41,
+   "fh2m_index": 42,
    "h2_name": "Observation Tower (grass)",
    "h3": {
     "class": 58,
@@ -791,7 +791,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 42,
+   "fh2m_index": 43,
    "h2_name": "Observation Tower (generic)",
    "h3": {
     "class": 58,
@@ -804,7 +804,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 43,
+   "fh2m_index": 44,
    "h2_name": "Observation Tower (desert)",
    "h3": {
     "class": 58,
@@ -817,7 +817,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 44,
+   "fh2m_index": 45,
    "h2_name": "Observation Tower (snow)",
    "h3": {
     "class": 58,
@@ -830,20 +830,15 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 45,
-   "h2_name": "Observation Tower (extra variant)",
-   "h3": {
-    "class": 58,
-    "subtype": 0,
-    "def": null,
-    "name": "Redwood Observatory"
-   },
-   "oe_name_current": "Redwood Observatory",
-   "oe_name": "Redwood Observatory"
+   "fh2m_index": 46,
+   "h2_name": "Alchemist Tower",
+   "h3": null,
+   "oe_name_current": null,
+   "oe_name": null
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 46,
+   "fh2m_index": 47,
    "h2_name": "Stables",
    "h3": null,
    "oe_name_current": null,
@@ -851,7 +846,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 47,
+   "fh2m_index": 48,
    "h2_name": "Jail",
    "h3": null,
    "oe_name_current": null,
@@ -859,7 +854,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 48,
+   "fh2m_index": 49,
    "h2_name": "Hut of the Magi",
    "h3": null,
    "oe_name_current": null,
@@ -867,19 +862,11 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 49,
+   "fh2m_index": 50,
    "h2_name": "Eye of the Magi",
    "h3": null,
    "oe_name_current": null,
    "oe_name": "World Mirror"
-  },
-  {
-   "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 50,
-   "h2_name": "? (doc conflict: Eye of the Magi vs Black Cat)",
-   "h3": null,
-   "oe_name_current": null,
-   "oe_name": null
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
@@ -1477,7 +1464,7 @@
   {
    "group": "ADVENTURE_MISCELLANEOUS",
    "fh2m_index": 43,
-   "h2_name": "Observation Tower (desert)",
+   "h2_name": "Observation Tower (generic)",
    "h3": {
     "class": 13,
     "subtype": 0,
@@ -1515,7 +1502,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 49,
+   "fh2m_index": 50,
    "h2_name": "Eye of the Magi",
    "h3": {
     "class": 27,
@@ -1580,7 +1567,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 48,
+   "fh2m_index": 49,
    "h2_name": "Hut of the Magi",
    "h3": {
     "class": 37,
@@ -1645,7 +1632,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 40,
+   "fh2m_index": 41,
    "h2_name": "Magic Garden",
    "h3": {
     "class": 55,
@@ -1672,7 +1659,7 @@
   {
    "group": "ADVENTURE_MISCELLANEOUS",
    "fh2m_index": 43,
-   "h2_name": "Observation Tower (desert)",
+   "h2_name": "Observation Tower (generic)",
    "h3": {
     "class": 60,
     "subtype": 0,
@@ -1762,7 +1749,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 46,
+   "fh2m_index": 47,
    "h2_name": "Stables",
    "h3": {
     "class": 94,
@@ -1814,7 +1801,7 @@
   },
   {
    "group": "ADVENTURE_MISCELLANEOUS",
-   "fh2m_index": 39,
+   "fh2m_index": 40,
    "h2_name": "Freeman's Foundry",
    "h3": {
     "class": 106,
