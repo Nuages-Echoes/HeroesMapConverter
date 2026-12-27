@@ -11,11 +11,23 @@ table between the two: each catalog object lists its parts as
 This tool interprets the populate*() functions of that file (a scoped
 subset of C++) and emits the catalog as JSON:
 
-    python3 src/generate_mp2_catalog.py /path/to/fheroes2 [output.json]
+    python3 src/generate_mp2_catalog.py /path/to/fheroes2 [output.json] [source-ref]
 
 The output maps, for every group, the ordered object list (the position
 is the fh2m object index) with each object's parts, plus the enum tables
 needed to decode MP2 object references.
+
+IMPORTANT - pin the fheroes2 source to a map-format v13 saving ref (for
+example bd10864e7715e8dc0d11a88f60e0290b7ab340b2, the parent of the
+2026-12-22 "Snowy variants" commit 89bd46b8). This repo reads and writes
+fh2m format version 13 (see h2decoder.CURRENT_SUPPORTED_VERSION), and
+fheroes2 releases after 2026-12-22 save version 14 with two extra
+ADVENTURE_POWER_UPS entries inserted at index 13 (fheroes2 shifts v13
+indexes on load via convertFromV13ToV14). A catalog generated from
+current master therefore resolves MP2 objects to indexes that match
+neither this repo's fh2m output nor maps saved by v13-era fheroes2.
+Pass the pinned ref as the optional third argument so the JSON records
+it in its "source" field.
 """
 
 import json
@@ -981,7 +993,8 @@ def main():
         }
 
     out = {
-        'source': 'fheroes2 src/fheroes2/maps/map_object_info.cpp',
+        'source': 'fheroes2 src/fheroes2/maps/map_object_info.cpp'
+                  + (' @ ' + sys.argv[3] if len(sys.argv) > 3 else ''),
         'icnTypes': [name for name, _ in sorted(icn_types.items(), key=lambda kv: kv[1])],
         'layers': [name for name, _ in sorted(layers.items(), key=lambda kv: kv[1])],
         'groups': [name for name, _ in sorted(groups.items(), key=lambda kv: kv[1])],

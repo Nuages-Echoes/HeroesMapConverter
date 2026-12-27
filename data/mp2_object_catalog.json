@@ -1,5 +1,5 @@
 {
- "source": "fheroes2 src/fheroes2/maps/map_object_info.cpp",
+ "source": "fheroes2 src/fheroes2/maps/map_object_info.cpp @ bd10864e7715e8dc0d11a88f60e0290b7ab340b2",
  "icnTypes": [
   "UNKNOWN",
   "UNUSED_1",
@@ -50443,55 +50443,6 @@
     ]
    },
    {
-    "objectType": "OBJ_WITCH_DOCTORS_HUT",
-    "metadata": [
-     0,
-     0
-    ],
-    "parts": [
-     {
-      "icn": "OBJNSNOW",
-      "index": 214,
-      "dx": 0,
-      "dy": 0,
-      "objectType": "OBJ_WITCH_DOCTORS_HUT",
-      "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 213,
-      "dx": -1,
-      "dy": 0,
-      "objectType": "OBJ_NONE",
-      "layer": "SHADOW_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 212,
-      "dx": -2,
-      "dy": 0,
-      "objectType": "OBJ_NONE",
-      "layer": "SHADOW_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 211,
-      "dx": 0,
-      "dy": -1,
-      "objectType": "OBJ_NON_ACTION_WITCH_DOCTORS_HUT",
-      "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": true
-     }
-    ]
-   },
-   {
     "objectType": "OBJ_MERCENARY_CAMP",
     "metadata": [
      0,
@@ -50525,55 +50476,6 @@
       "dy": 0,
       "objectType": "OBJ_NON_ACTION_MERCENARY_CAMP",
       "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": false
-     }
-    ]
-   },
-   {
-    "objectType": "OBJ_MERCENARY_CAMP",
-    "metadata": [
-     0,
-     0
-    ],
-    "parts": [
-     {
-      "icn": "OBJNSNOW",
-      "index": 217,
-      "dx": 0,
-      "dy": 0,
-      "objectType": "OBJ_MERCENARY_CAMP",
-      "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 218,
-      "dx": 1,
-      "dy": 0,
-      "objectType": "OBJ_NON_ACTION_MERCENARY_CAMP",
-      "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 216,
-      "dx": -1,
-      "dy": 0,
-      "objectType": "OBJ_NON_ACTION_MERCENARY_CAMP",
-      "layer": "OBJECT_LAYER",
-      "anim": 0,
-      "top": false
-     },
-     {
-      "icn": "OBJNSNOW",
-      "index": 215,
-      "dx": -2,
-      "dy": 0,
-      "objectType": "OBJ_NONE",
-      "layer": "SHADOW_LAYER",
       "anim": 0,
       "top": false
      }
