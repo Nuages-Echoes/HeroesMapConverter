@@ -49,15 +49,20 @@ def _write_target(unified_data, detailed_data, target_game, base_name, output_di
     """Write a single target format. Returns the output file path."""
     os.makedirs(output_dir, exist_ok=True)
 
-    if target_game == "hommoe" and detailed_data is not None:
+    if target_game == "hommoe":
         output_path = os.path.join(output_dir, f"{base_name}.map")
-        write_hommoe(detailed_data, output_path)
-        input_sidecar = os.path.splitext(source_path)[0] + ".json"
-        output_sidecar = os.path.splitext(output_path)[0] + ".json"
-        if os.path.exists(input_sidecar):
-            shutil.copyfile(input_sidecar, output_sidecar)
+        if detailed_data is not None:
+            write_hommoe(detailed_data, output_path)
+            input_sidecar = os.path.splitext(source_path)[0] + ".json"
+            output_sidecar = os.path.splitext(output_path)[0] + ".json"
+            if os.path.exists(input_sidecar):
+                shutil.copyfile(input_sidecar, output_sidecar)
+            else:
+                write_hommoe_sidecar(detailed_data, output_path)
         else:
-            write_hommoe_sidecar(detailed_data, output_path)
+            map_data = convert_from_unified(unified_data, "hommoe")
+            write_hommoe(map_data, output_path)
+            write_hommoe_sidecar(map_data, output_path)
         return output_path
 
     map_data = convert_from_unified(unified_data, target_game)
@@ -79,10 +84,10 @@ def convert_file(file_path, output_format, output_dir):
         output_dir: Directory where output files will be written.
 
     Returns:
-        List of output file paths written.
+        (written, errors) — tuple of (list of output paths, list of error strings).
 
     Raises:
-        ConversionError: If the conversion fails.
+        ConversionError: If parsing or unified conversion fails.
     """
     from file_types import FORMAT_ALL
 
@@ -109,8 +114,4 @@ def convert_file(file_path, output_format, output_dir):
         except Exception as e:
             errors.append(f"{target}: {e}")
 
-    if errors and not written:
-        raise ConversionError(f"All conversions failed for {os.path.basename(file_path)}: {'; '.join(errors)}")
-    if errors:
-        raise ConversionError(f"Partial failure for {os.path.basename(file_path)}: {'; '.join(errors)}")
-    return written
+    return written, errors

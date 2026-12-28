@@ -311,10 +311,15 @@ class HeroesMapConverterApp(tk.Tk):
         for path in self.file_paths:
             name = os.path.basename(path)
             try:
-                written = convert_file(path, output_format, output_dir)
+                written, errors = convert_file(path, output_format, output_dir)
                 for w in written:
                     self._log(f"  OK: {name} -> {os.path.basename(w)}")
-                total_ok += 1
+                for err in errors:
+                    self._log(f"  FAIL: {name} ({err})")
+                if written:
+                    total_ok += 1
+                if errors and not written:
+                    total_fail += 1
             except ConversionError as e:
                 self._log(f"  FAIL: {name}: {e}")
                 total_fail += 1
