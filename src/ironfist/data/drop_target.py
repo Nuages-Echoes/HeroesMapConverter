@@ -56,23 +56,19 @@ if IS_WINDOWS:
     _shell32.DragFinish.restype = None
 
     # WNDPROC callback: LRESULT CALLBACK (HWND, UINT, WPARAM, LPARAM)
-    # Must use WINFUNCTYPE (stdcall) for window procedures.
-    # WINFUNCTYPE does NOT acquire the GIL, so we manage it manually.
-    _WNDPROC = ctypes.WINFUNCTYPE(
+    #
+    # Use CFUNCTYPE (not WINFUNCTYPE): on x64 Windows both map to the same
+    # unified calling convention, but CFUNCTYPE auto-acquires the GIL before
+    # invoking the Python callback. WINFUNCTYPE does not, causing fatal
+    # "PyEval_RestoreThread: the function must be called with the GIL held"
+    # crashes when Windows dispatches any message to the subclassed window.
+    _WNDPROC = ctypes.CFUNCTYPE(
         ctypes.c_long,       # LRESULT
         wintypes.HWND,
         wintypes.UINT,
         wintypes.WPARAM,
         wintypes.LPARAM,
     )
-
-    # GIL management for callbacks invoked from native code
-    _PyGILState_Ensure = ctypes.pythonapi.PyGILState_Ensure
-    _PyGILState_Ensure.restype = ctypes.c_int
-    _PyGILState_Ensure.argtypes = []
-    _PyGILState_Release = ctypes.pythonapi.PyGILState_Release
-    _PyGILState_Release.restype = None
-    _PyGILState_Release.argtypes = [ctypes.c_int]
 
     # DragQueryFile index value meaning "return the number of files dropped"
     _DRAGQUERY_COUNT = 0xFFFFFFFF
@@ -109,13 +105,7 @@ class WindowsDropTarget:
         @_WNDPROC
         def _wndproc(hwnd, msg, wParam, lParam):
             if msg == WM_DROPFILES:
-                # Native callback — must acquire the GIL before touching
-                # Python objects (DragQueryFile buffer, tkinter after()).
-                gil_state = _PyGILState_Ensure()
-                try:
-                    self._handle_drop(wParam)
-                finally:
-                    _PyGILState_Release(gil_state)
+                self._handle_drop(wParam)
                 return 0
             return _user32.CallWindowProcW(
                 self.original_wndproc, hwnd, msg, wParam, lParam
