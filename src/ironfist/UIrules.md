@@ -17,6 +17,8 @@ Rules apply to files in this directory only.
     output format labels, format-to-target mapping.
   - `converter.py` — bridge to the existing conversion pipeline (parse →
     unified → write). Exposes `convert_file(path, format, output_dir)`.
+  - `drop_target.py` — Windows OS-level file drag-and-drop via ctypes
+    (WM_DROPFILES / DragAcceptFiles / DragQueryFile). No-op on non-Windows.
 - `default/` — the first UI variant (tkinter, two-panel layout).
   - `app.py` — main application. Left panel: drop zone + file list.
     Right panel: format selector, output directory, convert button, log.
@@ -25,18 +27,20 @@ Rules apply to files in this directory only.
 
 ## UI layout (default variant)
 
-- **Left panel**: clickable drop zone (browse files or folders) + listbox of
-  added files + buttons (Add files, Add folder, Remove selected, Clear all).
+- **Left panel**: drop zone (OS drag-and-drop on Windows, click-to-browse
+  everywhere) + listbox of added files (also a drop target on Windows) +
+  buttons (Add files, Add folder, Remove selected, Clear all).
 - **Right panel**: radio buttons for output format (All, H3M, FH2M, MAP) +
   output directory picker + Convert button + scrolling log.
 - Run with: `python src/ironfist/default/app.py` from the repo root.
 
-## Known limitations
+## Platform notes
 
-- tkinter (standard library) has no native OS-level file drag-and-drop.
-  The drop zone currently supports click-to-browse only. True DnD would
-  require platform-specific code (e.g. ctypes/WM_DROPFILES on Windows)
-  or an external library.
+- **Windows**: full drag-and-drop from Explorer onto the drop zone or the
+  file list. Directories are walked recursively for supported map files.
+- **Linux/macOS**: click-to-browse only (ctypes DnD is Windows-specific).
+  Cross-platform DnD would require an external library (e.g. tkinterdnd2),
+  which violates the standard-library-only rule.
 
 ## Golden rule
 

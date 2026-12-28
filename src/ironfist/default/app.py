@@ -20,14 +20,19 @@ if _DATA_DIR not in sys.path:
 
 from file_types import OUTPUT_FORMATS, FORMAT_ALL, is_supported_file
 from converter import convert_file, ConversionError
+from drop_target import make_drop_target, IS_WINDOWS
 
 
 class DropZone(tk.Frame):
-    """A clickable area that opens a file/directory browser."""
+    """A clickable area that opens a file/directory browser.
+
+    On Windows, also accepts OS-level file drag-and-drop.
+    """
 
     def __init__(self, parent, on_files_added, **kwargs):
         super().__init__(parent, **kwargs)
         self.on_files_added = on_files_added
+        self.drop_target = None
         self.configure(
             bg="#f0f0f0",
             highlightbackground="#999999",
@@ -38,9 +43,13 @@ class DropZone(tk.Frame):
             cursor="hand2",
         )
 
+        drop_text = "Drop files or folders here\nor click to browse"
+        if not IS_WINDOWS:
+            drop_text = "Click to browse for files or folders"
+
         self.label = tk.Label(
             self,
-            text="Drop files or folders here\nor click to browse",
+            text=drop_text,
             bg="#f0f0f0",
             fg="#555555",
             font=("Segoe UI", 12),
@@ -52,6 +61,20 @@ class DropZone(tk.Frame):
             widget.bind("<Button-1>", self._on_click)
             widget.bind("<Enter>", self._on_enter)
             widget.bind("<Leave>", self._on_leave)
+
+    def register_drop_target(self):
+        """Register OS-level drag-and-drop (Windows only). Call after the
+        widget is mapped (e.g. via after_idle) so winfo_id() is valid."""
+        self.drop_target = make_drop_target(self, self.on_files_added)
+        if self.drop_target is None:
+            return
+        self.label.drop_target = make_drop_target(self.label, self.on_files_added)
+
+    def cleanup(self):
+        if self.drop_target:
+            self.drop_target.cleanup()
+        if getattr(self.label, "drop_target", None):
+            self.label.drop_target.cleanup()
 
     def _on_click(self, event):
         self._browse()
@@ -90,8 +113,25 @@ class HeroesMapConverterApp(tk.Tk):
 
         self.file_paths = []
         self.output_dir = os.path.join(os.getcwd(), "output")
+        self._listbox_drop_target = None
 
         self._build_layout()
+
+        # Register OS-level drop targets once widgets are mapped
+        self.after_idle(self._register_drop_targets)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _register_drop_targets(self):
+        self.drop_zone.register_drop_target()
+        self._listbox_drop_target = make_drop_target(
+            self.file_listbox, self._add_paths
+        )
+
+    def _on_close(self):
+        self.drop_zone.cleanup()
+        if self._listbox_drop_target:
+            self._listbox_drop_target.cleanup()
+        self.destroy()
 
     def _build_layout(self):
         main = tk.PanedWindow(self, orient="horizontal", sashwidth=4)
