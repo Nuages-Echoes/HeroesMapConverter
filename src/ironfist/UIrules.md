@@ -17,8 +17,12 @@ Rules apply to files in this directory only.
     output format labels, format-to-target mapping.
   - `converter.py` — bridge to the existing conversion pipeline (parse →
     unified → write). Exposes `convert_file(path, format, output_dir)`.
-  - `drop_target.py` — Windows OS-level file drag-and-drop via ctypes
-    (WM_DROPFILES / DragAcceptFiles / DragQueryFile). No-op on non-Windows.
+  - `drop_target.py` — Windows OS-level file drag-and-drop via OLE
+    IDropTarget (RegisterDragDrop / IDataObject / CF_HDROP). Uses a
+    thread-safe queue + poll to marshal paths to the tkinter main thread.
+    No-op on non-Windows. Window procedure subclassing was tried and
+    rejected — it is incompatible with tkinter's event loop (fatal GIL
+    crashes).
 - `default/` — the first UI variant (tkinter, two-panel layout).
   - `app.py` — main application. Left panel: drop zone + file list.
     Right panel: format selector, output directory, convert button, log.

@@ -16,6 +16,7 @@ IS_WINDOWS = sys.platform == "win32"
 
 if IS_WINDOWS:
     import ctypes
+    import queue
     from ctypes import (
         wintypes,
         HRESULT,
@@ -25,6 +26,7 @@ if IS_WINDOWS:
         c_ulong,
         c_long,
         c_uint,
+        c_uint64,
         byref,
         pointer,
     )
@@ -43,9 +45,6 @@ if IS_WINDOWS:
     DRAGQUERY_COUNT = 0xFFFFFFFF
 
     # --- Structures ---
-
-    class POINTL(Structure):
-        _fields_ = [("x", c_long), ("y", c_long)]
 
     class FORMATETC(Structure):
         _fields_ = [
@@ -83,10 +82,13 @@ if IS_WINDOWS:
         wintypes.LPWSTR,
         c_uint,
     ]
-    _shell32.DragFinish.restype = None
-    _shell32.DragFinish.argtypes = [wintypes.HANDLE]
 
     # --- COM callback types (CFUNCTYPE auto-acquires the GIL) ---
+    #
+    # NOTE: POINTL (8 bytes: two LONGs) is passed by value in IDropTarget
+    # methods. ctypes can be unreliable with Structure-by-value in reverse
+    # callbacks, so we use c_uint64 (same 8-byte size, same register slot
+    # on x64) and ignore the coordinates — we don't need them.
 
     _QUERYINTERFACE_FN = ctypes.CFUNCTYPE(
         HRESULT, c_void_p, c_void_p, POINTER(c_void_p)
@@ -94,14 +96,14 @@ if IS_WINDOWS:
     _ADDREF_FN = ctypes.CFUNCTYPE(c_ulong, c_void_p)
     _RELEASE_FN = ctypes.CFUNCTYPE(c_ulong, c_void_p)
     _DRAGENTER_FN = ctypes.CFUNCTYPE(
-        HRESULT, c_void_p, c_void_p, wintypes.DWORD, POINTL, POINTER(wintypes.DWORD)
+        HRESULT, c_void_p, c_void_p, wintypes.DWORD, c_uint64, POINTER(wintypes.DWORD)
     )
     _DRAGOVER_FN = ctypes.CFUNCTYPE(
-        HRESULT, c_void_p, wintypes.DWORD, POINTL, POINTER(wintypes.DWORD)
+        HRESULT, c_void_p, wintypes.DWORD, c_uint64, POINTER(wintypes.DWORD)
     )
     _DRAGLEAVE_FN = ctypes.CFUNCTYPE(HRESULT, c_void_p)
     _DROP_FN = ctypes.CFUNCTYPE(
-        HRESULT, c_void_p, c_void_p, wintypes.DWORD, POINTL, POINTER(wintypes.DWORD)
+        HRESULT, c_void_p, c_void_p, wintypes.DWORD, c_uint64, POINTER(wintypes.DWORD)
     )
     _GETDATA_FN = ctypes.CFUNCTYPE(
         HRESULT, c_void_p, POINTER(FORMATETC), POINTER(STGMEDIUM)
@@ -190,6 +192,7 @@ if IS_WINDOWS:
             self._drop_target_obj = None
             self._drop_target_vtbl = None
             self._callbacks = []
+            self._queue = queue.Queue()
 
             _ensure_ole()
             self._build_com_object()
@@ -202,6 +205,23 @@ if IS_WINDOWS:
                     f"RegisterDragDrop failed: 0x{hr & 0xFFFFFFFF:08X}"
                 )
             self._active = True
+            self._poll_queue()
+
+        def _poll_queue(self):
+            """Drain the thread-safe queue on the tkinter main thread.
+
+            The OLE runtime calls Drop on its own thread. tkinter's after()
+            is not thread-safe, so we use a queue + periodic poll instead.
+            """
+            if not self._active:
+                return
+            try:
+                while True:
+                    paths = self._queue.get_nowait()
+                    self.callback(paths)
+            except queue.Empty:
+                pass
+            self.tk_widget.after(50, self._poll_queue)
 
         def _build_com_object(self):
             """Construct the IDropTarget COM object with callback vtable."""
@@ -239,11 +259,14 @@ if IS_WINDOWS:
             def drop(this, data_obj, key_state, pt, effect):
                 try:
                     paths = self._extract_from_data_object(data_obj)
-                except Exception:
+                except Exception as e:
+                    import traceback
+                    traceback.print_exc()
                     paths = []
                 effect[0] = DROPEFFECT_COPY
                 if paths:
-                    self.tk_widget.after(0, lambda p=paths: self.callback(p))
+                    # Thread-safe: put on queue, poll drains on main thread
+                    self._queue.put(paths)
                 return S_OK
 
             self._callbacks = [
@@ -297,9 +320,9 @@ if IS_WINDOWS:
         def cleanup(self):
             if not self._active:
                 return
+            self._active = False
             _ole32.RevokeDragDrop(self.hwnd)
             _release_ole()
-            self._active = False
 
     def make_drop_target(tk_widget, callback):
         """Factory: returns a WindowsDropTarget on Windows, None elsewhere."""
