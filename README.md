@@ -45,13 +45,12 @@ python src/ironfist/default/app.py
 
 Drag-and-drop currently works on Windows only (OLE API through `ctypes`); on Linux/macOS use click-to-browse. To build your own interface variant, read `src/ironfist/UIrules.md` first — each variant gets its own subdirectory in `src/ironfist/`.
 
-Can I help ?
+## FAQ
+
+- Can I help ?
 Yes you can, it's a pet project feel free to modify or clone it. Just don't sell it or make money out of it.
 
-No UI ?
-There is one now (see above), but it is experimental. I don't know much about UI so it's harder for me to review or correct UI related bugs. Even if the project is vibe coded (because honestly setting up the parsing sucks) doesn't mean I don't want to look at it to understand what is going on.
-
-Known Limitations
+- Known Limitations
 Converting maps with subterranean map to H2 ends in failure (no underground in H2)
 Neutral heroes from H3 disappear in H2 maps (no neutral heroes in the game)
 Gates and Gatekeepers are dropped in Olden Era
