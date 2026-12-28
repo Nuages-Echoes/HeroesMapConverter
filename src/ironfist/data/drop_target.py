@@ -26,6 +26,7 @@ if IS_WINDOWS:
         c_ulong,
         c_long,
         c_uint,
+        c_uint16,
         c_uint64,
         byref,
         pointer,
@@ -48,7 +49,7 @@ if IS_WINDOWS:
 
     class FORMATETC(Structure):
         _fields_ = [
-            ("cfFormat", wintypes.CLIPFORMAT),
+            ("cfFormat", c_uint16),  # CLIPFORMAT = unsigned short
             ("ptd", c_void_p),
             ("dwAspect", wintypes.DWORD),
             ("lindex", wintypes.LONG),
