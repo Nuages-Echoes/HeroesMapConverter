@@ -107,7 +107,7 @@ class WindowsDropTarget:
 
         self.new_wndproc = _wndproc
         _user32.SetWindowLongPtrW(
-            self.hwnd, GWL_WNDPROC, ctypes.cast(_wndproc, _LONG_PTR).value
+            self.hwnd, GWL_WNDPROC, ctypes.cast(_wndproc, ctypes.c_void_p).value
         )
 
     def _handle_drop(self, hDrop):
