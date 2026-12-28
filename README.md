@@ -30,6 +30,21 @@ Layout: Python code in `src/`, runtime data tables (JSON correspondences) in `da
 
 See [docs/notes/progress.md](docs/notes/progress.md) for a description of the current inputs, outputs and pipeline, and the `docs/specs/*_description.english.txt` files for the binary and JSON format specifications.
 
+## UI (ironfist)
+
+There is an experimental desktop UI in `src/ironfist/`, built with tkinter (standard library only, nothing to install).
+
+Launch it from the repository root:
+
+```bash
+python src/ironfist/default/app.py
+```
+
+- **Left panel**: drag and drop map files or folders onto the drop zone (Windows only), or click it / use the buttons to browse. Folders are scanned recursively for `.h3m`, `.fh2m`, `.mp2` and `.map` files.
+- **Right panel**: pick the output format (All, Heroes 3 `.h3m`, fheroes2 `.fh2m`, Olden Era `.map`), choose the output directory, then click **Convert**. Results show up in the log at the bottom.
+
+Drag-and-drop currently works on Windows only (OLE API through `ctypes`); on Linux/macOS use click-to-browse. To build your own interface variant, read `src/ironfist/UIrules.md` first — each variant gets its own subdirectory in `src/ironfist/`.
+
 Can I help ?
 Yes you can, it's a pet project feel free to modify or clone it. Just don't sell it or make money out of it.
 
