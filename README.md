@@ -49,7 +49,7 @@ Can I help ?
 Yes you can, it's a pet project feel free to modify or clone it. Just don't sell it or make money out of it.
 
 No UI ?
-No, not yet. I'd like to make it work first and then think about UI. Also, I don't know much about UI so it's harder for me to review or correct UI related bugs. Even if the project is vibe coded (because honestly setting up the parsing sucks) doesn't mean I don't want to look at it to understand what is going on.
+There is one now (see above), but it is experimental. I don't know much about UI so it's harder for me to review or correct UI related bugs. Even if the project is vibe coded (because honestly setting up the parsing sucks) doesn't mean I don't want to look at it to understand what is going on.
 
 Known Limitations
 Converting maps with subterranean map to H2 ends in failure (no underground in H2)
