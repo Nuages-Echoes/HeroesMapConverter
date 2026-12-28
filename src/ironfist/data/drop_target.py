@@ -21,8 +21,43 @@ if IS_WINDOWS:
     WM_DROPFILES = 0x0233
     GWL_WNDPROC = -4
 
+    # LONG_PTR is pointer-sized: 64-bit on Win64, 32-bit on Win32
+    _LONG_PTR = ctypes.c_int64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_int32
+
+    # --- Function prototypes (without these, ctypes truncates 64-bit values) ---
+
+    _user32.GetWindowLongPtrW.restype = _LONG_PTR
+    _user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+
+    _user32.SetWindowLongPtrW.restype = _LONG_PTR
+    _user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, _LONG_PTR]
+
+    _user32.CallWindowProcW.restype = ctypes.c_long
+    _user32.CallWindowProcW.argtypes = [
+        _LONG_PTR,          # lpPrevWndFunc (original window proc pointer)
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
+
+    _shell32.DragAcceptFiles.argtypes = [wintypes.HWND, wintypes.BOOL]
+    _shell32.DragAcceptFiles.restype = None
+
+    _shell32.DragQueryFileW.restype = ctypes.c_uint
+    _shell32.DragQueryFileW.argtypes = [
+        wintypes.HANDLE,    # hDrop
+        ctypes.c_uint,      # iFile
+        wintypes.LPWSTR,    # lpszFile
+        ctypes.c_uint,      # cch
+    ]
+
+    _shell32.DragFinish.argtypes = [wintypes.HANDLE]
+    _shell32.DragFinish.restype = None
+
+    # WNDPROC callback: LRESULT CALLBACK (HWND, UINT, WPARAM, LPARAM)
     _WNDPROC = ctypes.WINFUNCTYPE(
-        ctypes.c_long,
+        ctypes.c_long,       # LRESULT
         wintypes.HWND,
         wintypes.UINT,
         wintypes.WPARAM,
@@ -72,7 +107,7 @@ class WindowsDropTarget:
 
         self.new_wndproc = _wndproc
         _user32.SetWindowLongPtrW(
-            self.hwnd, GWL_WNDPROC, ctypes.cast(_wndproc, ctypes.c_void_p).value
+            self.hwnd, GWL_WNDPROC, ctypes.cast(_wndproc, _LONG_PTR).value
         )
 
     def _handle_drop(self, hDrop):
