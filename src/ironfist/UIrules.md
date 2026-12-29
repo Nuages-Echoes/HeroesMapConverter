@@ -23,9 +23,16 @@ Rules apply to files in this directory only.
     No-op on non-Windows. Window procedure subclassing was tried and
     rejected — it is incompatible with tkinter's event loop (fatal GIL
     crashes).
+  - `themes.py` — interface menu choices and JSON color-theme loading. The
+    built-in Default colors preserve the original UI appearance.
 - `default/` — the first UI variant (tkinter, two-panel layout).
   - `app.py` — main application. Left panel: drop zone + file list.
-    Right panel: format selector, output directory, convert button, log.
+    Right panel: interface selector, format selector, output directory,
+    convert button, log.
+- `Roland/` — Good interface data in `theme.json`: tkinter colors, exact
+  fheroes2 button RGB values, and Good ICN asset references.
+- `Archibald/` — Evil interface data in `theme.json`: tkinter colors, exact
+  fheroes2 button RGB values, and Evil ICN asset references.
 - `<variant>/` — one subdirectory per personalized interface, containing all
   visual elements (styles, themes, layouts, assets) specific to that variant.
 
@@ -34,9 +41,13 @@ Rules apply to files in this directory only.
 - **Left panel**: drop zone (OS drag-and-drop on Windows, click-to-browse
   everywhere) + listbox of added files (also a drop target on Windows) +
   buttons (Add files, Add folder, Remove selected, Clear all).
-- **Right panel**: radio buttons for output format (All, H3M, FH2M, MAP) +
-  output directory picker + Convert button + scrolling log.
+- **Right panel**: interface menu (Default, Roland/Good, Archibald/Evil) +
+  radio buttons for output format (All, H3M, FH2M, MAP) + output directory
+  picker + Convert button + scrolling log.
 - Run with: `python src/ironfist/default/app.py` from the repo root.
+- Interface JSON files contain toolkit colors and fheroes2 asset references.
+  The original `.ICN` images are not bundled; switching interfaces currently
+  changes the tkinter colors, not the game sprites.
 
 ## Platform notes
 
