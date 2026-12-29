@@ -2,7 +2,7 @@
 
 Two-panel layout:
   Left:  drop zone for files/directories (click to browse) + file list
-  Right: interface + output format selectors + convert button + log
+  Right: output format selector + convert button + log
 
 Run from the repo root:
     python src/ironfist/default/app.py
@@ -21,7 +21,6 @@ if _DATA_DIR not in sys.path:
 from file_types import OUTPUT_FORMATS, FORMAT_ALL, is_supported_file
 from converter import convert_file, ConversionError
 from drop_target import make_drop_target, IS_WINDOWS
-from themes import INTERFACE_CHOICES, load_interface_colors
 
 
 class DropZone(tk.Frame):
@@ -30,16 +29,15 @@ class DropZone(tk.Frame):
     On Windows, also accepts OS-level file drag-and-drop.
     """
 
-    def __init__(self, parent, on_files_added, colors, **kwargs):
+    def __init__(self, parent, on_files_added, **kwargs):
         super().__init__(parent, **kwargs)
         self.on_files_added = on_files_added
-        self.colors = colors
         self.drop_target = None
         self.configure(
-            bg=colors["drop"],
-            highlightbackground=colors["dropBorder"],
+            bg="#f0f0f0",
+            highlightbackground="#999999",
             highlightthickness=2,
-            highlightcolor=colors["accent"],
+            highlightcolor="#0078d7",
             bd=1,
             relief="groove",
             cursor="hand2",
@@ -52,8 +50,8 @@ class DropZone(tk.Frame):
         self.label = tk.Label(
             self,
             text=drop_text,
-            bg=colors["drop"],
-            fg=colors["dropText"],
+            bg="#f0f0f0",
+            fg="#555555",
             font=("Segoe UI", 12),
             justify="center",
         )
@@ -63,15 +61,6 @@ class DropZone(tk.Frame):
             widget.bind("<Button-1>", self._on_click)
             widget.bind("<Enter>", self._on_enter)
             widget.bind("<Leave>", self._on_leave)
-
-    def apply_theme(self, colors):
-        self.colors = colors
-        self.configure(
-            bg=colors["drop"],
-            highlightbackground=colors["dropBorder"],
-            highlightcolor=colors["accent"],
-        )
-        self.label.configure(bg=colors["drop"], fg=colors["dropText"])
 
     def register_drop_target(self):
         """Register OS-level drag-and-drop (Windows only). Call after the
@@ -91,12 +80,12 @@ class DropZone(tk.Frame):
         self._browse()
 
     def _on_enter(self, event):
-        self.configure(bg=self.colors["dropHover"], highlightcolor=self.colors["accent"])
-        self.label.configure(bg=self.colors["dropHover"])
+        self.configure(bg="#e0e0e0", highlightcolor="#0078d7")
+        self.label.configure(bg="#e0e0e0")
 
     def _on_leave(self, event):
-        self.configure(bg=self.colors["drop"], highlightcolor=self.colors["dropBorder"])
-        self.label.configure(bg=self.colors["drop"])
+        self.configure(bg="#f0f0f0", highlightcolor="#999999")
+        self.label.configure(bg="#f0f0f0")
 
     def _browse(self):
         paths = filedialog.askopenfilenames(
@@ -125,11 +114,8 @@ class HeroesMapConverterApp(tk.Tk):
         self.file_paths = []
         self.output_dir = os.path.join(os.getcwd(), "output")
         self._listbox_drop_target = None
-        self.interface_var = tk.StringVar(value=INTERFACE_CHOICES[0][0])
-        self.colors = load_interface_colors(INTERFACE_CHOICES[0][1])
 
         self._build_layout()
-        self._apply_colors(self)
 
         # Register OS-level drop targets once widgets are mapped
         self.after_idle(self._register_drop_targets)
@@ -162,9 +148,7 @@ class HeroesMapConverterApp(tk.Tk):
     def _build_left_panel(self, parent):
         tk.Label(parent, text="Input files", font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(0, 4))
 
-        self.drop_zone = DropZone(
-            parent, on_files_added=self._add_paths, colors=self.colors, height=120
-        )
+        self.drop_zone = DropZone(parent, on_files_added=self._add_paths, height=120)
         self.drop_zone.pack(fill="x", pady=(0, 8))
 
         list_frame = tk.Frame(parent)
@@ -191,19 +175,6 @@ class HeroesMapConverterApp(tk.Tk):
         tk.Button(btn_frame, text="Clear all", command=self._clear_all).pack(side="left")
 
     def _build_right_panel(self, parent):
-        interface_frame = tk.Frame(parent)
-        interface_frame.pack(fill="x", pady=(0, 12))
-        tk.Label(
-            interface_frame, text="Interface", font=("Segoe UI", 11, "bold")
-        ).pack(side="left")
-        self.interface_menu = tk.OptionMenu(
-            interface_frame,
-            self.interface_var,
-            *[label for label, _directory in INTERFACE_CHOICES],
-            command=self._on_interface_change,
-        )
-        self.interface_menu.pack(side="left", padx=(8, 0))
-
         tk.Label(parent, text="Output format", font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(0, 4))
 
         format_frame = tk.LabelFrame(parent, text="Convert to", padx=8, pady=8)
@@ -261,82 +232,6 @@ class HeroesMapConverterApp(tk.Tk):
         )
         self.log_text.pack(side="left", fill="both", expand=True)
         log_scroll.config(command=self.log_text.yview)
-
-    def _on_interface_change(self, label):
-        directory = dict(INTERFACE_CHOICES)[label]
-        self.colors = load_interface_colors(directory)
-        self._apply_colors(self)
-
-    def _apply_colors(self, widget):
-        colors = self.colors
-        if isinstance(widget, DropZone):
-            widget.apply_theme(colors)
-            return
-
-        if widget is self:
-            widget.configure(bg=colors["window"])
-        elif isinstance(widget, tk.Text):
-            widget.configure(
-                bg=colors["log"],
-                fg=colors["logForeground"],
-                insertbackground=colors["logInsert"],
-                selectbackground=colors["select"],
-                selectforeground=colors["selectForeground"],
-            )
-        elif isinstance(widget, tk.Listbox):
-            widget.configure(
-                bg=colors["input"],
-                fg=colors["inputForeground"],
-                selectbackground=colors["select"],
-                selectforeground=colors["selectForeground"],
-            )
-        elif isinstance(widget, tk.Entry):
-            widget.configure(
-                bg=colors["input"],
-                fg=colors["inputForeground"],
-                insertbackground=colors["inputForeground"],
-                selectbackground=colors["select"],
-                selectforeground=colors["selectForeground"],
-            )
-        elif isinstance(widget, tk.Radiobutton):
-            widget.configure(
-                bg=colors["panel"],
-                fg=colors["foreground"],
-                activebackground=colors["panel"],
-                activeforeground=colors["foreground"],
-                selectcolor=colors["input"],
-            )
-        elif isinstance(widget, tk.Menubutton):
-            widget.configure(
-                bg=colors["button"],
-                fg=colors["buttonForeground"],
-                activebackground=colors["buttonActive"],
-                activeforeground=colors["buttonForeground"],
-            )
-        elif isinstance(widget, tk.Button):
-            if widget is self.convert_btn:
-                widget.configure(
-                    bg=colors["convert"],
-                    fg=colors["convertForeground"],
-                    activebackground=colors["convertActive"],
-                    activeforeground=colors["convertForeground"],
-                )
-            else:
-                widget.configure(
-                    bg=colors["button"],
-                    fg=colors["buttonForeground"],
-                    activebackground=colors["buttonActive"],
-                    activeforeground=colors["buttonForeground"],
-                )
-        elif isinstance(widget, tk.LabelFrame):
-            widget.configure(bg=colors["panel"], fg=colors["foreground"])
-        elif isinstance(widget, tk.Label):
-            widget.configure(bg=colors["panel"], fg=colors["foreground"])
-        elif isinstance(widget, (tk.Frame, tk.PanedWindow)):
-            widget.configure(bg=colors["panel"])
-
-        for child in widget.winfo_children():
-            self._apply_colors(child)
 
     def _browse_files(self):
         paths = filedialog.askopenfilenames(
