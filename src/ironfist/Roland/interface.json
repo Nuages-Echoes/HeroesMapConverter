@@ -1,0 +1,34 @@
+{
+  "id": "roland",
+  "label": "Roland (Good)",
+  "font_family": "Georgia",
+  "colors": {
+    "background": "#241812",
+    "panel": "#4a3426",
+    "panel_alt": "#5d4330",
+    "foreground": "#f2dfb8",
+    "muted": "#d0b28a",
+    "accent": "#d8b898",
+    "accent_active": "#b88860",
+    "input_bg": "#2b1d16",
+    "input_fg": "#f2dfb8",
+    "log_bg": "#17100d",
+    "log_fg": "#e8d4ae",
+    "select_bg": "#8b5a2b",
+    "select_fg": "#ffffff",
+    "button_text": "#3a2418"
+  },
+  "images": {
+    "header": "header.png",
+    "logo": "logo.png",
+    "interface": "interface.png",
+    "drop": "drop.png",
+    "section": "section.png",
+    "button": "button.png",
+    "button_pressed": "button_pressed.png",
+    "button_wide": "button_wide.png",
+    "button_wide_pressed": "button_wide_pressed.png",
+    "button_small": "button_small.png",
+    "button_small_pressed": "button_small_pressed.png"
+  }
+}

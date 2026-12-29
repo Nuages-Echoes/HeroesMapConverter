@@ -4,6 +4,8 @@ Two-panel layout:
   Left:  drop zone for files/directories (click to browse) + file list
   Right: output format selector + convert button + log
 
+The Interface menu also loads the sprite-backed Roland and Archibald variants.
+
 Run from the repo root:
     python src/ironfist/default/app.py
 """
@@ -11,7 +13,7 @@ Run from the repo root:
 import os
 import sys
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox
 
 _DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 _DATA_DIR = os.path.abspath(_DATA_DIR)
@@ -21,6 +23,13 @@ if _DATA_DIR not in sys.path:
 from file_types import OUTPUT_FORMATS, FORMAT_ALL, is_supported_file
 from converter import convert_file, ConversionError
 from drop_target import make_drop_target, IS_WINDOWS
+from sprite_ui import (
+    INTERFACE_CHOICES,
+    build_sprite_layout,
+    interface_label,
+    load_images,
+    load_interface,
+)
 
 
 class DropZone(tk.Frame):
@@ -107,34 +116,128 @@ class DropZone(tk.Frame):
 class HeroesMapConverterApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("HeroesMapConverter")
-        self.geometry("800x500")
-        self.minsize(600, 400)
-
         self.file_paths = []
         self.output_dir = os.path.join(os.getcwd(), "output")
+        self.format_var = tk.StringVar(self, value=FORMAT_ALL)
+        self.output_dir_var = tk.StringVar(self, value=self.output_dir)
+        self.interface_var = tk.StringVar(self, value="default")
+        self.interface_id = "default"
+        self.style = None
+        self.images = {}
+        self.log_messages = []
+        self.content = None
+        self.drop_zone = None
+        self.file_listbox = None
+        self.log_text = None
+        self.convert_btn = None
         self._listbox_drop_target = None
+        self._drop_generation = 0
 
-        self._build_layout()
-
-        # Register OS-level drop targets once widgets are mapped
-        self.after_idle(self._register_drop_targets)
+        self._build_menu()
+        self._rebuild_content("default")
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
-    def _register_drop_targets(self):
+    def _build_menu(self):
+        menu = tk.Menu(self)
+        interface_menu = tk.Menu(menu, tearoff=0)
+        for value, label in INTERFACE_CHOICES:
+            interface_menu.add_radiobutton(
+                label=label,
+                value=value,
+                variable=self.interface_var,
+                command=self._on_interface_selected,
+            )
+        menu.add_cascade(label="Interface", menu=interface_menu)
+        self.configure(menu=menu)
+
+    def _on_interface_selected(self):
+        selected = self.interface_var.get()
+        if selected == self.interface_id:
+            return
+        try:
+            self._rebuild_content(selected)
+        except Exception as error:
+            self.interface_var.set(self.interface_id)
+            messagebox.showerror(
+                "Interface error",
+                f"Could not load {interface_label(selected)}:\n{error}",
+                parent=self,
+            )
+
+    def _rebuild_content(self, interface_id):
+        style = load_interface(interface_id)
+        images = load_images(self, style) if style else {}
+        self._cleanup_drop_targets()
+        if self.content is not None:
+            self.content.destroy()
+
+        self.interface_id = interface_id
+        self.style = style
+        self.images = images
+        self.interface_var.set(interface_id)
+        self.drop_zone = None
+        self.file_listbox = None
+        self.log_text = None
+        self.convert_btn = None
+        self.title(
+            "HeroesMapConverter"
+            if interface_id == "default"
+            else f"HeroesMapConverter — {interface_label(interface_id)}"
+        )
+        if style:
+            self.geometry("1000x650")
+            self.minsize(900, 600)
+            background = style["colors"]["background"]
+        else:
+            self.geometry("800x500")
+            self.minsize(600, 400)
+            background = "#f0f0f0"
+
+        self.content = tk.Frame(self, bg=background)
+        self.content.pack(fill="both", expand=True)
+        if style:
+            build_sprite_layout(self)
+        else:
+            self._build_layout()
+        self._refresh_file_list()
+        self._restore_log()
+
+        self._drop_generation += 1
+        generation = self._drop_generation
+        self.after_idle(lambda: self._register_drop_targets(generation))
+
+    def _cleanup_drop_targets(self):
+        if self.drop_zone is not None:
+            self.drop_zone.cleanup()
+        if self._listbox_drop_target is not None:
+            self._listbox_drop_target.cleanup()
+            self._listbox_drop_target = None
+
+    def _register_drop_targets(self, generation=None):
+        if generation is not None and generation != self._drop_generation:
+            return
+        if self.drop_zone is None or self.file_listbox is None:
+            return
         self.drop_zone.register_drop_target()
         self._listbox_drop_target = make_drop_target(
             self.file_listbox, self._add_paths
         )
 
     def _on_close(self):
-        self.drop_zone.cleanup()
-        if self._listbox_drop_target:
-            self._listbox_drop_target.cleanup()
+        self._drop_generation += 1
+        self._cleanup_drop_targets()
         self.destroy()
 
+    def _restore_log(self):
+        if self.log_text is None or not self.log_messages:
+            return
+        self.log_text.configure(state="normal")
+        self.log_text.insert(tk.END, "".join(self.log_messages))
+        self.log_text.see(tk.END)
+        self.log_text.configure(state="disabled")
+
     def _build_layout(self):
-        main = tk.PanedWindow(self, orient="horizontal", sashwidth=4)
+        main = tk.PanedWindow(self.content, orient="horizontal", sashwidth=4)
         main.pack(fill="both", expand=True, padx=8, pady=8)
 
         left = tk.Frame(main, padx=4, pady=4)
@@ -180,7 +283,6 @@ class HeroesMapConverterApp(tk.Tk):
         format_frame = tk.LabelFrame(parent, text="Convert to", padx=8, pady=8)
         format_frame.pack(fill="x", pady=(0, 12))
 
-        self.format_var = tk.StringVar(value=FORMAT_ALL)
         for value, label in OUTPUT_FORMATS:
             rb = tk.Radiobutton(
                 format_frame,
@@ -194,7 +296,6 @@ class HeroesMapConverterApp(tk.Tk):
         out_frame = tk.LabelFrame(parent, text="Output directory", padx=8, pady=8)
         out_frame.pack(fill="x", pady=(0, 12))
 
-        self.output_dir_var = tk.StringVar(value=self.output_dir)
         out_entry = tk.Entry(out_frame, textvariable=self.output_dir_var, font=("Consolas", 9))
         out_entry.pack(side="left", fill="x", expand=True, padx=(0, 4))
         tk.Button(out_frame, text="...", width=3, command=self._browse_output_dir).pack(side="left")
@@ -283,11 +384,16 @@ class HeroesMapConverterApp(tk.Tk):
         self._refresh_file_list()
 
     def _refresh_file_list(self):
+        if self.file_listbox is None:
+            return
         self.file_listbox.delete(0, tk.END)
         for path in self.file_paths:
             self.file_listbox.insert(tk.END, path)
 
     def _log(self, message):
+        self.log_messages.append(message + "\n")
+        if self.log_text is None:
+            return
         self.log_text.configure(state="normal")
         self.log_text.insert(tk.END, message + "\n")
         self.log_text.see(tk.END)
