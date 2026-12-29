@@ -21,6 +21,11 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
    FH2M values marked with an enum come from the fheroes2 source code;
    the number in parentheses is the raw value stored in the file.
 
+   FH2M object-index tables below currently use format v13 semantics.
+   For v14 ADVENTURE_POWER_UPS objects, apply the index shift documented
+   in h2m_description.english.txt before using those tables; the decoder
+   itself preserves raw indices rather than applying that migration.
+
 ████████████████████████████████████████████████████════════════████████████
 ██ sourceGame                                                             ██
 ████████████████████████████████══════════════════════════████████████
@@ -38,7 +43,7 @@ Values used in the unified JSON format and their equivalents in .fh2m, .h3m and 
 
 | JSON unified | FH2M                                       | H3M          | HOMMOE (.map)                                                                                                                                                                                  |
 |--------------|--------------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| "2" ... "13" | version: 2 to 13 (uint16, big endian)      | UNDEFINE     |                                                                                                                                                                                                |
+| "2" ... "14" | version: 2 to 14 (uint16, big endian)      | UNDEFINE     |                                                                                                                                                                                                |
 | "RoE"        | UNDEFINE                                   | 0E 00 00 00  |                                                                                                                                                                                                |
 | "AB"         | UNDEFINE                                   | 15 00 00 00  |                                                                                                                                                                                                |
 | "SoD"        | UNDEFINE                                   | 1C 00 00 00  |                                                                                                                                                                                                |

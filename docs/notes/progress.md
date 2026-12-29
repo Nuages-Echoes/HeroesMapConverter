@@ -19,7 +19,7 @@ sont supportés :
 - **H3M (Heroes III)** — fichier gzip ; les variantes d'en-tête RoE (`0x0E`),
   AB (`0x15`) et SoD (`0x1C`) sont reconnues. Parsing : `h3decoder.parse_h3m()`.
 - **FH2M / MP2 (fheroes2, Heroes II / Olden Era)** — magic `h2map\0`, versions
-  de format 2 à 13 ; entiers en big-endian ; paramètres de base en clair, puis
+  de format 2 à 14 ; entiers en big-endian ; paramètres de base en clair, puis
   une unique section compressée zlib. Parsing : `h2decoder.parse_fh2m()`.
 
 Cartes de référence embarquées dans `input/` : 1 carte `.h3m` (`all for one`),

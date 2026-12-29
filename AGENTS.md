@@ -12,7 +12,7 @@ explicitly overrides one.
 - CLI tool, **no UI**. It converts Heroes of Might and Magic maps between
   `.h3m` (Heroes III — gzip, headers RoE `0x0E` / AB `0x15` / SoD `0x1C`) and
   `.fh2m` / `.mp2` (fheroes2 — magic `h2map\0`, big-endian,
-  format versions 2–13, zlib-compressed tail) and `.map` (Heroes of
+  format versions 2–14, zlib-compressed tail) and `.map` (Heroes of
   Might and Magic: Olden Era — a single gzip stream of varint-framed
   JSON blocks, read/written by `hommoedecoder.py`), through an
   intermediate unified JSON.
@@ -87,7 +87,7 @@ The conversion translates only the anchor. For fh2m sources the
   raw source IDs/fields so `write_h3m` / `write_fh2m` can rebuild the exact
   original structure.
 - New binary fields must follow the existing version gates in `h2decoder.py`
-  (fh2m versions 2–13) and `h3decoder.py` (RoE / AB / SoD variants).
+  (fh2m versions 2–14) and `h3decoder.py` (RoE / AB / SoD variants).
 - Code identifiers and commit messages in English; user-facing docs may be in
   French.
 - `input/` holds the test maps; `output/` holds the regenerated reference

@@ -2,9 +2,10 @@
 FH2M File Parser for fheroes2 (Heroes of Might and Magic II)
 
 This module reads native .fh2m map files from the fheroes2 engine
-(https://github.com/ihhub/fheroes2) and extracts information into a structured
-dictionary format based on the specification from h2m_description.english.txt
-and the reference implementation in src/fheroes2/maps/map_format_info.cpp.
+(https://github.com/ihhub/fheroes2/tree/1.1.19) and extracts information into
+a structured dictionary format based on the specification from
+h2m_description.english.txt and the reference implementation in
+src/fheroes2/maps/map_format_info.cpp at release 1.1.19.
 
 The FH2M format uses BIG-ENDIAN for multi-byte integers.
 Only the base map parameters are stored uncompressed: the rest of the file is
@@ -20,7 +21,7 @@ MAGIC_WORD = b"h2map\x00"
 MIN_FILE_SIZE = 512
 
 MINIMUM_SUPPORTED_VERSION = 2
-CURRENT_SUPPORTED_VERSION = 13
+CURRENT_SUPPORTED_VERSION = 14
 
 DIFFICULTY_MAP = {0: "Easy", 1: "Normal", 2: "Hard", 3: "Expert", 4: "Impossible"}
 
@@ -386,7 +387,7 @@ def parse_fh2m(file_path):
     """
     Parse a fheroes2 native map file (.fh2m).
 
-    Supports map format versions 2 to 13.
+    Supports map format versions 2 to 14.
 
     Args:
         file_path: Path to the .fh2m file

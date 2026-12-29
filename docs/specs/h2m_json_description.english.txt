@@ -40,7 +40,7 @@ Description of the JSON fields produced by h2decoder.py (parse_fh2m) for .fh2m f
 
  Field                    Type        Description
 
-   "version"               int         Map format version (2 to 13)
+   "version"               int         Map format version (2 to 14)
    "isCampaign"            bool        Whether the map is a campaign map
    "difficulty"            string      "Easy", "Normal", "Hard", "Expert" or
                                         "Impossible"
@@ -118,7 +118,10 @@ Description of the JSON fields produced by h2decoder.py (parse_fh2m) for .fh2m f
                                         "ADVENTURE_MISCELLANEOUS",
                                         "KINGDOM_HEROES", "KINGDOM_TOWNS",
                                         "MONSTERS", "MAP_EXTRAS"
-       "index"             int         Object index within its group
+       "index"             int         Raw object index within its group;
+                                       version-dependent (see the v14
+                                       ADVENTURE_POWER_UPS note in
+                                       h2m_description.english.txt)
 
 ████████████████████████████████════════════════════════════████████████████
 ██                            Daily events                                  ██
