@@ -1,8 +1,8 @@
-Based on the fheroes2 engine source code: https://github.com/ihhub/fheroes2/tree/master/src/fheroes2/maps
+Based on fheroes2 1.1.19: https://github.com/ihhub/fheroes2/tree/1.1.19/src/fheroes2/maps
    ╔╦╦╦════════════════════════════════════════════════════════════════════╦╦╦╗
    ║║║║  Description of the map format for the game fheroes2                 ║║║║
    ║║║║  (native .fh2m maps for Heroes of Might and Magic II)                ║║║║
-   ║║║║  Derived from src/fheroes2/maps/map_format_info.cpp                  ║║║║
+   ║║║║  Derived from map_format_info.cpp at release 1.1.19                  ║║║║
    ╚╩╩╩════════════════════════════════════════════════════════════════════╩╩╩╝
 
    Attention: only the header (basic map parameters) is stored uncompressed.
@@ -41,8 +41,8 @@ Based on the fheroes2 engine source code: https://github.com/ihhub/fheroes2/tree
 
    2   Format version
            02 00 - minimum supported version
-           0D 00 - 13, current version
-       (the loader refuses files with a version < 2 or > 13)
+           0E 00 - 14, current version in fheroes2 1.1.19
+       (the loader refuses files with a version < 2 or > 14)
    1   ? Is it a campaign map ( 0 )
    1   Map difficulty (0-Easy, 1-Normal, 2-Hard, 3-Expert, 4-Impossible)
    1   Available player colors (bit mask)
@@ -127,6 +127,19 @@ Based on the fheroes2 engine source code: https://github.com/ihhub/fheroes2/tree
            │       13 MONSTERS
            │       14 MAP_EXTRAS
            └─ 4   Object index within its group
+
+   ADVENTURE_POWER_UPS indices changed in version 14 (fheroes2 1.1.19):
+   snow variants of Witch Doctor's Hut and Mercenary Camp were inserted.
+   Relative to version 13:
+     0-12   unchanged (12 is the generic Witch Doctor's Hut)
+     13     new snow Witch Doctor's Hut
+     14     generic Mercenary Camp (version 13 index 13)
+     15     new snow Mercenary Camp
+     16+    version 13 index 14 and later, shifted by +2
+   The decoder preserves the raw index stored in each file and does not
+   apply the upstream v13-to-v14 migration. Same-version round-trips keep
+   the original power-up indices; callers must interpret them using
+   map.version.
 
    ROADS and STREAMS object indices (both groups store one object per
    affected tile; the index selects the sprite segment):
