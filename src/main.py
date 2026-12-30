@@ -4,6 +4,7 @@ import os
 
 from h2decoder import parse_fh2m, write_fh2m
 from h3decoder import parse_h3m, write_h3m
+from mp2decoder import parse_mp2
 import shutil
 
 from hommoedecoder import parse_hommoe, write_hommoe, write_hommoe_sidecar
@@ -16,7 +17,9 @@ OUTPUT_UNIFIED_DIR = "outputunified"
 
 SKIP_DISPLAY_KEYS = {"Surface Map", "Underground Map", "Objects"}
 
-H2_EXTENSIONS = (".fh2m", ".mp2")
+FH2M_EXTENSIONS = (".fh2m",)
+MP2_EXTENSIONS = (".mp2", ".mx2")
+H2_EXTENSIONS = FH2M_EXTENSIONS + MP2_EXTENSIONS
 OE_EXTENSIONS = (".map",)
 MAP_EXTENSIONS = (".h3m",) + H2_EXTENSIONS + OE_EXTENSIONS
 
@@ -53,6 +56,11 @@ def main():
     parser.add_argument("--target", choices=["h3m", "fh2m"], default=None,
                         help="Format cible unique de la conversion. Par défaut, "
                              "toutes les cartes sont converties vers les deux formats (H2 et H3).")
+    parser.add_argument("--overlap-filter", choices=["auto", "on", "off"], default="auto",
+                        help="Filtre de chevauchement des footprints pour la conversion OE. "
+                             "auto: activé pour MP2 uniquement (défaut). "
+                             "on: activé pour toutes les sources. "
+                             "off: désactivé pour toutes les sources.")
     args = parser.parse_args()
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -71,9 +79,13 @@ def main():
 
         try:
             # Étape 1 : lecture de la carte et écriture du JSON dans le dossier outputjson
-            is_h2_map = file_name.lower().endswith(H2_EXTENSIONS)
+            is_fh2m_map = file_name.lower().endswith(FH2M_EXTENSIONS)
+            is_mp2_map = file_name.lower().endswith(MP2_EXTENSIONS)
+            is_h2_map = is_fh2m_map or is_mp2_map
             is_oe_map = file_name.lower().endswith(OE_EXTENSIONS)
-            if is_h2_map:
+            if is_mp2_map:
+                result = parse_mp2(map_file_path)
+            elif is_fh2m_map:
                 result = parse_fh2m(map_file_path)
             elif is_oe_map:
                 result = parse_hommoe(map_file_path)
@@ -86,15 +98,27 @@ def main():
                 json.dump(result, json_file, indent=4, ensure_ascii=False)
             print(f"JSON écrit dans '{json_file_path}'")
 
+            # Étape 1b : conversion au format unifié dans le dossier outputunified
+            if is_mp2_map:
+                source_game = "mp2"
+            elif is_fh2m_map:
+                source_game = "fh2m"
+            elif is_oe_map:
+                source_game = "hommoe"
+            else:
+                source_game = "h3m"
+            unified_result = convert_to_unified(result, source_game)
+            unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
+            with open(unified_file_path, "w", encoding="utf-8") as json_file:
+                json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
+            print(f"JSON unifié écrit dans '{unified_file_path}'")
+
             if is_oe_map:
-                # Olden Era (.map) maps go through the unified JSON like the
-                # other formats; the binary output is still regenerated from
-                # the detailed JSON (no unified -> hommoe writer yet).
-                unified_result = convert_to_unified(result, "hommoe")
-                unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
-                with open(unified_file_path, "w", encoding="utf-8") as json_file:
-                    json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
-                print(f"JSON unifié écrit dans '{unified_file_path}'")
+                # Olden Era (.map) passthrough: regenerate the .map from the
+                # raw parsed data (not from unified) for lossless round-trip.
+                # h3m/fh2m targets are still produced below from the unified
+                # JSON like other source formats (the h3m encoder reads
+                # normalized ownership from _normalize_h3m_ownership).
                 output_path = os.path.join(OUTPUT_DIR, f"{base_name}.map")
                 write_hommoe(result, output_path)
                 # The scenario sidecar .json is the editor's own file, kept
@@ -111,22 +135,28 @@ def main():
                     if sidecar:
                         print(f"HOMMOE sidecar written to {sidecar}")
                 print(f"HOMMOE file written to {output_path}")
-                continue
-
-            # Étape 1b : conversion au format unifié dans le dossier outputunified
-            source_game = "fh2m" if is_h2_map else "h3m"
-            unified_result = convert_to_unified(result, source_game)
-            unified_file_path = os.path.join(OUTPUT_UNIFIED_DIR, f"{base_name}.json")
-            with open(unified_file_path, "w", encoding="utf-8") as json_file:
-                json.dump(unified_result, json_file, indent=4, ensure_ascii=False)
-            print(f"JSON unifié écrit dans '{unified_file_path}'")
 
             # Étape 2 : lecture du JSON unifié et écriture des fichiers cibles
             with open(unified_file_path, "r", encoding="utf-8") as json_file:
                 unified_data = json.load(json_file)
 
+            # Inject the overlap filter option if explicitly set via CLI
+            if args.overlap_filter != "auto":
+                if "options" not in unified_data:
+                    unified_data["options"] = {}
+                unified_data["options"]["overlapFilter"] = (
+                    args.overlap_filter == "on"
+                )
+
             if args.target is not None:
                 targets = [{"map": "hommoe"}.get(args.target, args.target)]
+            elif is_oe_map:
+                # .map passthrough already wrote the .map output above;
+                # only produce h3m/fh2m as additional targets
+                targets = ["h3m", "fh2m"]
+            elif is_mp2_map:
+                # MP2 is input-only: convert to fh2m, h3m and hommoe
+                targets = ["h3m", "fh2m", "hommoe"]
             else:
                 targets = ["h3m", "fh2m", "hommoe"]
 

@@ -397,6 +397,12 @@ def convert_h3m_to_unified(map_data):
             ("resources", OrderedDict((name, value) for name, value in event.get("Resources", {}).items())),
         ]))
     unified["dailyEvents"] = daily_events
+    # Raw timed-events section bytes (h3m only), for a byte-perfect
+    # round-trip: the binary writer re-encodes them verbatim when
+    # present instead of rebuilding from dailyEvents.
+    _events_raw = events_section.get("Raw Data", "")
+    if _events_raw:
+        unified["eventsRawData"] = _events_raw
 
     # Terrain
     levels = []
@@ -558,6 +564,20 @@ def _h3m_objects_to_unified(map_data):
             for extra in ("sprite", "class", "subclass"):
                 if obj.get(extra) is not None:
                     unified_obj[extra] = obj[extra]
+            # Explicit footprint from the h3m def's passability mask:
+            # blocked cells as [dx, dy] offsets from the anchor (SE corner,
+            # unified coords with y growing south).
+            _cls = obj.get("class")
+            _sprite = (obj.get("sprite") or "").lower() or None
+            if _cls is not None:
+                from correspondence import _h3m_def_body, h3m_passability_cells
+                _body = _h3m_def_body(int(_cls), obj.get("subclass") or 0, _sprite)
+                if _body:
+                    _cells = h3m_passability_cells(_body[1][:12])
+                    if _cells:
+                        unified_obj["footprint"] = [
+                            [dx, dy] for dx, dy in _cells
+                        ]
             unified_objs.append(unified_obj)
         if unified_objs:
             tiles[tile_key] = unified_objs
@@ -748,6 +768,796 @@ def convert_fh2m_to_unified(map_data):
     return unified
 
 
+# MP2 (original Heroes II) object type -> unified object group.
+# MP2 uses a flat object type enum; the unified format uses the fh2m
+# group + index model. This table maps the most common MP2 object types
+# to their fh2m equivalents.
+MP2_TO_FH2M_OBJECT_GROUPS = {
+    # Kingdom objects
+    0x23: ("KINGDOM_TOWNS", "castle"),       # OBJN_CASTLE
+    0xA3: ("KINGDOM_TOWNS", "castle"),       # OBJ_CASTLE (action)
+    0x30: ("KINGDOM_TOWNS", "random_town"),  # OBJN_RNDTOWN
+    0xB0: ("KINGDOM_TOWNS", "random_town"),  # OBJ_RNDTOWN (action)
+    0x31: ("KINGDOM_TOWNS", "random_castle"), # OBJN_RNDCASTLE
+    0xB1: ("KINGDOM_TOWNS", "random_castle"), # OBJ_RNDCASTLE (action)
+    0xB7: ("KINGDOM_HEROES", "hero"),        # OBJ_HEROES
+    0xFB: ("KINGDOM_HEROES", "jail"),        # OBJ_JAIL
+    # Mines and capturable objects
+    0x17: ("ADVENTURE_MINES", "mines"),      # OBJN_MINES
+    0x97: ("ADVENTURE_MINES", "mines"),      # OBJ_MINES (action)
+    0x1D: ("ADVENTURE_MINES", "sawmill"),    # OBJN_SAWMILL
+    0x9D: ("ADVENTURE_MINES", "sawmill"),    # OBJ_SAWMILL (action)
+    0x01: ("ADVENTURE_MINES", "alchemist_lab"), # OBJN_ALCHEMYLAB
+    0x81: ("ADVENTURE_MINES", "alchemist_lab"), # OBJ_ALCHEMYLAB (action)
+    0x40: ("ADVENTURE_MINES", "abandoned_mine"), # OBJN_ABANDONEDMINE
+    0xC0: ("ADVENTURE_MINES", "abandoned_mine"), # OBJ_ABANDONEDMINE (action)
+    0x15: ("ADVENTURE_MINES", "lighthouse"), # OBJN_LIGHTHOUSE
+    0x95: ("ADVENTURE_MINES", "lighthouse"), # OBJ_LIGHTHOUSE (action)
+    # Resources and treasures
+    0x9B: ("ADVENTURE_TREASURES", "resource"), # OBJ_RESOURCE (action)
+    0xAE: ("ADVENTURE_TREASURES", "random_resource"), # OBJ_RNDRESOURCE
+    0x86: ("ADVENTURE_TREASURES", "treasure_chest"), # OBJ_TREASURECHEST
+    0x80: ("ADVENTURE_TREASURES", "water_chest"), # OBJ_WATERCHEST
+    0xDA: ("ADVENTURE_TREASURES", "flotsam"), # OBJ_FLOTSAM
+    # Artifacts
+    0xA9: ("ADVENTURE_ARTIFACTS", "artifact"), # OBJ_ARTIFACT
+    0xAC: ("ADVENTURE_ARTIFACTS", "random_ultimate_artifact"), # OBJ_RNDULTIMATEARTIFACT
+    0xAD: ("ADVENTURE_ARTIFACTS", "random_artifact"), # OBJ_RNDARTIFACT
+    0xF4: ("ADVENTURE_ARTIFACTS", "random_artifact_treasure"), # OBJ_RNDARTIFACT1
+    0xF5: ("ADVENTURE_ARTIFACTS", "random_artifact_minor"),  # OBJ_RNDARTIFACT2
+    0xF6: ("ADVENTURE_ARTIFACTS", "random_artifact_major"),  # OBJ_RNDARTIFACT3
+    # Monsters
+    0x98: ("MONSTERS", "monster"),           # OBJ_MONSTER
+    0xAF: ("MONSTERS", "random_monster"),    # OBJ_RNDMONSTER
+    0xB3: ("MONSTERS", "random_monster_weak"),   # OBJ_RNDMONSTER1
+    0xB4: ("MONSTERS", "random_monster_medium"), # OBJ_RNDMONSTER2
+    0xB5: ("MONSTERS", "random_monster_strong"), # OBJ_RNDMONSTER3
+    0xB6: ("MONSTERS", "random_monster_very_strong"), # OBJ_RNDMONSTER4
+    # Dwellings
+    0x0D: ("ADVENTURE_DWELLINGS", "archer_house"),   # OBJN_ARCHERHOUSE
+    0x8D: ("ADVENTURE_DWELLINGS", "archer_house"),   # OBJ_ARCHERHOUSE (action)
+    0x0F: ("ADVENTURE_DWELLINGS", "dwarf_cottage"),  # OBJN_DWARFCOTT
+    0x8F: ("ADVENTURE_DWELLINGS", "dwarf_cottage"),  # OBJ_DWARFCOTT (action)
+    0x10: ("ADVENTURE_DWELLINGS", "peasant_hut"),    # OBJN_PEASANTHUT
+    0x90: ("ADVENTURE_DWELLINGS", "peasant_hut"),    # OBJ_PEASANTHUT (action)
+    0x14: ("ADVENTURE_DWELLINGS", "dragon_city"),    # OBJN_DRAGONCITY
+    0x94: ("ADVENTURE_DWELLINGS", "dragon_city"),    # OBJ_DRAGONCITY (action)
+    0x3B: ("ADVENTURE_DWELLINGS", "tree_house"),     # OBJN_TREEHOUSE
+    0xBB: ("ADVENTURE_DWELLINGS", "tree_house"),     # OBJ_TREEHOUSE (action)
+    0x3C: ("ADVENTURE_DWELLINGS", "tree_city"),      # OBJN_TREECITY
+    0xBC: ("ADVENTURE_DWELLINGS", "tree_city"),      # OBJ_TREECITY (action)
+    0x3E: ("ADVENTURE_DWELLINGS", "fort"),           # OBJN_FORT
+    0xBE: ("ADVENTURE_DWELLINGS", "fort"),           # OBJ_FORT (action)
+    0x3D: ("ADVENTURE_DWELLINGS", "ruins"),          # OBJN_RUINS
+    0xBD: ("ADVENTURE_DWELLINGS", "ruins"),          # OBJ_RUINS (action)
+    0x3A: ("ADVENTURE_DWELLINGS", "watch_tower"),    # OBJN_WATCHTOWER
+    0xBA: ("ADVENTURE_DWELLINGS", "watch_tower"),    # OBJ_WATCHTOWER (action)
+    0x47: ("ADVENTURE_DWELLINGS", "hill_fort"),      # OBJN_HILLFORT
+    0xC7: ("ADVENTURE_DWELLINGS", "hill_fort"),      # OBJ_HILLFORT (action)
+    0x48: ("ADVENTURE_DWELLINGS", "halfling_hole"),  # OBJN_HALFLINGHOLE
+    0xC8: ("ADVENTURE_DWELLINGS", "halfling_hole"),  # OBJ_HALFLINGHOLE (action)
+    0x49: ("ADVENTURE_DWELLINGS", "mercenary_camp"), # OBJN_MERCENARYCAMP
+    0xC9: ("ADVENTURE_DWELLINGS", "mercenary_camp"), # OBJ_MERCENARYCAMP (action)
+    0x4C: ("ADVENTURE_DWELLINGS", "pyramid"),        # OBJN_PYRAMID
+    0xCC: ("ADVENTURE_DWELLINGS", "pyramid"),        # OBJ_PYRAMID (action)
+    0x4D: ("ADVENTURE_DWELLINGS", "city_of_dead"),   # OBJN_CITYDEAD
+    0xCD: ("ADVENTURE_DWELLINGS", "city_of_dead"),   # OBJ_CITYDEAD (action)
+    0x4E: ("ADVENTURE_DWELLINGS", "excavation"),     # OBJN_EXCAVATION
+    0xCE: ("ADVENTURE_DWELLINGS", "excavation"),     # OBJ_EXCAVATION (action)
+    0x05: ("ADVENTURE_DWELLINGS", "daemon_cave"),    # OBJN_DAEMONCAVE
+    0x85: ("ADVENTURE_DWELLINGS", "daemon_cave"),    # OBJ_DAEMONCAVE (action)
+    0x0C: ("ADVENTURE_DWELLINGS", "graveyard"),      # OBJN_GRAVEYARD
+    0x8C: ("ADVENTURE_DWELLINGS", "graveyard"),      # OBJ_GRAVEYARD (action)
+    0x57: ("ADVENTURE_DWELLINGS", "cave"),           # OBJN_CAVE
+    0xD7: ("ADVENTURE_DWELLINGS", "cave"),           # OBJ_CAVE (action)
+    0x22: ("ADVENTURE_DWELLINGS", "desert_tent"),    # OBJN_DESERTTENT
+    0xA2: ("ADVENTURE_DWELLINGS", "desert_tent"),    # OBJ_DESERTTENT (action)
+    0x45: ("ADVENTURE_DWELLINGS", "witch_doctors_hut"), # OBJN_DOCTORHUT
+    0xC5: ("ADVENTURE_DWELLINGS", "witch_doctors_hut"), # OBJ_DOCTORHUT (action)
+    0x55: ("ADVENTURE_DWELLINGS", "witchs_hut"),     # OBJN_WITCHSHUT
+    0xD5: ("ADVENTURE_DWELLINGS", "witchs_hut"),     # OBJ_WITCHSHUT (action)
+    0x56: ("ADVENTURE_DWELLINGS", "xanadu"),         # OBJN_XANADU
+    0xD6: ("ADVENTURE_DWELLINGS", "xanadu"),         # OBJ_XANADU (action)
+    # Power-ups and miscellaneous adventure objects
+    0x07: ("ADVENTURE_POWER_UPS", "faerie_ring"),    # OBJN_FAERIERING
+    0x87: ("ADVENTURE_POWER_UPS", "faerie_ring"),    # OBJ_FAERIERING (action)
+    0x0A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJN_GAZEBO
+    0x8A: ("ADVENTURE_POWER_UPS", "gazebo"),         # OBJ_GAZEBO (action)
+    0x19: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJN_OBELISK
+    0x99: ("ADVENTURE_POWER_UPS", "obelisk"),        # OBJ_OBELISK (action)
+    0x52: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJN_ARTESIANSPRING
+    0xD2: ("ADVENTURE_POWER_UPS", "artesian_spring"), # OBJ_ARTESIANSPRING (action)
+    0x5E: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJN_MAGICWELL
+    0xDE: ("ADVENTURE_POWER_UPS", "magic_well"),     # OBJ_MAGICWELL (action)
+    0xDF: ("ADVENTURE_POWER_UPS", "magic_garden"),   # OBJ_MAGICGARDEN
+    0x44: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJN_TREEKNOWLEDGE
+    0xC4: ("ADVENTURE_POWER_UPS", "tree_of_knowledge"), # OBJ_TREEKNOWLEDGE (action)
+    0x46: ("ADVENTURE_POWER_UPS", "temple"),         # OBJN_TEMPLE
+    0xC6: ("ADVENTURE_POWER_UPS", "temple"),         # OBJ_TEMPLE (action)
+    0x74: ("ADVENTURE_POWER_UPS", "mermaid"),        # OBJN_MERMAID
+    0xEC: ("ADVENTURE_POWER_UPS", "mermaid"),        # OBJ_MERMAID (action)
+    0x75: ("ADVENTURE_POWER_UPS", "sirens"),         # OBJN_SIRENS
+    0xED: ("ADVENTURE_POWER_UPS", "sirens"),         # OBJ_SIRENS (action)
+    0x76: ("ADVENTURE_POWER_UPS", "hut_of_magi"),    # OBJN_HUTMAGI
+    0xEE: ("ADVENTURE_POWER_UPS", "hut_of_magi"),    # OBJ_HUTMAGI (action)
+    0x77: ("ADVENTURE_POWER_UPS", "eye_of_magi"),    # OBJN_EYEMAGI
+    0xEF: ("ADVENTURE_POWER_UPS", "eye_of_magi"),    # OBJ_EYEMAGI (action)
+    0x1A: ("ADVENTURE_POWER_UPS", "oasis"),          # OBJN_OASIS
+    0x9A: ("ADVENTURE_POWER_UPS", "oasis"),          # OBJ_OASIS (action)
+    0x54: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJN_WATERINGHOLE
+    0xD4: ("ADVENTURE_POWER_UPS", "watering_hole"),  # OBJ_WATERINGHOLE (action)
+    0x89: ("ADVENTURE_POWER_UPS", "fountain"),       # OBJ_FOUNTAIN
+    0x88: ("ADVENTURE_POWER_UPS", "campfire"),       # OBJ_CAMPFIRE
+    0x84: ("ADVENTURE_POWER_UPS", "skeleton"),       # OBJ_SKELETON
+    0x8B: ("ADVENTURE_POWER_UPS", "genie_lamp"),     # OBJ_ANCIENTLAMP
+    0x9F: ("ADVENTURE_POWER_UPS", "shrine_first_circle"),  # OBJ_SHRINE1
+    0xCA: ("ADVENTURE_POWER_UPS", "shrine_second_circle"), # OBJ_SHRINE2
+    0xCB: ("ADVENTURE_POWER_UPS", "shrine_third_circle"),  # OBJ_SHRINE3
+    0xFC: ("ADVENTURE_POWER_UPS", "fire_altar"),     # OBJ_FIREALTAR
+    0xFD: ("ADVENTURE_POWER_UPS", "air_altar"),      # OBJ_AIRALTAR
+    0xFE: ("ADVENTURE_POWER_UPS", "earth_altar"),    # OBJ_EARTHALTAR
+    0xFF: ("ADVENTURE_POWER_UPS", "water_altar"),    # OBJ_WATERALTAR
+    # Adventure miscellaneous (signs, events, sphinxes, etc.)
+    0x82: ("ADVENTURE_MISCELLANEOUS", "sign"),       # OBJ_SIGN
+    0xDD: ("ADVENTURE_MISCELLANEOUS", "bottle"),     # OBJ_BOTTLE
+    0x93: ("ADVENTURE_MISCELLANEOUS", "event"),      # OBJ_EVENT
+    0xCF: ("ADVENTURE_MISCELLANEOUS", "sphinx"),     # OBJ_SPHINX
+    0x1E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJN_ORACLE
+    0x9E: ("ADVENTURE_MISCELLANEOUS", "oracle"),     # OBJ_ORACLE (action)
+    0x20: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJN_SHIPWRECK
+    0xA0: ("ADVENTURE_MISCELLANEOUS", "shipwreck"),  # OBJ_SHIPWRECK (action)
+    0x5B: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJN_DERELICTSHIP
+    0xDB: ("ADVENTURE_MISCELLANEOUS", "derelict_ship"), # OBJ_DERELICTSHIP (action)
+    0xDC: ("ADVENTURE_MISCELLANEOUS", "shipwreck_survivor"), # OBJ_SHIPWRECKSURVIROR
+    0x59: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJN_MAGELLANMAPS
+    0xD9: ("ADVENTURE_MISCELLANEOUS", "magellans_maps"), # OBJ_MAGELLANMAPS (action)
+    0x25: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJN_WAGONCAMP
+    0xA5: ("ADVENTURE_MISCELLANEOUS", "wagon_camp"), # OBJ_WAGONCAMP (action)
+    0xD0: ("ADVENTURE_MISCELLANEOUS", "wagon"),      # OBJ_WAGON
+    0x28: ("ADVENTURE_MISCELLANEOUS", "windmill"),   # OBJN_WINDMILL
+    0xA8: ("ADVENTURE_MISCELLANEOUS", "windmill"),   # OBJ_WINDMILL (action)
+    0x16: ("ADVENTURE_MISCELLANEOUS", "water_wheel"), # OBJN_WATERWHEEL
+    0x96: ("ADVENTURE_MISCELLANEOUS", "water_wheel"), # OBJ_WATERWHEEL (action)
+    0x3F: ("ADVENTURE_MISCELLANEOUS", "trading_post"), # OBJN_TRADINGPOST
+    0xBF: ("ADVENTURE_MISCELLANEOUS", "trading_post"), # OBJ_TRADINGPOST (action)
+    0x60: ("ADVENTURE_MISCELLANEOUS", "observation_tower"), # OBJN_OBSERVATIONTOWER
+    0xE0: ("ADVENTURE_MISCELLANEOUS", "observation_tower"), # OBJ_OBSERVATIONTOWER (action)
+    0x61: ("ADVENTURE_MISCELLANEOUS", "freemans_foundry"), # OBJN_FREEMANFOUNDRY
+    0xE1: ("ADVENTURE_MISCELLANEOUS", "freemans_foundry"), # OBJ_FREEMANFOUNDRY (action)
+    0x78: ("ADVENTURE_MISCELLANEOUS", "traveller_tent"), # OBJN_TRAVELLERTENT
+    0xF8: ("ADVENTURE_MISCELLANEOUS", "traveller_tent"), # OBJ_TRAVELLERTENT (action)
+    0x53: ("ADVENTURE_MISCELLANEOUS", "troll_bridge"), # OBJN_TROLLBRIDGE
+    0xD3: ("ADVENTURE_MISCELLANEOUS", "troll_bridge"), # OBJ_TROLLBRIDGE (action)
+    0x24: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJN_STONELIGHTS
+    0xA4: ("ADVENTURE_MISCELLANEOUS", "stone_liths"), # OBJ_STONELIGHTS (action)
+    0xC2: ("ADVENTURE_MISCELLANEOUS", "standing_stones"), # OBJ_STANDINGSTONES
+    0xC3: ("ADVENTURE_MISCELLANEOUS", "idol"),       # OBJ_IDOL
+    0x72: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJN_ARENA
+    0xF2: ("ADVENTURE_MISCELLANEOUS", "arena"),      # OBJ_ARENA (action)
+    0x73: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJN_BARROWMOUNDS
+    0xF3: ("ADVENTURE_MISCELLANEOUS", "barrow_mounds"), # OBJ_BARROWMOUNDS (action)
+    0xF7: ("ADVENTURE_MISCELLANEOUS", "barrier"),    # OBJ_BARRIER
+    0xA7: ("ADVENTURE_MISCELLANEOUS", "whirlpool"),  # OBJ_WHIRLPOOL
+    # Water objects
+    0xAB: ("ADVENTURE_WATER", "boat"),        # OBJ_BOAT
+    0x83: ("ADVENTURE_WATER", "buoy"),        # OBJ_BUOY
+    0xE9: ("ADVENTURE_WATER", "reefs"),       # OBJ_REEFS
+    # Roads and streams (detected from ICN type)
+    # Landscape objects
+    0x63: ("LANDSCAPE_TREES", "trees"),       # OBJ_TREES
+    0x64: ("LANDSCAPE_MOUNTAINS", "mountains"), # OBJ_MOUNTS
+    0x65: ("LANDSCAPE_MOUNTAINS", "volcano"), # OBJ_VOLCANO
+    0x66: ("LANDSCAPE_MISCELLANEOUS", "flowers"), # OBJ_FLOWERS
+    0x67: ("LANDSCAPE_ROCKS", "rock"),        # OBJ_STONES
+    0x68: ("LANDSCAPE_WATER", "water_lake"),  # OBJ_WATERLAKE
+    0x69: ("LANDSCAPE_MISCELLANEOUS", "mandrake"), # OBJ_MANDRAKE
+    0x6A: ("LANDSCAPE_TREES", "dead_tree"),   # OBJ_DEADTREE
+    0x6B: ("LANDSCAPE_TREES", "stump"),       # OBJ_STUMP
+    0x6C: ("LANDSCAPE_MISCELLANEOUS", "crater"), # OBJ_CRATER
+    0x6D: ("LANDSCAPE_MISCELLANEOUS", "cactus"), # OBJ_CACTUS
+    0x6E: ("LANDSCAPE_MISCELLANEOUS", "mound"),  # OBJ_MOUND
+    0x6F: ("LANDSCAPE_MISCELLANEOUS", "dune"),   # OBJ_DUNE
+    0x70: ("LANDSCAPE_WATER", "lava_pool"),   # OBJ_LAVAPOOL
+    0x71: ("LANDSCAPE_MISCELLANEOUS", "shrub"),  # OBJ_SHRUB
+    0x38: ("LANDSCAPE_MISCELLANEOUS", "shrub2"), # OBJ_SHRUB2
+    0x51: ("LANDSCAPE_MISCELLANEOUS", "tar_pit"), # OBJ_TARPIT
+    0x1C: ("LANDSCAPE_MISCELLANEOUS", "coast"),  # OBJ_COAST
+}
+
+# MP2 terrain image index ranges -> unified terrain name.
+# Same ranges as FH2M (both derive from the original Heroes II GROUND32.TIL).
+MP2_TERRAIN_INDEX_RANGES = FH2M_TERRAIN_INDEX_RANGES
+
+
+def _mp2_terrain_name(terrain_index):
+    """Convert an MP2 terrain image index to a unified terrain name."""
+    return _fh2m_terrain_name(terrain_index)
+
+
+def _mp2_object_group(obj_type):
+    """Get the unified object group for an MP2 object type."""
+    result = MP2_TO_FH2M_OBJECT_GROUPS.get(obj_type)
+    if result:
+        return result[0]
+    return None
+
+
+# MP2 castle building bitfield -> FH2M building ID.
+# MP2 stores buildings as a 16-bit bitfield; FH2M uses individual
+# building IDs (bit values from FH2M_BUILDING_NAMES).
+MP2_BUILDING_BIT_TO_FH2M = {
+    0x0002: 0x00000001,  # Thieve's Guild -> Thieves Guild
+    0x0004: 0x00000002,  # Tavern -> Tavern
+    0x0008: 0x00000004,  # Shipyard -> Shipyard
+    0x0010: 0x00000008,  # Well -> Well
+    0x0080: 0x00000010,  # Statue -> Statue
+    0x0100: 0x00000020,  # Left Turret -> Left Turret
+    0x0200: 0x00000040,  # Right Turret -> Right Turret
+    0x0400: 0x00000080,  # Marketplace -> Marketplace
+    0x0800: 0x00000400,  # Farm/Garbage/Crystal/Waterfall/Orchard/Skull -> Spec
+    0x1000: 0x00000200,  # Moat -> Moat
+    0x2000: 0x00000400,  # Fortification/Coliseum/Rainbow/Dungeon/Library/Storm -> Spec
+}
+
+# MP2 castle dwelling bitfield -> FH2M building ID
+MP2_DWELLING_BIT_TO_FH2M = {
+    0x0008: 0x00100000,  # dwelling1 -> Dwelling 1
+    0x0010: 0x00200000,  # dwelling2 -> Dwelling 2
+    0x0020: 0x00400000,  # dwelling3 -> Dwelling 3
+    0x0040: 0x00800000,  # dwelling4 -> Dwelling 4
+    0x0080: 0x01000000,  # dwelling5 -> Dwelling 5
+    0x0100: 0x02000000,  # dwelling6 -> Dwelling 6
+    0x0200: 0x04000000,  # upgDwelling2 -> Upgrade 2
+    0x0400: 0x08000000,  # upgDwelling3 -> Upgrade 3
+    0x0800: 0x10000000,  # upgDwelling4 -> Upgrade 4
+    0x1000: 0x20000000,  # upgDwelling5 -> Upgrade 5
+    0x2000: 0x40000000,  # upgDwelling6 -> Upgrade 6
+}
+
+# MP2 magic tower level -> FH2M Mage Guild building IDs
+MP2_MAGIC_TOWER_TO_FH2M = {
+    1: [0x00004000],                    # Mage Guild 1
+    2: [0x00004000, 0x00008000],        # Mage Guild 1+2
+    3: [0x00004000, 0x00008000, 0x00010000],  # Mage Guild 1+2+3
+    4: [0x00004000, 0x00008000, 0x00010000, 0x00020000],
+    5: [0x00004000, 0x00008000, 0x00010000, 0x00020000, 0x00040000],
+}
+
+
+def _mp2_buildings_to_fh2m_list(buildings_bitfield, dwellings_bitfield,
+                                  magic_tower, is_castle, captain):
+    """Convert MP2 building/dwelling bitfields to an FH2M building ID list."""
+    result = []
+    for bit, fh2m_id in MP2_BUILDING_BIT_TO_FH2M.items():
+        if buildings_bitfield & bit:
+            result.append(fh2m_id)
+    for bit, fh2m_id in MP2_DWELLING_BIT_TO_FH2M.items():
+        if dwellings_bitfield & bit:
+            result.append(fh2m_id)
+    # Magic tower levels
+    for level in range(1, min(magic_tower, 5) + 1):
+        result.extend(MP2_MAGIC_TOWER_TO_FH2M.get(level, []))
+    # Castle vs Tent
+    if is_castle:
+        result.append(0x00000800)  # Castle
+    else:
+        result.append(0x00080000)  # Tent
+    # Captain
+    if captain:
+        result.append(0x00001000)  # Captain
+    return result
+
+
+def convert_mp2_to_unified(map_data):
+    """
+    Convert the JSON produced by parse_mp2 into the unified format.
+
+    Args:
+        map_data: Dictionary as returned by parse_mp2.
+
+    Returns:
+        OrderedDict: The map in the unified format.
+    """
+    unified = OrderedDict()
+
+    unified["sourceGame"] = "mp2"
+    unified["sourceVersion"] = "1.0"
+    unified["name"] = map_data.get("name", "")
+    unified["description"] = map_data.get("description", "")
+    unified["creatorNotes"] = ""
+    unified["difficulty"] = map_data.get("difficulty", "Normal")
+
+    width = map_data.get("width", 0)
+    height = map_data.get("height", width)
+    unified["mapSize"] = OrderedDict([("width", width), ("height", height)])
+    unified["hasUnderground"] = False
+    unified["mainLanguage"] = 0
+
+    # Players: derived from castle positions
+    # MP2 stores castle positions with color/race info
+    castle_positions = map_data.get("castlePositions", [])
+    available_colors = set()
+    human_colors = set()
+    computer_colors = set()
+    player_races = {}
+    player_main_towns = {}
+
+    for castle in castle_positions:
+        race = castle.get("race", "Random")
+        cx = castle.get("x", 0)
+        cy = castle.get("y", 0)
+        is_castle = castle.get("isCastle", False)
+
+        # In MP2, castle position IDs encode race but not color.
+        # Color comes from the castle data block.
+        # For now, mark all 6 colors as potentially available
+        # (will be refined when castle data blocks are parsed)
+
+    # Find castle data blocks to determine player colors
+    data_blocks = map_data.get("dataBlocks", [])
+    castle_metadata = OrderedDict()
+    hero_metadata = OrderedDict()
+    sign_metadata = OrderedDict()
+    sphinx_metadata = OrderedDict()
+    event_metadata = OrderedDict()
+
+    for block in data_blocks:
+        block_type = block.get("blockType")
+        parsed = block.get("parsed")
+        if not parsed:
+            continue
+
+        tile_index = block.get("tileIndex")
+        if tile_index is None:
+            continue
+
+        tile = map_data["tiles"][tile_index]
+        x = tile["x"]
+        y = tile["y"]
+        obj_id = tile.get("level1ObjectUID", tile_index)
+
+        if block_type in ("castle", "random_town", "random_castle"):
+            color_id = parsed.get("color", 0xFF)
+            if color_id < len(FH2M_PLAYER_COLORS):
+                color = FH2M_PLAYER_COLORS[color_id]
+                available_colors.add(color)
+                player_races[color] = parsed.get("race", "Random")
+                player_main_towns[color] = {"x": x, "y": y, "z": 0}
+            # Convert MP2 building bitfields to FH2M building ID list
+            built_buildings = _mp2_buildings_to_fh2m_list(
+                parsed.get("buildings", 0),
+                parsed.get("dwellings", 0),
+                parsed.get("magicTower", 0),
+                parsed.get("isCastle", False),
+                parsed.get("captain", False),
+            )
+            # MP2 monster types: 0xFF means empty slot
+            monster_types = [t if t != 0xFF else 0 for t in parsed.get("monsterTypes", [])]
+            monster_counts = parsed.get("monsterCounts", [])
+            # Pad to 5 slots
+            while len(monster_types) < 5:
+                monster_types.append(0)
+                monster_counts.append(0)
+            castle_metadata[str(obj_id)] = OrderedDict([
+                ("customName", parsed.get("castleName", "")),
+                ("defenderMonsterType", monster_types[:5]),
+                ("defenderMonsterCount", monster_counts[:5]),
+                ("customBuildings", parsed.get("customBuilding", False)),
+                ("builtBuildings", built_buildings),
+                ("bannedBuildings", []),
+                ("mustHaveSpells", OrderedDict()),
+                ("bannedSpells", []),
+                ("availableToHireMonsterCount", [-1, -1, -1, -1, -1, -1]),
+                # MP2-specific fields kept for reference
+                ("mp2Color", parsed.get("colorName", "Unknown")),
+                ("mp2Race", parsed.get("race", "Random")),
+                ("mp2IsCastle", parsed.get("isCastle", False)),
+                ("mp2BuildingsBitfield", parsed.get("buildings", 0)),
+                ("mp2DwellingsBitfield", parsed.get("dwellings", 0)),
+                ("x", x),
+                ("y", y),
+            ])
+
+        elif block_type in ("heroes", "jail"):
+            # MP2 monster types: 0xFF means empty slot
+            army_types = [t if t != 0xFF else 0 for t in parsed.get("monsterTypes", [])]
+            army_counts = parsed.get("monsterCounts", [])
+            while len(army_types) < 5:
+                army_types.append(0)
+                army_counts.append(0)
+            # MP2 skills: 0xFF means empty slot
+            skills = [s if s != 0xFF else 0 for s in parsed.get("skills", [])]
+            skill_levels = parsed.get("skillLevels", [])
+            while len(skills) < 8:
+                skills.append(0)
+                skill_levels.append(0)
+            hero_metadata[str(obj_id)] = OrderedDict([
+                ("customName", parsed.get("name", "")),
+                ("customPortrait", parsed.get("portrait", 0)),
+                ("armyMonsterType", army_types[:5]),
+                ("armyMonsterCount", army_counts[:5]),
+                ("artifacts", [0] * 14),
+                ("artifactMetadata", [0] * 14),
+                ("availableSpells", []),
+                ("isOnPatrol", parsed.get("patrol", False)),
+                ("patrolRadius", parsed.get("patrolRadius", 0)),
+                ("secondarySkill", skills[:8]),
+                ("secondarySkillLevel", skill_levels[:8]),
+                ("customLevel", -1),
+                ("customExperience", parsed.get("experience", 0)),
+                ("customAttack", -1),
+                ("customDefense", -1),
+                ("customKnowledge", -1),
+                ("customSpellPower", -1),
+                ("magicPoints", -1),
+                ("raceId", 0),
+                ("race", "Random"),
+                # MP2-specific fields kept for reference
+                ("mp2Artifact1", parsed.get("artifact1", 0xFF)),
+                ("mp2Artifact2", parsed.get("artifact2", 0xFF)),
+                ("mp2Artifact3", parsed.get("artifact3", 0xFF)),
+                ("x", x),
+                ("y", y),
+            ])
+
+        elif block_type in ("sign", "bottle"):
+            sign_metadata[str(obj_id)] = OrderedDict([
+                ("message", parsed.get("message", "")),
+            ])
+
+        elif block_type == "sphinx":
+            sphinx_metadata[str(obj_id)] = OrderedDict([
+                ("riddle", parsed.get("riddle", "")),
+                ("answers", parsed.get("answers", [])),
+                ("resources", parsed.get("resources", {})),
+                ("artifact", parsed.get("artifact", 0xFFFF)),
+            ])
+
+        elif block_type == "event":
+            event_metadata[str(obj_id)] = OrderedDict([
+                ("message", parsed.get("message", "")),
+                ("resources", parsed.get("resources", {})),
+                ("artifact", parsed.get("artifact", 0xFFFF)),
+                ("allowComputer", parsed.get("allowComputer", False)),
+                ("cancelAfterFirstVisit", parsed.get("cancelAfterFirstVisit", False)),
+                ("blue", parsed.get("blue", False)),
+                ("green", parsed.get("green", False)),
+                ("red", parsed.get("red", False)),
+                ("yellow", parsed.get("yellow", False)),
+                ("orange", parsed.get("orange", False)),
+                ("purple", parsed.get("purple", False)),
+            ])
+
+    # If no castle data blocks were found, use castle positions
+    if not available_colors and castle_positions:
+        # Default: assume standard 6-player setup
+        for color in FH2M_PLAYER_COLORS:
+            available_colors.add(color)
+
+    unified["players"] = OrderedDict([
+        ("availableColors", sorted(available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+        ("humanColors", sorted(human_colors or available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+        ("computerColors", sorted(computer_colors or available_colors, key=lambda c: FH2M_PLAYER_COLORS.index(c) if c in FH2M_PLAYER_COLORS else 99)),
+    ])
+
+    # Player details
+    player_details = []
+    for color in FH2M_PLAYER_COLORS:
+        detail = OrderedDict()
+        detail["color"] = color
+        detail["available"] = color in available_colors
+        race = player_races.get(color, "Random")
+        detail["race"] = FH2M_RACES.get(race)
+        detail["sourceRace"] = race
+        if color in player_main_towns:
+            detail["mainTown"] = OrderedDict([
+                ("generateHero", True),
+                ("x", player_main_towns[color]["x"]),
+                ("y", player_main_towns[color]["y"]),
+                ("z", 0),
+            ])
+        player_details.append(detail)
+    unified["playerDetails"] = player_details
+    unified["hasHero"] = bool(hero_metadata)
+
+    # Teams (MP2 doesn't have explicit alliance data in the same way)
+    unified["teams"] = []
+
+    # Victory/loss conditions (MP2 uses fixed defaults)
+    unified["victoryCondition"] = OrderedDict([
+        ("type", "defeatEveryone"),
+        ("allowNormalVictory", True),
+        ("appliesToAI", True),
+        ("metadata", []),
+    ])
+    unified["lossCondition"] = OrderedDict([
+        ("type", "loseEverything"),
+        ("metadata", []),
+    ])
+
+    # Rumors
+    rumors = []
+    for rumor in map_data.get("rumors", []):
+        rumors.append(OrderedDict([
+            ("name", None),
+            ("text", rumor.get("text", "")),
+        ]))
+    unified["rumors"] = rumors
+
+    # Daily events
+    daily_events = []
+    for event in map_data.get("dailyEvents", []):
+        colors = []
+        for i, color in enumerate(FH2M_PLAYER_COLORS):
+            if event.get(color.lower(), False):
+                colors.append(color)
+        daily_events.append(OrderedDict([
+            ("name", None),
+            ("message", event.get("message", "")),
+            ("humanColors", colors),
+            ("computerColors", colors if event.get("allowComputer") else []),
+            ("firstOccurrenceDay", event.get("firstOccurrenceDay", 1)),
+            ("repeatPeriodInDays", event.get("repeatPeriodDays", 0)),
+            ("resources", event.get("resources", {})),
+        ]))
+    unified["dailyEvents"] = daily_events
+
+    # Terrain grid
+    grid = []
+    tiles = map_data.get("tiles", [])
+    for tile in tiles:
+        cell = OrderedDict([
+            ("x", tile["x"]),
+            ("y", tile["y"]),
+            ("z", 0),
+            ("terrain", _mp2_terrain_name(tile.get("terrainImageIndex", 0))),
+            ("sourceTerrain", "terrain:{}".format(tile.get("terrainImageIndex", 0))),
+            ("flags", tile.get("terrainFlags", 0)),
+        ])
+        grid.append(cell)
+    unified["terrain"] = OrderedDict([
+        ("levels", [OrderedDict([("grid", grid)])]),
+    ])
+
+    # Objects
+    unified["objects"] = _mp2_objects_to_unified(map_data, castle_metadata,
+                                                  hero_metadata, sign_metadata,
+                                                  sphinx_metadata, event_metadata)
+
+    return unified
+
+
+def _mp2_objects_to_unified(map_data, castle_metadata, hero_metadata,
+                            sign_metadata, sphinx_metadata, event_metadata):
+    """
+    Convert MP2 tiles and data blocks into the unified objects section.
+
+    MP2 stores multi-tile objects as tile fragments sharing the same
+    level1ObjectUID/level2ObjectUID. The unified format expects one
+    entry per object at its anchor tile (the OE writer places each
+    entry as a separate object with its own footprint, so emitting one
+    entry per tile fragment would create overlapping duplicates).
+
+    Four categories:
+    1. Data-block objects (castles, heroes, signs, events, sphinxes,
+       bottles, jails): the data block tile IS the anchor. Emit one
+       object at that tile; skip all other tiles sharing the UID.
+    2. Capturable objects (mines, sawmills, alchemist labs, lighthouses,
+       dragon cities, abandoned mines): the capture object positions
+       table gives the authoritative anchor for each. MP2 mine fragments
+       have DIFFERENT UIDs per tile, so UID grouping fails — use spatial
+       proximity to the capture anchor instead.
+    3. Landscape objects (trees, mountains, rocks, water): group tiles
+       by UID, emit one object per group at the top-left tile.
+    4. Single-tile objects (resources, artifacts, monsters): emit one
+       object per tile.
+    """
+    tiles = OrderedDict()
+    width = map_data.get("width", 0)
+    height = map_data.get("height", width)
+
+    def _emit(tile, obj_type, obj_id, obj_index=None, footprint=None):
+        x = tile["x"]
+        y = tile["y"]
+        tile_key = "{}_{}_0".format(x, y)
+        group = _mp2_object_group(obj_type)
+        if group is None:
+            group = "ADVENTURE_MISCELLANEOUS"
+        if obj_index is None:
+            obj_index = tile.get("bottomIcnImageIndex", 0)
+            if obj_index == 0xFF:
+                obj_index = tile.get("topIcnImageIndex", 0)
+            if obj_index == 0xFF:
+                obj_index = 0
+        entry = OrderedDict([
+            ("id", obj_id),
+            ("group", group),
+            ("index", obj_index),
+            ("mp2ObjectType", obj_type),
+            ("mp2ObjectTypeName", tile.get("mapObjectTypeName", "")),
+        ])
+        if footprint is not None:
+            entry["footprint"] = footprint
+        if tile_key not in tiles:
+            tiles[tile_key] = []
+        tiles[tile_key].append(entry)
+
+    # --- Category 1: data-block objects (anchor = data block tile) ---
+    data_block_uids = set()
+    for block in map_data.get("dataBlocks", []):
+        tile_idx = block.get("tileIndex")
+        if tile_idx is None:
+            continue
+        tile = map_data["tiles"][tile_idx]
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        obj_type = tile.get("mapObjectType", 0)
+        if uid and obj_type:
+            data_block_uids.add(uid)
+            _emit(tile, obj_type, uid)
+
+    # --- Category 2: capturable objects (anchor = capture position) ---
+    # Mines, sawmills, alchemist labs, lighthouses, dragon cities and
+    # abandoned mines are listed in the capture object positions table.
+    # Their tile fragments have different UIDs per tile, so we use the
+    # capture position as the anchor and skip all capturable-type tiles
+    # within the object's footprint (spatial proximity).
+    CAPTURABLE_TYPES = {
+        0x17, 0x97,  # OBJN_MINES, OBJ_MINES
+        0x1D, 0x9D,  # OBJN_SAWMILL, OBJ_SAWMILL
+        0x01, 0x81,  # OBJN_ALCHEMYLAB, OBJ_ALCHEMYLAB
+        0x15, 0x95,  # OBJN_LIGHTHOUSE, OBJ_LIGHTHOUSE
+        0x14, 0x94,  # OBJN_DRAGONCITY, OBJ_DRAGONCITY
+        0x40, 0xC0,  # OBJN_ABANDONEDMINE, OBJ_ABANDONEDMINE
+    }
+
+    # Map capture position ID -> MP2 object type for the anchor tile
+    CAPTURE_ID_TO_OBJ_TYPE = {
+        0x00: 0x9D,  # Sawmill -> OBJ_SAWMILL
+        0x01: 0x81,  # AlchemistLab -> OBJ_ALCHEMYLAB
+        0x02: 0x97,  # Mines (ore) -> OBJ_MINES
+        0x03: 0x97,  # Mines (sulfur) -> OBJ_MINES
+        0x04: 0x97,  # Mines (crystal) -> OBJ_MINES
+        0x05: 0x97,  # Mines (gems) -> OBJ_MINES
+        0x06: 0x97,  # Mines (gold) -> OBJ_MINES
+        0x64: 0x95,  # Lighthouse -> OBJ_LIGHTHOUSE
+        0x65: 0x94,  # DragonCity -> OBJ_DRAGONCITY
+        0x67: 0xC0,  # AbandonedMine -> OBJ_ABANDONEDMINE
+    }
+
+    capturable_anchors = []  # (x, y, obj_type, uid)
+    capturable_covered_tiles = set()  # tile indices covered by capturable objects
+
+    for cp in map_data.get("captureObjectPositions", []):
+        cx, cy = cp["x"], cp["y"]
+        cp_id = cp["id"]
+        obj_type = CAPTURE_ID_TO_OBJ_TYPE.get(cp_id)
+        if obj_type is None:
+            continue
+        # Find the tile at the capture position
+        tile_idx = cy * width + cx
+        if tile_idx >= len(map_data["tiles"]):
+            continue
+        tile = map_data["tiles"][tile_idx]
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if not uid:
+            uid = tile_idx  # fallback to tile index
+        capturable_anchors.append((cx, cy, obj_type, uid, cp_id))
+        # Mark all capturable-type tiles within 2 tiles as covered
+        for ty in range(max(0, cy - 2), min(height, cy + 3)):
+            for tx in range(max(0, cx - 2), min(width, cx + 3)):
+                tidx = ty * width + tx
+                ttile = map_data["tiles"][tidx]
+                if ttile.get("mapObjectType", 0) in CAPTURABLE_TYPES:
+                    capturable_covered_tiles.add(tidx)
+
+    # Emit one object per capture anchor
+    for cx, cy, obj_type, uid, cp_id in capturable_anchors:
+        tile_idx = cy * width + cx
+        tile = map_data["tiles"][tile_idx]
+        _emit(tile, obj_type, uid)
+
+    # --- Category 3: landscape objects (group by UID, one per group) ---
+    # Landscape object types: trees, mountains, rocks, water, miscellaneous
+    LANDSCAPE_TYPES = {
+        0x63,  # OBJ_TREES
+        0x64,  # OBJ_MOUNTS
+        0x65,  # OBJ_VOLCANO
+        0x66,  # OBJ_FLOWERS
+        0x67,  # OBJ_STONES
+        0x68,  # OBJ_WATERLAKE
+        0x69,  # OBJ_MANDRAKE
+        0x6A,  # OBJ_DEADTREE
+        0x6B,  # OBJ_STUMP
+        0x6C,  # OBJ_CRATER
+        0x6D,  # OBJ_CACTUS
+        0x6E,  # OBJ_MOUND
+        0x6F,  # OBJ_DUNE
+        0x70,  # OBJ_LAVAPOOL
+        0x71,  # OBJ_SHRUB
+        0x38,  # OBJ_SHRUB2
+        0x51,  # OBJ_TARPIT
+        0x1C,  # OBJ_COAST
+        0xE9,  # OBJ_REEFS
+    }
+
+    landscape_groups = OrderedDict()  # uid -> list of tiles
+    for tile in map_data.get("tiles", []):
+        obj_type = tile.get("mapObjectType", 0)
+        if obj_type not in LANDSCAPE_TYPES:
+            continue
+        if tile.get("index") in capturable_covered_tiles:
+            continue  # part of a capturable object
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if not uid or uid in data_block_uids:
+            continue
+        if uid not in landscape_groups:
+            landscape_groups[uid] = []
+        landscape_groups[uid].append(tile)
+
+    for uid, group_tiles in landscape_groups.items():
+        # Anchor: top-left most tile with a non-zero object type
+        candidates = [t for t in group_tiles if t.get("mapObjectType", 0)]
+        if not candidates:
+            continue
+        anchor = min(candidates, key=lambda t: (t["y"], t["x"]))
+        # Use the most common object type in the group
+        type_counts = {}
+        for t in group_tiles:
+            t_type = t.get("mapObjectType", 0)
+            if t_type:
+                type_counts[t_type] = type_counts.get(t_type, 0) + 1
+        obj_type = max(type_counts, key=type_counts.get) if type_counts else anchor.get("mapObjectType", 0)
+        if obj_type:
+            # Footprint: offsets of all UID-group tiles from the anchor
+            # (top-left), in unified coords (y grows south)
+            ax, ay = anchor["x"], anchor["y"]
+            fp_cells = sorted(
+                [t["x"] - ax, t["y"] - ay] for t in group_tiles
+            )
+            _emit(anchor, obj_type, uid, footprint=fp_cells)
+
+    # --- Category 4: remaining single-tile objects ---
+    # Objects not covered by data blocks, capturable objects or landscape
+    # groups
+    covered_uids = set(data_block_uids) | set(landscape_groups.keys())
+    for tile in map_data.get("tiles", []):
+        obj_type = tile.get("mapObjectType", 0)
+        if not obj_type:
+            continue
+        if obj_type in LANDSCAPE_TYPES:
+            continue  # already handled
+        if obj_type in CAPTURABLE_TYPES:
+            continue  # already handled via capture positions
+        if tile.get("index") in capturable_covered_tiles:
+            continue  # fragment of a capturable object
+        uid = tile.get("level1ObjectUID", 0) or tile.get("level2ObjectUID", 0)
+        if uid and uid in covered_uids:
+            continue  # already emitted
+        # Skip non-action castle fragments (0x23) that are overlays on
+        # other objects - they are visual parts of a castle whose anchor
+        # was already emitted via its data block
+        if obj_type == 0x23:
+            continue
+        obj_id = uid if uid else tile.get("index", 0)
+        _emit(tile, obj_type, obj_id)
+
+    result = OrderedDict([("tiles", tiles)])
+
+    # Add metadata maps
+    if castle_metadata:
+        result["castleMetadata"] = castle_metadata
+    if hero_metadata:
+        result["heroMetadata"] = hero_metadata
+    if sign_metadata:
+        result["signMetadata"] = sign_metadata
+    if sphinx_metadata:
+        result["sphinxMetadata"] = sphinx_metadata
+    if event_metadata:
+        result["adventureMapEventMetadata"] = event_metadata
+
+    return result
+
+
 # Olden Era (hommoe) player colors: a spawn's colorId indexes this list
 # when >= 0; every sample carries colorId=-1, in which case the spawn
 # order is used instead.
@@ -788,6 +1598,57 @@ UNIFIED_TO_HOMMOE_FACTION_SID = {
 # OE display names (unified race of a hommoe source) map back to their sid.
 for _sid, _display in HOMMOE_FACTION_NAMES.items():
     UNIFIED_TO_HOMMOE_FACTION_SID[_display] = _sid
+
+# OE faction sid -> primary H3 town type name. Used by unified_to_h3m to
+# set the player's owned-towns bitfield and starting town faction when
+# the source is hommoe (whose playerDetails.sourceRace carries the OE
+# sid, not an H3 town type name).
+HOMMOE_FACTION_TO_H3_TOWN = {
+    "human": "Castle",
+    "nature": "Rampart",
+    "unfrozen": "Tower",
+    "demons": "Inferno",
+    "undead": "Necropolis",
+    "dungeon": "Dungeon",
+    "neutral": "Castle",
+}
+
+# OE faction sid -> first H3 hero type of the class block (8 heroes per
+# class: Castle 0-7, Rampart 8-15, Tower 16-23, Inferno 24-31,
+# Necropolis 32-39, Dungeon 40-47, Stronghold 48-55, Fortress 56-63,
+# Conflux 64-71). Used to map OE hero sids (e.g. "unfrozen_hero_5") to
+# an H3 hero type for hommoe sources.
+HOMMOE_FACTION_TO_H3_HERO_BASE = {
+    "human": 0,
+    "nature": 8,
+    "unfrozen": 16,
+    "demons": 24,
+    "undead": 32,
+    "dungeon": 40,
+}
+
+
+def _hommoe_hero_sid_to_h3_type(hero_sid):
+    """OE hero sid (e.g. "human_hero_15") -> H3 hero type index.
+
+    The sid format is "{faction}_hero_{number}"; the faction selects the
+    H3 class block and the number picks the hero within the block
+    (mod 8). Returns None when the sid is unrecognised.
+    """
+    if not hero_sid or not isinstance(hero_sid, str):
+        return None
+    parts = hero_sid.rsplit("_hero_", 1)
+    if len(parts) != 2:
+        return None
+    faction, num_str = parts
+    base = HOMMOE_FACTION_TO_H3_HERO_BASE.get(faction)
+    if base is None:
+        return None
+    try:
+        num = int(num_str)
+    except ValueError:
+        return None
+    return base + (num % 8)
 
 # Olden Era tilesMap biome id -> unified terrain (biome ids from Core.zip
 # DB/map/tiles/tiles.json: 1=Grass, 2=Sand, 3=Deathland, 4=Snow, 5=Autumn,
@@ -2122,6 +2983,16 @@ def _h3m_footprint_nw(ref):
     return (min(dx for dx, _ in cells), min(dy for _, dy in cells))
 
 
+def _footprint_nw(cells):
+    """(min_dx, min_dy) of explicit footprint cells relative to the source
+    anchor. Same contract as _h3m_footprint_nw but reads the unified
+    object's "footprint" field instead of deriving cells from an h3m def.
+    Returns (0, 0) for empty/missing cells."""
+    if not cells:
+        return (0, 0)
+    return (min(c[0] for c in cells), min(c[1] for c in cells))
+
+
 def _h3m_footprint_sw(ref):
     """(min_dx, max_dy) of an h3m def's blocked cells relative to the
     h3m-convention anchor - the footprint's SW corner (unified y grows
@@ -2203,25 +3074,34 @@ def _oe_landscape_family(sid):
     return out
 
 
-def _oe_landscape_pieces(sid, ref):
+def _oe_landscape_pieces(sid, ref, source_cells=None):
     """Split a landscape object into OE pieces covering the same footprint
     and passability, like the H2/H3 forest conversion: a single exact-size
     object when one exists in the catalog, otherwise a combination of
     smaller same-family objects tiling the source blocked cells.
 
+    source_cells: optional explicit footprint cells as [dx, dy] offsets
+    from the source anchor (unified coords). When provided, used instead
+    of deriving cells from the h3m def passability mask. This lets MP2
+    sources carry their exact UID-group footprint through the unified
+    format.
+
     Returns a list of (sid, dx, dy) - the piece's occupied-bbox NW corner
     relative to the source anchor - or None to keep the single placement
     of the resolved sid."""
-    if not ref:
-        return None
     from correspondence import _h3m_def_body, h3m_passability_cells, \
         _normalized_cells
-    body = _h3m_def_body(ref[0], ref[1], ref[2])
-    if not body:
-        return None
-    cells = h3m_passability_cells(body[1][:12])
-    if not cells:
-        return None
+    if source_cells:
+        cells = [tuple(c) for c in source_cells]
+    else:
+        if not ref:
+            return None
+        body = _h3m_def_body(ref[0], ref[1], ref[2])
+        if not body:
+            return None
+        cells = h3m_passability_cells(body[1][:12])
+        if not cells:
+            return None
     src = set(cells)
     src_norm = _normalized_cells(cells)
     me = _oe_sid_footprint(sid)
@@ -3444,6 +4324,9 @@ def convert_hommoe_to_unified(map_data):
             available.append(color)
         if spawn_type == 0:
             human.append(color)
+            # H3 convention: human-playable slots also allow AI takeover
+            # (all working h3m maps have AI Playable=1 for human slots).
+            computer.append(color)
         elif spawn_type == 1:
             computer.append(color)
         faction_sid = spawn.get("factionSid") or ""
@@ -3574,6 +4457,17 @@ def convert_hommoe_to_unified(map_data):
     _hommoe_owners_to_unified(unified)
     _hommoe_quests_to_events(unified)
 
+    # hasHero: True when the map has any hero objects (KINGDOM_HEROES
+    # group). The h3m writer uses this for the Basic Parameters flag;
+    # without it HasHero=0 makes the game skip hero loading entirely,
+    # and with GenerateHero=0 the game finds no starting hero and
+    # crashes on a null pointer.
+    unified["hasHero"] = any(
+        obj.get("group") == "KINGDOM_HEROES"
+        for obj_list in (unified["objects"].get("tiles") or {}).values()
+        for obj in obj_list
+    )
+
     return unified
 
 
@@ -3589,8 +4483,15 @@ def convert_to_unified(map_data, source_game):
     Returns:
         OrderedDict: The map in the unified format.
     """
+    # Seed the RNG for deterministic output: the hommoe conversion uses
+    # _random for faction/skill/spell/sid-variant fallbacks, and an
+    # unseeded RNG produces different (sometimes invalid) files on each
+    # run — some of which the game/editor cannot open.
+    _random.seed(0x48334D)
     if source_game == "fh2m":
         return convert_fh2m_to_unified(map_data)
+    if source_game == "mp2":
+        return convert_mp2_to_unified(map_data)
     if source_game == "hommoe":
         return convert_hommoe_to_unified(map_data)
     return convert_h3m_to_unified(map_data)
@@ -3676,7 +4577,15 @@ def unified_to_h3m(unified):
     basic["Version"] = version_name
     basic["Has Hero"] = False
     map_size = unified.get("mapSize", {}).get("width", 72)
-    basic["Map Size"] = map_size
+    src_height = unified.get("mapSize", {}).get("height", map_size)
+    # The H3 engine only accepts the standard square map sizes (36, 72,
+    # 108, ... multiples of 36); any other size crashes the game and the
+    # editor at load. Round the output size up to the next multiple of
+    # 36 and pad the terrain grid by replicating the edge cells. The
+    # source-space math below (tile ids, road stubs, object clamping)
+    # keeps using map_size; only the header and the grid use out_size.
+    out_size = max(36, ((map_size + 35) // 36) * 36)
+    basic["Map Size"] = out_size
     has_underground = bool(unified.get("hasUnderground", False))
     basic["Map Level"] = "Two-level" if has_underground else "Single-level"
     basic["Has Underground"] = has_underground
@@ -3745,6 +4654,14 @@ def unified_to_h3m(unified):
         elif source_race in owned_towns:
             owned_towns[source_race] = True
             player["Has Defined Towns"] = True
+        elif unified.get("sourceGame") == "hommoe" and \
+                source_race in HOMMOE_FACTION_TO_H3_TOWN:
+            # hommoe source: sourceRace carries the OE faction sid
+            # (e.g. "human", "unfrozen"), not an H3 town type name.
+            # Map it to the primary H3 town type for the owned-towns
+            # bitfield instead of falling through to "all towns".
+            owned_towns[HOMMOE_FACTION_TO_H3_TOWN[source_race]] = True
+            player["Has Defined Towns"] = True
         else:
             player["Has Defined Towns"] = False
         # The converted maps: an active player owns the town types
@@ -3794,7 +4711,14 @@ def unified_to_h3m(unified):
             ])
         if main_town:
             player["Main Town"] = True
-            player["Generate Hero At Main Town"] = bool(main_town.get("generateHero", True))
+            # hommoe sources carry OE's spawnHero flag, but H3's map-scan
+            # for starting heroes (gen=0 + heroType=0xFF) crashes with a
+            # null pointer write when no hero is linked. Force gen=1 so
+            # the game generates a starting hero at the main town.
+            if unified.get("sourceGame") == "hommoe":
+                player["Generate Hero At Main Town"] = True
+            else:
+                player["Generate Hero At Main Town"] = bool(main_town.get("generateHero", True))
             # The game locates the starting town at its entrance cell,
             # which in every real map is the town instance coords shifted
             # by (-2, 0) (bottom-right corner of the 6x6 town minus 2 in
@@ -4490,10 +5414,15 @@ def unified_to_h3m(unified):
     def build_section(z):
         level_grid = terrain_by_level[z] if z < len(terrain_by_level) else {}
         cells = []
-        for y in range(map_size):
-            for x in range(map_size):
+        for y in range(out_size):
+            for x in range(out_size):
+                # Cells beyond the source map replicate the nearest edge
+                # cell so the padded border keeps the map's terrain
+                # (water stays water, etc.) instead of a dirt frame.
+                gx = min(x, map_size - 1)
+                gy = min(y, src_height - 1)
                 cell_z, terrain_name, picture, mirroring, road, road_props, river, river_props = level_grid.get(
-                    (x, y), (z, "Dirt", 0, "0x00", "None", 0, "None", 0))
+                    (gx, gy), (z, "Dirt", 0, "0x00", "None", 0, "None", 0))
                 cells.append(OrderedDict([
                     ("X", x), ("Y", y), ("Z", cell_z),
                     ("Terrain Type", terrain_name),
@@ -4503,8 +5432,8 @@ def unified_to_h3m(unified):
                     ("Mirroring", mirroring),
                 ]))
         return OrderedDict([
-            ("Size", map_size * map_size * 7),
-            ("Raw Data Length", map_size * map_size * 7),
+            ("Size", out_size * out_size * 7),
+            ("Raw Data Length", out_size * out_size * 7),
             ("Grid", cells),
         ])
 
@@ -4565,13 +5494,22 @@ def unified_to_h3m(unified):
             # of inside the file (write_h3m ignores this key).
             data["fh2mRoadIndex"] = road_index_side
 
-    # Timed events: rebuild the h3m global events table from the unified
-    # daily events. The players mask is the union of the human and
-    # computer color lists; the applies-to-human byte exists in SoD and
-    # later only. The unified firstOccurrenceDay is 1-based, the h3m
-    # field is 0-based.
+    # Timed events: raw passthrough when the source carried the original
+    # bytes (h3m round-trip), else rebuild the h3m global events table
+    # from the unified daily events. The players mask is the union of the
+    # human and computer color lists; the applies-to-human byte exists in
+    # SoD and later only. The unified firstOccurrenceDay is 1-based, the
+    # h3m field is 0-based.
+    _events_raw = unified.get("eventsRawData") or ""
     daily_events = unified.get("dailyEvents") or []
-    if daily_events:
+    if _events_raw:
+        data["Events"] = OrderedDict([
+            ("Number of Events", len(daily_events)),
+            ("Events", []),
+            ("Human Flag Present", version_sod),
+            ("Raw Data", _events_raw),
+        ])
+    elif daily_events:
         h3m_events = []
         for index, daily in enumerate(daily_events):
             mask = 0
@@ -4579,7 +5517,7 @@ def unified_to_h3m(unified):
                 if color in H3M_PLAYER_COLORS:
                     mask |= 1 << H3M_PLAYER_COLORS.index(color)
             event = OrderedDict([
-                ("Name", daily.get("name") or "Event%d" % (index + 1)),
+                ("Name", daily.get("name") or ""),
                 ("Message", daily.get("message") or ""),
                 ("Resources", OrderedDict(
                     (res, int((daily.get("resources") or {}).get(res, 0)))
@@ -5667,7 +6605,8 @@ def unified_to_fh2m(unified):
                         fh2m_tile_terrains.get((x, y, z)))
                 restored = OrderedDict((k, v) for k, v in obj.items()
                                        if k not in ("anchorShift",
-                                                    "sourceOrder"))
+                                                    "sourceOrder",
+                                                    "footprint"))
                 if shift:
                     target = (x - shift[0], y - shift[1])
                 else:
@@ -6168,7 +7107,7 @@ def _hommoe_event_actions(event, obj_id):
     return actions, unconverted
 
 
-def _hommoe_generate_scripts(unified, width):
+def _hommoe_generate_scripts(unified, width, removed_oids=None, oid_to_eid=None):
     """Generate the commentAiData scripting block for h2/h3-sourced maps.
 
     Converts the unified event patterns into Olden Era quest triggers:
@@ -6197,8 +7136,14 @@ def _hommoe_generate_scripts(unified, width):
     for oid, event in sorted(event_meta.items()):
         if oid not in obj_by_id:
             continue
+        if removed_oids and oid in removed_oids:
+            continue  # object removed by the overlap filter
         entity_sid = "event_{}".format(oid)
-        prop_entities.append(OrderedDict([("type", 0), ("id", oid), ("sid", entity_sid)]))
+        # propEntities id must be the emitted OE object id (eid), not the
+        # unified object id (oid): when oid != eid (id collision in source
+        # data), referencing the oid produces a dangling reference.
+        eid = (oid_to_eid or {}).get(oid, oid)
+        prop_entities.append(OrderedDict([("type", 0), ("id", eid), ("sid", entity_sid)]))
         actions, unconverted = _hommoe_event_actions(event, oid)
         trigger = OrderedDict([
             ("comment", "converted event (unconverted without OE sids: {})".format(", ".join(unconverted)) if unconverted else ""),
@@ -6628,6 +7573,7 @@ def unified_to_hommoe(unified):
     prop_rows = {}
     next_free = 1
     oid_to_eid = {}  # unified object id -> emitted OE object id
+    eid_to_oid = {}  # emitted OE object id -> unified object id (no overwrite on duplicate oids)
     town_oid_to_eid = {}  # KINGDOM_TOWNS unified id -> emitted OE object id
                           # (fh2m reuses one id for the town + its basement
                           # flag on the same tile, so keep towns separately)
@@ -6642,6 +7588,40 @@ def unified_to_hommoe(unified):
     # ArgumentException ("duplicate key") at load when two squads share a
     # tile, so MONSTERS placements are de-duplicated by node below.
     used_squad_nodes = set()
+
+    # Footprint overlap filter: MP2 sources allow objects to coexist on
+    # the same tile (layered sprites, e.g. a mine carved into a mountain);
+    # OE footprints are exclusive, so we detect overlaps and resolve by
+    # priority (interactive > landscape).
+    #
+    # Configurable via unified["options"]["overlapFilter"]:
+    #   - true:  always filter overlaps
+    #   - false: never filter overlaps
+    #   - absent: default (true for mp2, false for other sources)
+    # fh2m/h3m sources can opt in by setting the option in their unified
+    # JSON; hommoe passthrough is always excluded (lossless round-trip).
+    _overlap_opt = (unified.get("options") or {}).get("overlapFilter")
+    if _overlap_opt is not None:
+        _overlap_filter = bool(_overlap_opt)
+    else:
+        _overlap_filter = unified.get("sourceGame") == "mp2"
+    if unified.get("sourceGame") == "hommoe":
+        _overlap_filter = False  # lossless passthrough, never filter
+    sid_group = {}  # sid -> unified group name, for post-process overlap priority
+    removed_oids = set()  # unified object ids removed by the overlap filter
+    OBJECT_GROUP_PRIORITY = {
+        "KINGDOM_TOWNS": 0, "KINGDOM_HEROES": 0,
+        "ADVENTURE_MINES": 1,
+        "ADVENTURE_DWELLINGS": 2,
+        "ADVENTURE_POWER_UPS": 3, "ADVENTURE_MISCELLANEOUS": 3,
+        "ADVENTURE_TREASURES": 4, "ADVENTURE_ARTIFACTS": 4,
+        "ADVENTURE_WATER": 4,
+        "MONSTERS": 5,
+        "LANDSCAPE_TREES": 6, "LANDSCAPE_MOUNTAINS": 6,
+        "LANDSCAPE_ROCKS": 6, "LANDSCAPE_WATER": 6,
+        "LANDSCAPE_MISCELLANEOUS": 6, "LANDSCAPE_TOWN_BASEMENTS": 6,
+        "LANDSCAPE_FLAGS": 6,
+    }
 
     # Impassable source tiles (x, y, z): terrain that blocks land movement
     # (Water/Lava/Rock) plus every tile covered by another object's h3m
@@ -6699,6 +7679,7 @@ def unified_to_hommoe(unified):
             if oid is None:
                 oid = eid
             oid_to_eid[oid] = eid
+            eid_to_oid[eid] = oid
             group = obj.get("group")
             if group == "KINGDOM_TOWNS":
                 town_oid_to_eid[oid] = eid
@@ -7145,7 +8126,8 @@ def unified_to_hommoe(unified):
                     _lx, _ly, _lz = (int(p) for p in tile_key.split("_"))
                 except (ValueError, IndexError):
                     _lx = _ly = 0
-                _pieces = _oe_landscape_pieces(sid, ref)
+                _pieces = _oe_landscape_pieces(sid, ref,
+                                               source_cells=obj.get("footprint"))
                 if _pieces:
                     _first = True
                     for (_psid, _pdx, _pdy) in _pieces:
@@ -7174,6 +8156,8 @@ def unified_to_hommoe(unified):
                         groups[_psid]["nodes"].append(_pnode)
                         groups[_psid]["rotations"].append(obj.get("rotation", 0))
                         groups[_psid]["levels"].append(obj.get("level", 0))
+                        if _overlap_filter:
+                            sid_group.setdefault(_psid, group)
                         _first = False
                     if obj.get("properties"):
                         for table, row in obj["properties"].items():
@@ -7222,7 +8206,11 @@ def unified_to_hommoe(unified):
                         if _ref is None:
                             _ref = _unified_obj_h3m_ref(
                                 obj, terrain_by_pos.get((int(x), int(y)), "Grass"))
-                        _sdx, _sdy = _h3m_footprint_nw(_ref)
+                        _explicit_fp = obj.get("footprint")
+                        if _explicit_fp:
+                            _sdx, _sdy = _footprint_nw(_explicit_fp)
+                        else:
+                            _sdx, _sdy = _h3m_footprint_nw(_ref)
                         if _fp:
                             _minlx, _minlz, _, _ = _oe_fp_bbox(_fp)
                             _bx = int(x) + _sdx + _fp["pivotX"] - _minlx
@@ -7509,9 +8497,108 @@ def unified_to_hommoe(unified):
             groups[sid]["nodes"].append(node)
             groups[sid]["rotations"].append(rotation)
             groups[sid]["levels"].append(level)
+            if _overlap_filter:
+                sid_group.setdefault(sid, group)
             if obj.get("properties"):
                 for table, row in obj["properties"].items():
                     prop_rows.setdefault(table, []).append(row)
+
+    # --- Post-processing: resolve footprint overlaps by priority ---
+    # Objects are placed in tile order, not priority order, so overlaps
+    # are resolved after all placements: sort by priority (highest first),
+    # then greedily keep objects whose footprint cells don't conflict with
+    # already-kept higher-priority objects. Iterates the final groups
+    # structure plus squads_out so landscape pieces and monster squads
+    # (added via separate code paths) are included. Footprint cell math
+    # uses OE node space where z grows north and footprints grow south
+    # of the node: cell_x = node_x + lx - pivotX,
+    # cell_z = node_z - lz + pivotZ.
+    if _overlap_filter and (groups or squads_out):
+        obj_cells = []  # (priority, kind, sid, eid, node, cells)
+        for sid in order:
+            g = groups.get(sid)
+            if not g:
+                continue
+            group = sid_group.get(sid, "LANDSCAPE_MISCELLANEOUS")
+            prio = OBJECT_GROUP_PRIORITY.get(group, 6)
+            fp = _oe_sid_footprint(sid)
+            for eid, node in zip(g["ids"], g["nodes"]):
+                if node is None:
+                    continue
+                nx = node % width
+                nz = node // width
+                if fp:
+                    pvx = fp.get("pivotX", 0)
+                    pvz = fp.get("pivotZ", 0)
+                    cells = frozenset(
+                        (nx + c[0] - pvx, nz - c[1] + pvz)
+                        for c in fp.get("cells", [[0, 0]])
+                    )
+                else:
+                    cells = frozenset({(nx, nz)})
+                obj_cells.append((prio, "group", sid, eid, node, cells))
+        for sid, eid, node in squads_out:
+            if node is None:
+                continue
+            nx = node % width
+            nz = node // width
+            obj_cells.append((OBJECT_GROUP_PRIORITY.get("MONSTERS", 5),
+                              "squad", sid, eid, node,
+                              frozenset({(nx, nz)})))
+
+        # Sort by priority (highest first = lowest number); stable sort
+        # keeps placement order within the same priority
+        obj_cells.sort(key=lambda o: o[0])
+
+        # Greedily keep non-conflicting objects
+        kept_cells = set()
+        removed_eids = set()
+        for prio, kind, sid, eid, node, cells in obj_cells:
+            if cells & kept_cells:
+                removed_eids.add(eid)
+                HOMMOE_UNMAPPED_OBJECTS.append(OrderedDict([
+                    ("sid", sid),
+                    ("id", eid),
+                    ("reason", "footprint overlap (post-process)"),
+                ]))
+                continue
+            kept_cells |= cells
+
+        if removed_eids:
+            # Map removed eids back to unified oids for script generation
+            removed_oids.update(
+                eid_to_oid[e] for e in removed_eids if e in eid_to_oid
+            )
+            # Rebuild groups without removed objects
+            for sid in list(groups.keys()):
+                g = groups[sid]
+                keep_indices = [i for i, eid in enumerate(g["ids"])
+                                if eid not in removed_eids]
+                if len(keep_indices) != len(g["ids"]):
+                    g["ids"] = [g["ids"][i] for i in keep_indices]
+                    g["nodes"] = [g["nodes"][i] for i in keep_indices]
+                    g["rotations"] = [g["rotations"][i] for i in keep_indices]
+                    g["levels"] = [g["levels"][i] for i in keep_indices]
+            # Remove empty groups
+            for sid in list(groups.keys()):
+                if not groups[sid]["ids"]:
+                    del groups[sid]
+                    order.remove(sid)
+            # Filter squads_out
+            squads_out[:] = [s for s in squads_out
+                             if s[1] not in removed_eids]
+            # Filter prop_rows: drop rows referencing removed objects
+            for table in list(prop_rows.keys()):
+                rows = prop_rows[table]
+                filtered = [r for r in rows
+                            if not (isinstance(r, dict)
+                                    and r.get("id") in removed_eids)]
+                if len(filtered) != len(rows):
+                    prop_rows[table] = filtered
+            import sys as _sys
+            print(f"  OE overlap filter ({unified.get('sourceGame', '?')}): "
+                  f"removed {len(removed_eids)} objects "
+                  f"with footprint conflicts", file=_sys.stderr)
 
     if unified.get("sourceGame") != "hommoe" and taken_hero_sids:
         scenario["spawns"]["takenHeroes"] = list(taken_hero_sids)
@@ -7601,7 +8688,8 @@ def unified_to_hommoe(unified):
         ])
         has_scripts = True  # the source .map had a block 4: keep the shape
     else:
-        scripting, extra_prop_entities = _hommoe_generate_scripts(unified, width)
+        scripting, extra_prop_entities = _hommoe_generate_scripts(
+            unified, width, removed_oids=removed_oids, oid_to_eid=oid_to_eid)
         dialog_quest = OrderedDict([
             ("dialogs", OrderedDict([("lines", [])])),
             ("quests", OrderedDict([("quests", [])])),
@@ -7777,6 +8865,7 @@ def convert_from_unified(unified, source_game):
     Returns:
         OrderedDict: The map in the game-specific format.
     """
+    _random.seed(0x48334D)
     if source_game == "fh2m":
         return unified_to_fh2m(unified)
     if source_game == "hommoe":
@@ -8071,8 +9160,13 @@ def _fh2m_objects_to_unified(map_data):
                 if expected_group is None:
                     return None
                 return (objects_by_id.get(str(obj_id)) or {}).get(expected_group)
+            # The unified format keys the metadata maps by the object
+            # id as a string (JSON object keys); parse_fh2m returns
+            # int keys, which every consumer looks up through
+            # .get(str(oid)) — keep the string form here so the
+            # lookups (town owners, main towns, hero payloads) hit.
             entries = OrderedDict(
-                (obj_id, _fh2m_metadata_to_unified(key, metadata, _lookup(obj_id)))
+                (str(obj_id), _fh2m_metadata_to_unified(key, metadata, _lookup(obj_id)))
                 for obj_id, metadata in value_map.items()
             )
             if key == "castleMetadata":
@@ -8140,7 +9234,6 @@ def _fh2m_objects_to_unified(map_data):
 
     return result
 
-
 def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
     """
     Encode the unified objects (from an fh2m source map) into the h3m
@@ -8172,6 +9265,54 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
     resource_meta = objects_section.get("resourceMetadata") or {}
     artifact_meta = objects_section.get("artifactMetadata") or {}
     map_width = (unified.get("mapSize") or {}).get("width", 72)
+
+    # hommoe sources carry ownership in OE propOwners rows (owner is the
+    # OE player index, mapped to an H3 color through playerDetails order)
+    # instead of the fh2m index encoding. Build the lookup once.
+    # Towns that are a player's main town may lack a propOwners row;
+    # match them by position against playerDetails.mainTown.
+    # Town faction comes from propCities.factionSid.
+    is_hommoe = unified.get("sourceGame") == "hommoe"
+    hommoe_owner_by_id = {}
+    hommoe_town_type_by_id = {}
+    if is_hommoe:
+        player_details = unified.get("playerDetails") or []
+        main_town_color_by_pos = {}
+        for pd in player_details:
+            mt = pd.get("mainTown")
+            if mt and pd.get("color") in H3M_PLAYER_COLORS:
+                pos = (int(mt.get("x", 0)), int(mt.get("y", 0)),
+                       int(mt.get("z", 0)))
+                main_town_color_by_pos[pos] = pd["color"]
+        for tile_key, obj_list in tiles.items():
+            parts = tile_key.split("_")
+            if len(parts) != 3:
+                continue
+            tx, ty, tz = int(parts[0]), int(parts[1]), int(parts[2])
+            for obj in obj_list:
+                props = obj.get("properties") or {}
+                po = props.get("propOwners") or {}
+                owner_idx = po.get("owner")
+                obj_id = obj.get("id")
+                if owner_idx is not None and isinstance(owner_idx, int) \
+                        and 0 <= owner_idx < len(player_details):
+                    owner_color = player_details[owner_idx].get("color")
+                    if owner_color in H3M_PLAYER_COLORS:
+                        hommoe_owner_by_id[obj_id] = \
+                            H3M_PLAYER_COLORS.index(owner_color)
+                elif obj.get("group") == "KINGDOM_TOWNS" and \
+                        (tx, ty, tz) in main_town_color_by_pos:
+                    # Main town without a propOwners row: owned by the
+                    # player whose mainTown matches this position.
+                    hommoe_owner_by_id[obj_id] = H3M_PLAYER_COLORS.index(
+                        main_town_color_by_pos[(tx, ty, tz)])
+                # Town type from propCities.factionSid
+                if obj.get("group") == "KINGDOM_TOWNS":
+                    pc = props.get("propCities") or {}
+                    faction_sid = pc.get("factionSid") or ""
+                    if faction_sid in HOMMOE_FACTION_TO_H3_TOWN:
+                        hommoe_town_type_by_id[obj_id] = \
+                            HOMMOE_FACTION_TO_H3_TOWN[faction_sid]
 
     # --- Collect the instances to encode, in tile order ---
     # The unified anchors already follow the h3m convention (the
@@ -8321,23 +9462,36 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # h3m hero paired to the Heroes II race. The color
                 # (index // 7) converts to the h3m owner byte so the
                 # playable players keep their starting heroes.
+                # hommoe sources override the owner with the OE
+                # propOwners row (the fh2m index math produces wrong
+                # owners for hommoe's sequential indices).
                 hero_meta = (objects_section.get("heroMetadata") or {}).get(str(obj_id)) or {}
-                from correspondence import FH2M_TO_H3M_HERO_RACE
-                race = index % 7
-                hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
-                if hero_type is None:
-                    # A random race (6) or an unmapped race: encode
-                    # a random hero (type 0xFF, sprite AH0000).
-                    hero_type = 0
                 hero_payload = dict(hero_meta)
+                from correspondence import FH2M_TO_H3M_HERO_RACE
+                if is_hommoe:
+                    # hommoe: hero type from the OE hero sid faction
+                    # (the fh2m race index math gives wrong types).
+                    h3_type = _hommoe_hero_sid_to_h3_type(
+                        hero_meta.get("sourceHeroSid"))
+                    hero_type = h3_type if h3_type is not None else 0
+                else:
+                    race = index % 7
+                    hero_type = FH2M_TO_H3M_HERO_RACE.get(race)
+                    if hero_type is None:
+                        # A random race (6) or an unmapped race: encode
+                        # a random hero (type 0xFF, sprite AH0000).
+                        hero_type = 0
                 hero_payload["type"] = hero_type
-                owner_color_id = index // 7
-                if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
-                    owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
-                        FH2M_PLAYER_COLORS[owner_color_id],
-                        FH2M_PLAYER_COLORS[owner_color_id])
-                    if owner_color in H3M_PLAYER_COLORS:
-                        hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
+                if is_hommoe and obj_id in hommoe_owner_by_id:
+                    hero_payload["owner"] = hommoe_owner_by_id[obj_id]
+                else:
+                    owner_color_id = index // 7
+                    if 0 <= owner_color_id < len(FH2M_PLAYER_COLORS):
+                        owner_color = FH2M_TO_H3M_COLOR_ALIAS.get(
+                            FH2M_PLAYER_COLORS[owner_color_id],
+                            FH2M_PLAYER_COLORS[owner_color_id])
+                        if owner_color in H3M_PLAYER_COLORS:
+                            hero_payload["owner"] = H3M_PLAYER_COLORS.index(owner_color)
                 # The hero template carries the hero CLASS (the first
                 # hero of each block of 8 heroes: 0-7 knight, 8-15
                 # cleric, 16-23 ranger... 136-143 elementalist), not
@@ -8351,9 +9505,20 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # for a castle); the indices 12/13 are the H2 random
                 # town (12 with the castle built); the castleMetadata
                 # carries the defenders.
+                castle_meta = dict((objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {})
+                if is_hommoe and obj_id in hommoe_owner_by_id:
+                    # hommoe: set ownerColor from the OE propOwners row
+                    # (castleMetadata is empty for hommoe sources).
+                    castle_meta["ownerColor"] = \
+                        H3M_PLAYER_COLORS[hommoe_owner_by_id[obj_id]]
                 town_type = None
                 random_key = None
-                if index in (12, 13):
+                if is_hommoe and obj_id in hommoe_town_type_by_id:
+                    # hommoe: town type from propCities.factionSid
+                    type_name = hommoe_town_type_by_id[obj_id]
+                    if type_name in H3M_TOWN_TYPES:
+                        town_type = H3M_TOWN_TYPES.index(type_name)
+                elif index in (12, 13):
                     # The h3m random town: its own class 77 (subclass
                     # 0, the AVCranx0.def sprite of the real maps);
                     # the castle status converts through the building
@@ -8369,7 +9534,6 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                                 town_type = tt
                                 break
                 if town_type is not None or random_key is not None:
-                    castle_meta = (objects_section.get("castleMetadata") or {}).get(str(obj_id)) or {}
                     # The fh2m town tile is the castle entrance (the
                     # gate part of the sprite sits on it, the flags on
                     # the tiles x-1 and x+1). The unified conversion
@@ -9051,10 +10215,15 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
             patrol = meta.get("isOnPatrol")
             radius = meta.get("patrolRadius") or 0
             buffer.write(struct.pack("<B", radius if patrol else 0xFF))
-            buffer.write(b"\x00" * 16)
             if version_ab:
                 # AB/SoD hero trailer: biography flag, gender, spells
-                # and primary skills flags (all unset: the defaults).
+                # and (SoD only) the primary skills flag. The 16 unknown
+                # bytes are written LAST, after these fields: the reference
+                # h3mlib reader (parse_od_hero.c) reads unknown2[16] at the
+                # very end of the hero object, and writing them here, right
+                # after the patrol radius, misaligns the whole object stream
+                # whenever a hero carries post-patrol content (custom spells,
+                # biography, primary skills).
                 buffer.write(struct.pack("<B", 0))  # no custom biography
                 buffer.write(struct.pack("<B", 0xFF))  # default gender
                 spells_hex = meta.get("spells")
@@ -9075,7 +10244,9 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                         buffer.write(struct.pack("<B", spells_hex & 0xFF))
                     else:
                         buffer.write(struct.pack("<B", 0))  # AB spells byte
-                buffer.write(struct.pack("<B", 0))  # no custom primary skills
+                if version_sod:
+                    buffer.write(struct.pack("<B", 0))  # no custom primary skills
+            buffer.write(b"\x00" * 16)
         elif kind_name == "town":
             # RoE town layout: owner, name, creatures (7 slots),
             # formation, buildings flags, spell bitfields and events.
@@ -9150,41 +10321,6 @@ def _encode_h3m_objects(unified, version_ab, version_sod, tile_terrains=None):
                 # (FF = same as owner / random).
                 buffer.write(struct.pack("<B", 0xFF))
             buffer.write(b"\x00\x00\x00")  # trailing 3 bytes
-
-    # --- Global events section ---
-    # Every h3m file ends with a uint32 event count followed by the
-    # events, right after the object details; the game reads this
-    # section when loading the map and crashes when it is missing.
-    # Convert the fh2m daily events (RoE/AB body layout; SoD adds the
-    # applies-to-human byte).
-    events = unified.get("dailyEvents") or []
-    buffer.write(struct.pack("<I", len(events)))
-    fh2m_to_h3m_color_bit = {"Red": 0, "Blue": 1, "Yellow": 2, "Green": 3,
-                             "Orange": 4, "Purple": 5}
-    for event in events:
-        name_bytes = b""
-        buffer.write(struct.pack("<I", len(name_bytes)))
-        buffer.write(name_bytes)
-        msg = (event.get("message") or "").encode("cp1252", errors="replace")
-        buffer.write(struct.pack("<I", len(msg)))
-        buffer.write(msg)
-        res = event.get("resources") or {}
-        values = [res.get(key, 0) or 0 for key in
-                  ("wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold")]
-        buffer.write(struct.pack("<7i", *values))
-        players_mask = 0
-        for color in (event.get("humanColors") or []) + (event.get("computerColors") or []):
-            bit = fh2m_to_h3m_color_bit.get(color)
-            if bit is not None:
-                players_mask |= (1 << bit)
-        buffer.write(struct.pack("<B", players_mask))
-        if version_sod:
-            buffer.write(struct.pack("<B", 1 if event.get("humanColors") else 0))
-        buffer.write(struct.pack("<B", 1 if event.get("computerColors") else 0))
-        first = (event.get("firstOccurrenceDay") or 1) - 1
-        buffer.write(struct.pack("<H", max(0, min(671, first))))
-        buffer.write(struct.pack("<B", min(28, event.get("repeatPeriodInDays") or 0)))
-        buffer.write(b"\x00" * 17)
 
     return buffer.getvalue().hex()
 

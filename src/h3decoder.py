@@ -161,16 +161,20 @@ def parse_h3m_events(raw, has_human_affected=True):
 
 
 def write_h3m_events(buffer, events_section):
-    """Write the timed events section (raw passthrough when available)."""
+    """Write the timed events section (raw passthrough when available).
+
+    Always writes at least the u32 event count — the game reads this
+    after the object instances and crashes on buffer underrun when it
+    is missing (0-event maps)."""
     raw = events_section.get('Raw Data', '')
     if raw:
         buffer.write(bytes.fromhex(raw))
         return
     events = events_section.get('Events', [])
-    if not events:
-        return
     has_human = events_section.get('Human Flag Present', True)
     buffer.write(struct.pack('<I', events_section.get('Number of Events', len(events))))
+    if not events:
+        return
     for event in events:
         name_bytes = event.get('Name', '').encode('cp1252', errors='replace')
         msg_bytes = event.get('Message', '').encode('cp1252', errors='replace')
@@ -993,13 +997,20 @@ def write_h3m(map_data, output_path):
     if raw_data:
         buffer.write(bytes.fromhex(raw_data))
     else:
-        num_objects = objects.get('Number of Objects', 0)
-        buffer.write(struct.pack('<I', num_objects))
+        # Empty objects section: catalog count + instance count (both 0).
+        # Writing only a single u32 here causes the events section that
+        # follows to be misread as object instances with invalid catalog
+        # indices, crashing the game/editor.
+        buffer.write(struct.pack('<I', 0))  # catalog count
+        buffer.write(struct.pack('<I', 0))  # instance count
 
     # === Timed events ===
-    events_section = map_data.get('Events')
-    if events_section:
-        write_h3m_events(buffer, events_section)
+    # Always write at least the u32 event count — the game reads this
+    # after the object instances and crashes when it is missing.
+    events_section = map_data.get('Events') or {
+        'Number of Events': 0, 'Events': [], 'Raw Data': '',
+    }
+    write_h3m_events(buffer, events_section)
 
     all_data = buffer.getvalue()
 
@@ -1019,6 +1030,7 @@ def write_h3m(map_data, output_path):
 # reference h3m2json implementation, used to know how to decode each object's
 # data. Classes not listed here have no per-object data ('none').
 OBJECT_CLASS_KINDS = {
+
     # ground events and pandora boxes
     6: 'pandoraBox', 26: 'event',
     # mines and dwellings (ownable)
@@ -1863,8 +1875,6 @@ def _parse_h3m_hero_object(buffer, level_ab, artifact_id_bytes,
         meta['artifactBag'] = bag
 
     meta['patrolRadius'] = safe_read(buffer, 1)[0]
-    # 16 trailing unknown bytes close the hero object (default 0s).
-    safe_read(buffer, 16)
 
     if level_ab:
         if safe_read(buffer, 1)[0]:
@@ -1877,8 +1887,16 @@ def _parse_h3m_hero_object(buffer, level_ab, artifact_id_bytes,
                 meta['spells'] = safe_read(buffer, 9).hex()
         else:
             meta['spells'] = safe_read(buffer, 1)[0]
-        if safe_read(buffer, 1)[0]:
-            meta['primarySkills'] = list(struct.unpack('<4B', safe_read(buffer, 4)))
+        if level_sod:
+            if safe_read(buffer, 1)[0]:
+                meta['primarySkills'] = list(struct.unpack('<4B', safe_read(buffer, 4)))
+
+    # 16 unknown bytes close the hero object (default 0s). The reference
+    # h3mlib reader (parse_od_hero.c) reads them LAST, after the AB/SOD
+    # fields -- reading them here, right after the patrol radius, misaligns
+    # the object stream whenever a hero carries post-patrol content
+    # (custom spells, biography, primary skills).
+    safe_read(buffer, 16)
 
     return meta
 

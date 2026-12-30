@@ -11,8 +11,10 @@ explicitly overrides one.
   `gzip`, `json`, `argparse`, `os`.
 - CLI tool, **no UI**. It converts Heroes of Might and Magic maps between
   `.h3m` (Heroes III — gzip, headers RoE `0x0E` / AB `0x15` / SoD `0x1C`) and
-  `.fh2m` / `.mp2` (fheroes2 — magic `h2map\0`, big-endian,
-  format versions 2–13, zlib-compressed tail) and `.map` (Heroes of
+  `.fh2m` (fheroes2 — magic `h2map\0`, big-endian,
+  format versions 2–13, zlib-compressed tail), `.mp2` / `.mx2` (original
+  Heroes II — magic `0x5C000000`, little-endian, uncompressed, parsed by
+  `mp2decoder.py`, input-only) and `.map` (Heroes of
   Might and Magic: Olden Era — a single gzip stream of varint-framed
   JSON blocks, read/written by `hommoedecoder.py`), through an
   intermediate unified JSON.
@@ -24,6 +26,9 @@ explicitly overrides one.
 - Pipeline (`src/main.py`): `input/` → `outputjson/<name>.json` (detailed JSON,
   faithful to the source format) → `outputunified/<name>.json` (unified JSON)
   → `output/<name>.h3m`, `output/<name>.fh2m` **and** `output/<name>.map`.
+  `.mp2`/`.mx2` inputs are parsed by `mp2decoder.parse_mp2()` and converted
+  to unified JSON via `convert_mp2_to_unified()`; MP2 is input-only (no
+  MP2 writer — output is `.fh2m`/`.h3m`/`.map`).
   `--target h3m|fh2m|map` restricts the conversion to one format. `.map`
   (Olden Era) inputs are parsed to `outputjson/`, converted to
   `outputunified/` (`convert_hommoe_to_unified`) and regenerated to
