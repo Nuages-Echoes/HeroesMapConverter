@@ -2,13 +2,15 @@
 
 FORMAT_H3M = "h3m"
 FORMAT_FH2M = "fh2m"
+FORMAT_MP2 = "mp2"
 FORMAT_MAP = "map"
 FORMAT_ALL = "all"
 
 INPUT_EXTENSIONS = {
     ".h3m": FORMAT_H3M,
     ".fh2m": FORMAT_FH2M,
-    ".mp2": FORMAT_FH2M,
+    ".mp2": FORMAT_MP2,
+    ".mx2": FORMAT_MP2,
     ".map": FORMAT_MAP,
 }
 

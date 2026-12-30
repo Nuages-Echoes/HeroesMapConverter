@@ -17,12 +17,14 @@ if _SRC_DIR not in sys.path:
 from h2decoder import parse_fh2m, write_fh2m
 from h3decoder import parse_h3m, write_h3m
 from hommoedecoder import parse_hommoe, write_hommoe, write_hommoe_sidecar
+from mp2decoder import parse_mp2
 from unified import convert_to_unified, convert_from_unified
 
 from file_types import (
     FORMAT_FH2M,
     FORMAT_H3M,
     FORMAT_MAP,
+    FORMAT_MP2,
     FORMAT_TO_TARGET,
     ALL_TARGETS,
     get_format_for_path,
@@ -38,6 +40,8 @@ def _parse_file(file_path):
     fmt = get_format_for_path(file_path)
     if fmt == FORMAT_FH2M:
         return parse_fh2m(file_path), "fh2m"
+    if fmt == FORMAT_MP2:
+        return parse_mp2(file_path), "mp2"
     if fmt == FORMAT_MAP:
         return parse_hommoe(file_path), "hommoe"
     if fmt == FORMAT_H3M:
