@@ -44,6 +44,15 @@ MP2_CAPTURE_OBJECT_COUNT = 144
 MAP_SIZES = {36: "Small", 72: "Medium", 108: "Large", 144: "XLarge"}
 MAP_SIZE_VALUES = {v: k for k, v in MAP_SIZES.items()}
 
+# Difficulty codes from the map info block (LE16 at offset 4)
+MP2_DIFFICULTY_MAP = {0: "Easy", 1: "Normal", 2: "Hard", 3: "Expert"}
+
+# Map info block string fields (fheroes2 Maps::FileInfo::readMP2Map)
+MP2_INFO_NAME_OFFSET = 58
+MP2_INFO_NAME_LENGTH = 16
+MP2_INFO_DESC_OFFSET = 118
+MP2_INFO_DESC_LENGTH = 200
+
 # Player colors (MP2 order)
 PLAYER_COLOR_NAMES = ["Blue", "Green", "Red", "Yellow", "Orange", "Purple"]
 
@@ -600,6 +609,42 @@ def parse_mp2_sphinx_data(data):
     return sphinx
 
 
+def parse_mp2_info_block(buffer):
+    """Parse the 416-byte map info block (file offset 4..420).
+
+    Offsets per fheroes2 Maps::FileInfo::readMP2Map (maps_fileinfo.cpp):
+    difficulty LE16 @4, victory/loss conditions @29-47 (victory type,
+    applies-to-AI flag, allow-normal-victory flag, LE16 param, loss type,
+    LE16 param, start-with-hero flag, 6 race bytes, two more LE16 params),
+    name @58 (16 bytes), description @118 (200 bytes). Strings are
+    null-terminated within their fixed field (StreamFile::getString stops
+    at the first null byte, so read_cstring matches it).
+    """
+    info = OrderedDict()
+    buffer.seek(4)
+    difficulty = read_u16(buffer)
+    info["difficulty"] = MP2_DIFFICULTY_MAP.get(difficulty, "Normal")
+    info["difficultyRaw"] = difficulty
+    buffer.seek(29)
+    info["victoryConditionType"] = read_u8(buffer)
+    info["victoryConditionAppliesToAI"] = read_u8(buffer) != 0
+    info["allowNormalVictory"] = read_u8(buffer) != 0
+    victory_param0 = read_u16(buffer)
+    info["lossConditionType"] = read_u8(buffer)
+    loss_param0 = read_u16(buffer)
+    info["startWithHeroInFirstCastle"] = read_u8(buffer) == 0
+    info["racesRaw"] = [read_u8(buffer) for _ in range(6)]
+    victory_param1 = read_u16(buffer)
+    loss_param1 = read_u16(buffer)
+    info["victoryConditionParams"] = [victory_param0, victory_param1]
+    info["lossConditionParams"] = [loss_param0, loss_param1]
+    buffer.seek(MP2_INFO_NAME_OFFSET)
+    info["name"] = read_cstring(buffer, MP2_INFO_NAME_LENGTH)
+    buffer.seek(MP2_INFO_DESC_OFFSET)
+    info["description"] = read_cstring(buffer, MP2_INFO_DESC_LENGTH)
+    return info
+
+
 def parse_mp2(file_path):
     """
     Parse an original Heroes II MP2 map file.
@@ -625,6 +670,9 @@ def parse_mp2(file_path):
 
     data = OrderedDict()
     data["format"] = "mp2"
+
+    # Map info block: name, description, difficulty, victory/loss conditions
+    data.update(parse_mp2_info_block(buffer))
 
     # Read unique ID from end of file
     buffer.seek(len(all_data) - 4)

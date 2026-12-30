@@ -1263,16 +1263,31 @@ def convert_mp2_to_unified(map_data):
     # Teams (MP2 doesn't have explicit alliance data in the same way)
     unified["teams"] = []
 
-    # Victory/loss conditions (MP2 uses fixed defaults)
+    # Victory/loss conditions from the MP2 info block. The MP2 condition
+    # enum values match the fh2m numbering (fheroes2 maps_fileinfo.h), so
+    # the fh2m label tables apply. Positional params are (x, y) and convert
+    # to the fh2m-style linear tile index (fheroes2 computes
+    # params[0] + params[1] * width the same way); other condition types
+    # carry no unified metadata (raw params stay in the detailed JSON).
+    victory_type = FH2M_VICTORY_CONDITIONS.get(map_data.get("victoryConditionType", 0), "unknown")
+    victory_params = map_data.get("victoryConditionParams") or []
+    victory_metadata = []
+    if victory_type in ("captureTown", "killHero") and len(victory_params) == 2:
+        victory_metadata = [victory_params[0] + victory_params[1] * width]
     unified["victoryCondition"] = OrderedDict([
-        ("type", "defeatEveryone"),
-        ("allowNormalVictory", True),
-        ("appliesToAI", True),
-        ("metadata", []),
+        ("type", victory_type),
+        ("allowNormalVictory", bool(map_data.get("allowNormalVictory", True))),
+        ("appliesToAI", bool(map_data.get("victoryConditionAppliesToAI", True))),
+        ("metadata", victory_metadata),
     ])
+    loss_type = FH2M_LOSS_CONDITIONS.get(map_data.get("lossConditionType", 0), "unknown")
+    loss_params = map_data.get("lossConditionParams") or []
+    loss_metadata = []
+    if loss_type in ("loseTown", "loseHero") and len(loss_params) == 2:
+        loss_metadata = [loss_params[0] + loss_params[1] * width]
     unified["lossCondition"] = OrderedDict([
-        ("type", "loseEverything"),
-        ("metadata", []),
+        ("type", loss_type),
+        ("metadata", loss_metadata),
     ])
 
     # Rumors
